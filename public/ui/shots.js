@@ -35,6 +35,8 @@ export class ShotTracker {
   dropped(id) { this.all = this.all.filter((s) => s.round !== id); if (this.at?.round === id) this.at.round = undefined; this.store.set('shots', this.all); }
   /** Shots go when their round does, and all of them when you sign out. */
   match(list) { const all = this.all.filter((s) => !s.round || list.some((r) => r.id === s.round)); if (all.length !== this.all.length) { this.all = all; this.store.set('shots', all); } }
+  /** Shots that came along from the browser, on the way to the home screen. */
+  adopt(list) { const have = new Set(this.all.map((s) => s.at)); this.all = [...list.filter((s) => !have.has(s.at)), ...this.all].sort((a, b) => a.at - b.at).slice(-KEEP); this.store.set('shots', this.all); }
   wipe() { this.all = []; this.at = null; this.store.set('shots', []); }
   save() {
     if (this.sim) return; const holes = freeze(this.t.log, this.pack.origin); if (!this.at && !Object.keys(holes).length) return;
