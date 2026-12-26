@@ -35,6 +35,7 @@ const fake = {
       const F = ride.fixes, base = shown(), stop = +(q.get('until') || 0) * 1000 || Infinity, x = +(q.get('x') || 0); let i = 0, held = null;
       const step = () => {
         const f = F[i++], g = unproject(pack.origin, f.g); clock = base + f.t; held = { coords: { latitude: g.lat, longitude: g.lon, accuracy: f.acc } }; ok(held); tag.textContent = `${Math.round(f.t / 1000)} s`;
+        if (q.has('call') && f.t === 70e3) document.querySelector('#act button')?.click(); // &call=1&view=behind&x=30 calls the tee shot first
         if (f.do === 'ball') press('ballBtn'); else if (f.do?.ball) later.push(f.do.ball);
         shift = clock - shown(); clock = null;
       };

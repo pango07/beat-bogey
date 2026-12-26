@@ -10,10 +10,11 @@ Every key starts with `gg.` and holds JSON. `store` at the top of `ui/app.js` re
 
 | Key | What | Shape |
 |---|---|---|
-| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, view }`, `view` is `tabletop`, `behind` or `book` |
+| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, view }`, `view` is `tabletop`, `behind` or `book` |
 | `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, edited, synced? }]`, see `core/rounds.js`. `edited` differing from `synced` means not sent yet |
 | `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.js` |
 | `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |
+| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. See `core/shots.js` |
 | `gg.pins` | Today's pin positions | `{ day, "oak-creek\|7": ... }`, dropped the next day |
 | `gg.hand` | Wind set by hand, good for 4 hours | `{ speed, from, at }` |
 | `gg.wx`, `gg.wxgrid` | Saved forecasts | by place |

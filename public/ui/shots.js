@@ -51,7 +51,7 @@ export class ShotTracker {
     if (!this.t || !this.io.on()) return; const n = this.io.n(), gap = this.seen && t - this.seen, was = this.last; this.seen = t; this.last = p;
     if (this.t.update(n, p, t)) this.save();
     // The phone was locked or in another app. A shot marked before or after still measures right, but one hit meanwhile was missed.
-    if (!this.sim && gap > 90e3 && was && dist(was, p) > 60) { this.lost = n; if (this.t.spots(n).length) this.io.say('GPS was off for a bit. If you hit a shot since, tap the yards to add it.', 8000); }
+    if (!this.sim && gap > 90e3 && was && dist(was, p) > 60) { this.lost = n; if (this.t.spots(n).length) this.io.say('GPS was off for a bit. Hit one since? Tap the yards, then Add a missed shot.', 8000); }
     if (this.want) this.tap(true);
   }
   busy() { return !!this.t && this.io.on() && this.t.open(this.io.n()); }
@@ -84,7 +84,7 @@ export class ShotTracker {
   /** Big number on the left, one button on the right. Nothing at all while there's nothing to follow. */
   paint(show) {
     const X = show ? this.now() : null; $('shotRow').hidden = !X; if (!X) return; text('shotD', X.big); text('shotWhat', X.note); $('shotD').hidden = X.big === '';
-    $('shotRow').className = X.kind; $('ballBtn').hidden = !X.act; text('ballBtn', X.act); $('shotsBtn').setAttribute('aria-label', `${X.big} ${X.big === '' ? '' : 'yards '}${X.note}. See the shots on this hole`);
+    $('shotRow').className = X.kind; $('ballBtn').hidden = !X.act; text('ballBtn', X.act); $('shotsBtn').setAttribute('aria-label', `${X.big === '' ? '' : `${X.big} yards `}${X.note.replace('?', '')}. See the shots on this hole`);
   }
   /** For the pictures: the spots you hit from, and whether one is on its way. */
   trail() { if (!this.t || !this.io.on()) return null; const n = this.io.n(), me = this.io.me(), l = me && this.t.live(n, me); return this.t.spots(n).length || l ? { pts: this.t.spots(n).map((s) => s.p), list: this.t.list(n, this.io.flag(n)), live: l ? { from: l.from, to: me } : null } : null; }
