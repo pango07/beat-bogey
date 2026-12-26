@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/brand/title.svg" alt="Beat Bogey" width="420">
+  <img src="docs/images/logo.png" alt="Beat Bogey" width="420">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/app.webp" alt="Four screens: a hole in 3D, the view from behind the ball, a green's slopes, and the scorecard" width="840">
+  <img src="docs/images/app.png" alt="Four screens: a hole in 3D, the view from behind the ball, a green's slopes, and the scorecard" width="840">
 </p>
 
 ## What it does
