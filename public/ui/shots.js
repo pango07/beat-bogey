@@ -54,6 +54,7 @@ export class ShotTracker {
     if (!this.sim && gap > 90e3 && was && dist(was, p) > 60) { this.lost = n; if (this.t.spots(n).length) this.io.say('GPS was off for a bit. If you hit a shot since, tap the yards to add it.', 8000); }
     if (this.want) this.tap(true);
   }
+  busy() { return !!this.t && this.io.on() && this.t.open(this.io.n()); }
   tick() { if (this.want && Date.now() - this.want > 20e3) { this.want = 0; this.io.say('GPS isn’t steady enough here. Tap the map where your ball is instead.', 7000); this.io.render(); } }
   /** A spot you just tapped: could it be your ball? */
   spotted(p) { this.there = !!p && !!this.t?.live(this.io.n(), this.last || p) && (this.io.age() > 15 || dist(p, this.last || p) <= NEAR); }

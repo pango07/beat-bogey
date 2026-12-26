@@ -211,7 +211,7 @@ function onPosition() {
 }
 function autoHole(p, t) {
   if (S.auto.n === null && S.manual) S.auto.choose(S.n);
-  const before = S.auto.n, n = S.auto.update(p, t);
+  S.auto.busy = track.busy(); const before = S.auto.n, n = S.auto.update(p, t);
   if (n !== before && before !== null) { S.manual = false; if (!S.sim && n === (before % S.pack.holes.length) + 1 && !scores()[before]) S.ask = before; }
   if (n !== S.n && !S.manual) setHole(n, false);
 }

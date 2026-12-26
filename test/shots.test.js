@@ -13,7 +13,7 @@ const pack = loadPack(JSON.parse(readFileSync(new URL('../public/courses/oak-cre
 function play(ride, { log, n = 1, each } = {}) {
   const s = new Shots(H, log), auto = new AutoHole(H); auto.choose(n); let cur = n;
   for (const f of ride.fixes) {
-    const at = auto.update(f.g, f.t); if (at !== cur) { s.close(cur, H[cur - 1].green.center); cur = at; }
+    auto.busy = s.open(cur); const at = auto.update(f.g, f.t); if (at !== cur) { s.close(cur, H[cur - 1].green.center); cur = at; }
     s.update(cur, f.g, f.t); each?.(f, s, cur);
     if (f.do === 'ball') s.mark(cur, s.here(f.g)); else if (f.do?.ball) s.mark(cur, f.do.ball, f.g); else if (f.do === 'again') s.again(cur, s.here(f.g)); else if (f.do === 'undo') s.undo();
   }

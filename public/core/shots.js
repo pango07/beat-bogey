@@ -64,6 +64,8 @@ export class Shots {
     if (s.length) return v.gone ? { d: dist(s.at(-1).p, p), from: s.at(-1).p, k: s.length, about: !!s.at(-1).about } : null;
     const l = locateOnLine(p, h.line); return l.dist < 45 && l.along > 80 && teeDistance(p, h) > 30 ? { d: dist(h.line[0], p), from: h.line[0], k: 1, about: true, guess: true } : null;
   }
+  /** Teed off here and not at the green yet. */
+  open(n) { const L = this.log[n]; return !!L && !L.done && !L.green && (this.now(n).out || L.s.length > 1); }
   /** Your ball, while you're not beside it: yardages count from here. */
   ball(n) { const v = this.v[n]; return v?.far ? this.spots(n).at(-1).p : null; }
 
