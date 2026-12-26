@@ -43,7 +43,7 @@ const finger = (pic) => { const [, x, y, w, h] = /class="ring" x="([\d.-]+)" y="
 const LOOKS = [[(v) => (v > 26 ? 'menu' : 'dots'), 64, (v) => (v > 26 ? lines : dots)(32), (v) => `The web address, with ${v > 26 ? '3 lines' : '3 dots'} next to it`], [() => 'top', 64, () => five(32), () => 'Only a row of buttons, no web address'], [() => 'bottom', 114, () => `${pill(16, 10, 288)}${site(160, 32)}${five(82)}`, () => 'The web address, with a row of buttons under it']];
 
 export class PhoneGuide {
-  /** io: { show(), rounds(), me(), leave() } where show() puts the guide on screen and leave() keeps a copy for the home screen app. */
+  /** io: { show(), rounds(), me(), leave(), card() } where show() puts the guide on screen, leave() keeps a copy for the home screen app and card() is this browser's number in players.js. */
   constructor(store, io) {
     this.store = store; this.io = io; this.p = phone(navigator.userAgent, navigator.maxTouchPoints); this.prompt = null; this.then = () => {};
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.prompt = e; if (this.p && !$('phone').hidden && !$('phoneOffer').hidden) this.paintOffer(); });
@@ -65,7 +65,7 @@ export class PhoneGuide {
   /** Why, and one button. `then` is where they were headed. */
   offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.paintOffer(); this.part('phoneOffer'); }
   paintOffer() {
-    const ios = this.p.os === 'ios', n = this.io.rounds(), me = this.io.me(), out = { inside: ['Open in Safari', `x-safari-${location.origin}/?phone`], chrome: ['Open in Chrome', `intent://${location.host}/?phone#Intent;scheme=https;package=com.android.chrome;end`] }[this.p.way];
+    const ios = this.p.os === 'ios', n = this.io.rounds(), me = this.io.me(), id = this.io.card()?.id, card = id ? `=${id}` : '', out = { inside: ['Open in Safari', `x-safari-${location.origin}/?phone${card}`], chrome: ['Open in Chrome', `intent://${location.host}/?phone${card}#Intent;scheme=https;package=com.android.chrome;end`] }[this.p.way];
     $('phoneWhy').replaceChildren(...['Opens with one tap, like your other apps', 'Fills the whole screen', ios && 'Keeps your scores. A browser can erase them after a week.', 'Free, with no app store'].filter(Boolean).map((t) => el('li', { textContent: t })));
     $('phoneNote').textContent = out ? `You’re inside another app right now, and it can’t do this. ${ios ? 'Safari' : 'Chrome'} can.` : ios && n && !me ? (this.p.carries ? `Your ${n === 1 ? 'round comes' : `${n} rounds come`} along too.` : `Your ${n === 1 ? 'round stays' : `${n} rounds stay`} here in the browser. The app starts fresh.`) : '';
     this.buttons(this.prompt ? 'Put it on my phone' : 'Show me how', 'Not now, just play', () => this.go());

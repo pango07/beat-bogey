@@ -194,6 +194,7 @@
     <header class="bar"><img class="logo" src="brand/logo-line.svg" alt="Beat Bogey" width="1419" height="229"></header>
     <p id="update" hidden><button id="updateBtn" class="bb-btn">Load the new version</button></p>
     <div id="moved" hidden></div>
+    <button id="joined" class="bb-card" hidden><b id="joinedWho"></b><small>See how Beat Bogey is growing</small></button>
     <div id="phoneCard" class="bb-card" hidden><button id="phoneCardGo"><img src="icons/icon-180.png" alt="" width="180" height="180"><span><b>Put Beat Bogey on your phone</b><small>It opens like an app and fills the screen</small></span></button><button id="phoneCardNo" class="icon" aria-label="Hide this"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="top1"></div>
     <section id="mine" hidden><h2 class="bb-h2">Your courses</h2><ul id="courses" class="list"></ul></section>
@@ -213,6 +214,7 @@
   <section id="tabMe" class="tab" hidden>
     <header class="bar"><h1 class="bb-title">You</h1></header>
     <ul class="list links">
+      <li id="growthRow" hidden><button id="growthBtn"><b>Growth</b><small id="growthNote"></small></button></li>
       <li><button id="accountBtn"><b id="meName">Create an account</b><small id="meNote"></small></button></li>
       <li><button id="clubsBtn"><b>My clubs</b><small id="clubsNote"></small></button></li>
       <li><button id="settingsBtn"><b>Settings</b><small>Yardages, tournament mode, screen</small></button></li>
@@ -329,6 +331,7 @@
 <dialog id="hcpBox"><h2 class="bb-h2">Handicap estimate</h2><div id="hcpBody"></div><button id="hcpClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="aboutBox"><h2 class="bb-h2">About</h2><p>Beat Bogey is free golf GPS with a game in it. It works with no signal once a course is saved.</p><p class="fine">Course shapes © OpenStreetMap contributors, ODbL. Heights from the U.S. Geological Survey. Trees by Meta and the World Resources Institute, CC BY 4.0. Wind from the National Weather Service. 3D by three.js, MIT. Type: Kanit and Barlow, SIL Open Font License.</p><p class="fine">Yardages, slopes, wind and the handicap are estimates. Look up before you swing, and trust your eyes first.</p><p><a href="privacy.html">Privacy</a> <a href="privacy.html#choices">Your privacy choices</a> <a href="terms.html">Terms</a></p><button id="aboutClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="accountBox"><h2 id="accountTitle" class="bb-h2"></h2><div id="accountBody"></div><button id="accountClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<dialog id="growthBox" aria-labelledby="growthTitle"><h2 id="growthTitle" class="bb-title" tabindex="-1" autofocus>Growth</h2><div id="growthBody"></div><button id="growthClose" class="bb-btn wide">Close</button></dialog>
 <script type="module" src="ui/app.js"></script>
 </body>
 </html>

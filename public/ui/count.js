@@ -36,11 +36,13 @@ export const signal = () => navigator.globalPrivacyControl === true || navigator
 let unsaved = null; // for a browser that won't save the choice
 /** gg.nocount: '0' is everything on, '1' is only necessary, 'analytics' or 'ads' means just that one is off, and nothing means they haven't picked yet. */
 const picked = () => unsaved ?? read(OFF);
-/** Whether they've left a kind on: 'analytics' is PostHog, 'ads' is the Meta Pixel. */
+/** Whether they've left a kind on: 'analytics' is PostHog and our own count of players, 'ads' is the Meta Pixel. */
 export const left = (kind) => { const p = picked(); return p !== '1' && p !== kind; };
 const allowed = () => !secret && !signal(), on = (kind) => allowed() && left(kind);
+/** Whether our own count of players (ui/players.js) may run. Until count.json is here it's only a maybe, and nothing is sent. */
+export const counting = (sure) => on('analytics') && !!(ids ? ids.players : !sure);
 /** The kinds this visit could use. With no advertising outside the US, there's no switch for it either. */
-const kinds = () => [ids?.posthog && 'analytics', ids?.meta && inUS() && 'ads'].filter(Boolean);
+const kinds = () => [(ids?.posthog || ids?.players) && 'analytics', ids?.meta && inUS() && 'ads'].filter(Boolean);
 
 /** The switches, here and on the privacy page. False means the browser wouldn't save it. */
 export function choose({ analytics, ads }) {
@@ -53,7 +55,7 @@ function follow() { if (!left('analytics')) stopAnalytics(); if (!left('ads')) s
 const forget = (...cookies) => { for (const c of cookies) for (const d of ['', location.hostname, location.hostname.replace(/^www\./, '')]) document.cookie = `${c}=; path=/; max-age=0${d && `; domain=${d}`}`; };
 function stopAnalytics() {
   if (hog) { for (const q of [hog._requestQueue, hog._retryQueue]) if (q) q._queue = []; hog.set_config({ disable_persistence: true }); }
-  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (k === LATER || /^(__)?ph_/.test(k)) s.removeItem(k); } catch { /* nothing was kept */ }
+  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if ([LATER, 'gg.player', 'gg.began'].includes(k) || /^(__)?ph_/.test(k)) s.removeItem(k); } catch { /* nothing was kept */ }
 }
 function stopAds() { box?.remove(); box = frame = null; forget('_fbp', '_fbc'); }
 
@@ -72,7 +74,9 @@ const waiting = () => { try { return JSON.parse(read(LATER)) || []; } catch { re
 const keep = (list) => { try { if (list.length) localStorage.setItem(LATER, JSON.stringify(list.slice(-50))); else localStorage.removeItem(LATER); } catch { /* private browsing */ } };
 
 /** Rounds get finished where there's no signal, so an event waits on the device until there is one. */
+let ear = null; /** Tells ui/players.js what happened, by name only. */ export const listen = (f) => { ear = f; };
 export function count(name, details = {}) {
+  ear?.(name);
   if ((test && !asked) || !(name in EVENTS) || !(on('analytics') || (META[name] && on('ads')))) return;
   keep([...waiting(), { name, details, at: Date.now() }]); flush();
 }

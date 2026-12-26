@@ -14,7 +14,7 @@ export class Account {
     this.store = store; this.io = io; this.me = store.get('me', null); this.gone = store.get('gone', []); this.on = null; this.first = false; this.open4all = false; this.mail = false; this.expired = false; this.note = ''; this.tab = 'today'; this.mode = 'in';
     const p = new URLSearchParams(location.search); this.invite = p.get('invite') || ''; this.reset = p.get('reset') || ''; if (this.invite || this.reset) history.replaceState(null, '', location.pathname);
     addEventListener('online', () => this.start()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.start(); });
-    setInterval(() => { if (document.visibilityState !== 'visible') return; if (this.waiting()) this.sync(); if (this.boardUp()) this.loadBoard(); }, 60e3);
+    setInterval(() => { if (document.visibilityState !== 'visible') return; if (this.waiting()) this.sync(); if (this.boardUp()) this.loadBoard(); if (this.me?.role === 'owner' && !this.expired) this.api('/me').then((d) => { this.joined = d.joined || null; this.io.painted(); }).catch(() => { /* no signal */ }); }, 60e3);
     $('accountClose').onclick = () => $('accountBox').close();
     $('boardCourse').onchange = () => { this.course = $('boardCourse').value; this.paintBoard(); this.loadBoard(); };
   }
@@ -28,7 +28,7 @@ export class Account {
   }
   async start() {
     try {
-      const d = await this.api('/me'); this.on = d.on; this.first = !!d.first; this.open4all = !!d.open; this.mail = !!d.mail; if (!d.on) return;
+      const d = await this.api('/me'); this.on = d.on; this.first = !!d.first; this.open4all = !!d.open; this.mail = !!d.mail; this.joined = d.joined || null; if (!d.on) return;
       if (d.user && (!this.me || this.me.id === d.user.id)) { this.setMe(d.user); await this.sync(); } else if (this.me) this.expired = true;
     } catch { /* no signal: try again when there is one */ } finally { this.paint(); }
   }
@@ -105,7 +105,7 @@ export class Account {
     return out;
   }
   async signOut() { try { await this.api('/auth/sign-out', {}); } catch { /* the device is cleared either way */ } this.clear(); this.paint(); this.paintAccount(); }
-  clear() { this.me = null; this.expired = this.leaving = false; this.members = this.link = null; this.mode = 'in'; this.gone = []; this.store.set('me', null); this.store.set('gone', []); this.store.set('boards', {}); this.io.setRounds([]); this.io.setClubs(null); this.io.cleared?.(); }
+  clear() { this.me = null; this.expired = this.leaving = false; this.members = this.link = null; this.mode = 'in'; this.gone = []; this.store.set('me', null); this.store.set('gone', []); this.store.set('boards', {}); this.joined = null; this.io.setRounds([]); this.io.setClubs(null); this.io.cleared?.(); }
 
   /* ---------- leaderboard ---------- */
   openBoard() {

@@ -9,6 +9,7 @@ import own from '../public/courses/index.json' with { type: 'json' };
 import retired from '../public/retired.json' with { type: 'json' };
 import library from '../public/library/catalog.json' with { type: 'json' };
 import { expand } from '../public/core/library.js';
+import { growth, hello, isDay, looked, pushKey, setPush, unseen } from './players.js';
 
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -17,7 +18,7 @@ const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, l
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const routes = {
-  'GET /me': async (u) => json({ on: true, user: me(u), first: !u && !+(await q('select count(*) from "user"'))[0].count, open: openSignup(), mail: canMail }),
+  'GET /me': async (u) => json({ on: true, user: me(u), first: !u && !+(await q('select count(*) from "user"'))[0].count, open: openSignup(), mail: canMail, ...(u?.role === 'owner' && { joined: await unseen(u) }) }),
 
   // Takes what changed on the device and answers with everything saved for this person.
   'POST /sync': async (u, { body }) => {
@@ -40,6 +41,13 @@ const routes = {
     return json({ at: Date.now(), ...boards(rounds, c.pars, day, day.split('-')[0]) });
   },
 
+  // Counting players and sending notifications: players.js
+  'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); return r ? json(r) : fail(400, 'Not counted.'); },
+  'GET /push': async () => json({ key: await pushKey() }),
+  'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
+  'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await growth(u, day)) : fail(400, 'Which day?'); }),
+  'POST /growth/seen': owner(async (u, { body }) => { await looked(u, body.at); return json({ ok: true }); }),
+
   'POST /invite': owner(async (u) => {
     const code = Array.from({ length: 10 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
     await q(`insert into invite values ($1, $2, now() + interval '14 days')`, [code, u.id]); return json({ code, link: `${baseURL}/?invite=${code}` });
@@ -50,6 +58,8 @@ const routes = {
   }),
   'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
 };
+/** What works without logging in. */
+const ANYONE = ['/me', '/hello', '/push'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
 
 export default async function handle(request) {
@@ -58,12 +68,12 @@ export default async function handle(request) {
   if (path.startsWith('/auth/')) return auth.handler(request);
   const route = routes[`${request.method} ${path}`]; if (!route) return fail(404, 'Nothing here.');
   try {
-    const session = await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && path !== '/me') return fail(401, 'Sign in first.');
+    const session = await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && !ANYONE.includes(path)) return fail(401, 'Sign in first.');
     let body = {};
     if (request.method === 'POST') {
       if (!(request.headers.get('content-type') || '').startsWith('application/json') || new URL(request.headers.get('origin') || 'x:').host !== url.host) return fail(403, 'That didn’t come from the app.');
       const text = await request.text(); if (text.length > 400e3) return fail(413, 'Too much at once.'); try { body = JSON.parse(text) || {}; } catch { return fail(400, 'Couldn’t read that.'); }
     }
-    return await route(u, { url, body });
+    return await route(u, { url, body, request });
   } catch (e) { console.error(e); return fail(500, 'Something went wrong. Try again.'); }
 }
