@@ -33,7 +33,7 @@ export class PhoneGuide {
   constructor(store, io) {
     this.store = store; this.io = io; this.p = phone(navigator.userAgent, navigator.maxTouchPoints); this.prompt = null; this.then = () => {};
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.prompt = e; if (this.p && !$('phone').hidden && !$('phoneOffer').hidden) this.paintOffer(); });
-    $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1);
+    $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1); $('phoneBack').onclick = () => this.steps(this.first);
     $('phoneOut').onclick = () => { $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
   }
   /** On a phone or tablet, in a browser. Once it's on the home screen nobody sees any of this. */
@@ -50,7 +50,7 @@ export class PhoneGuide {
   offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.paintOffer(); this.part('phoneOffer'); }
   paintOffer() {
     const ios = this.p.os === 'ios', n = this.io.rounds(), me = this.io.me(), out = { inside: ['Open in Safari', `x-safari-${location.origin}/?phone`], chrome: ['Open in Chrome', `intent://${location.host}/?phone#Intent;scheme=https;package=com.android.chrome;end`] }[this.p.way];
-    $('phoneWhy').replaceChildren(...['Opens with one tap, like your other apps', 'Fills the whole screen', ios && 'Keeps your scores. The browser can erase them after a week away.', 'Free, with no app store'].filter(Boolean).map((t) => el('li', { textContent: t })));
+    $('phoneWhy').replaceChildren(...['Opens with one tap, like your other apps', 'Fills the whole screen', ios && 'Keeps your scores. A browser can erase them after a week.', 'Free, with no app store'].filter(Boolean).map((t) => el('li', { textContent: t })));
     $('phoneNote').textContent = out ? `You’re inside another app right now, and it can’t do this. ${ios ? 'Safari' : 'Chrome'} can.` : ios && n && !me ? (this.p.carries ? `Your ${n === 1 ? 'round comes' : `${n} rounds come`} along too.` : `Your ${n === 1 ? 'round stays' : `${n} rounds stay`} here in the browser. The app starts fresh.`) : '';
     this.buttons(this.prompt ? 'Put it on my phone' : 'Show me how', 'Not now, just play', () => this.go());
     if (out) { $('phoneGo').hidden = true; $('phoneOut').hidden = false; [$('phoneOut').textContent, $('phoneOut').href] = out; }
@@ -65,8 +65,9 @@ export class PhoneGuide {
   steps(way) {
     this.way = way; const w = WAYS[way], list = w.steps, h = this.part('phoneSteps'), last = w.else === 'first' && way !== this.first; h.textContent = w.fix || `${list.length} taps and it’s done`; this.buttons('');
     $('phoneList').replaceChildren(...list.map((s) => el('li', {}, icon(s.icon, s.say[1]), el('span', {}, `${s.say[0]} `, el('b', { textContent: s.say[1] }), s.note && el('small', { textContent: s.note })))));
-    $('phoneThen').hidden = !!w.fix; $('phonePics').hidden = !list.every((s) => s.pic); $('phoneOther').textContent = last ? 'Show the first steps again' : 'I don’t see that button'; $('phoneOther').hidden = w.else === 'first' && way === this.first;
-    const a = $('phoneArrow'); a.hidden = !w.at; if (w.at) { a.dataset.edge = w.at[0]; a.style.setProperty('--x', `${w.at[1]}%`); a.classList.toggle('right', w.at[1] > 45); } a.querySelector('b').textContent = w.at?.[0] === 'top' ? 'Start up here' : 'Start down here';
+    $('phoneThen').hidden = !!w.fix; $('phonePics').hidden = !list.every((s) => s.pic); $('phoneBack').hidden = way === this.first || !(w.fix || last); $('phoneBack').textContent = way === 'hidden' ? 'OK, they’re back' : 'Show the first steps again';
+    $('phoneOther').hidden = w.else === 'first'; $('phoneOther').textContent = way === 'hidden' ? 'They didn’t come back' : `I don’t see ${/^\d/.test(list[0].say[1]) ? 'the ' : ''}${list[0].say[1]}`;
+    const a = $('phoneArrow'); a.hidden = !w.at; if (w.at) { a.dataset.edge = w.at[0]; a.style.setProperty('--x', `${w.at[1]}%`); a.classList.toggle('right', w.at[1] > 45); }
   }
   /** One step at a time, for anyone who'd like to see it first. */
   picture(n) {
