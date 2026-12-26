@@ -26,7 +26,7 @@ export class HoleMap {
     this.own = pack.holes.map((h) => ownFairways(h, pack.features.fairways)); this.trees = null;
   }
 
-  frame(hole, me, onHole, extra = []) {
+  frame(hole, me, onHole, extra = [], solo = false) {
     // Hold the picture still until you've moved a real distance, so it doesn't swim with GPS noise.
     const size = `${hole.n}|${this.v.w}x${this.v.h}|${this.strip}`; if (this.v.user && this.sizeKey === size) return; // zoomed in by hand: leave it alone
     const start = onHole ? me : hole.line[0], key = `${size}|${onHole}`;
@@ -35,13 +35,13 @@ export class HoleMap {
     this.frameKey = key; this.sizeKey = size; this.frameAt = start; this.force = false;
     const l = locateOnLine(start, hole.line), pts = [start, ...hole.green.poly, hole.green.center, ...extra];
     for (let s = l.along; s < hole.length; s += 20) pts.push(pointAlong(hole.line, s));
-    const up = [hole.green.center[0] - start[0], hole.green.center[1] - start[1]];
+    let up = [hole.green.center[0] - start[0], hole.green.center[1] - start[1]]; if (solo && this.v.w > 1.5 * this.v.h) up = [-up[1], up[0]]; // a wide, low picture: the hole runs across it
     this.v.fit(pts, this.v.user || dist(start, hole.green.center) < 20 ? this.v.up : up, { t: 46, r: this.strip ? 104 : 64, b: 46, l: 64 }, 70);
   }
 
   draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball }) {
     const v = this.v, c = v.ctx, P = dark ? NIGHT : DAY, F = this.pack.features; v.resize(); if (!v.w) return;
-    this.strip = !!strip; this.frame(hole, me, onHole, extra);
+    this.strip = !!strip; this.frame(hole, me, onHole, extra, solo);
     c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h);
     c.lineJoin = 'round'; c.lineCap = 'round';
     const fill = (list, color, edge, lw) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };
