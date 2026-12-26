@@ -22,7 +22,7 @@ export async function allow(request, what, most, seconds = 3600) {
 /** What a browser says about itself, checked, or null. */
 export function clean(b, now = Date.now()) {
   if (!ID.test(b.id)) return null; const near = (d) => isDay(d) && Date.parse(iso(d)) < now + 1.6 * DAY && Date.parse(iso(d)) > now - 90 * DAY;
-  const days = Object.entries(b.days && typeof b.days === 'object' ? b.days : {}).filter(([d, n]) => near(d) && Array.isArray(n)).slice(-90).map(([d, [s, f]]) => [iso(d), whole(s, 20), whole(f, 20)]); if (!days.length) return null;
+  const days = Object.entries(b.days && typeof b.days === 'object' ? b.days : {}).filter(([d, n]) => near(d) && Array.isArray(n)).slice(-90).map(([d, [s, f]]) => [iso(d), whole(s, 20), whole(f, 20)]).filter(([d], i, all) => all.findIndex((x) => x[0] === d) === i); if (!days.length) return null;
   return { id: b.id, days, from: near(b.from) ? iso(b.from) : null, app: b.app === true };
 }
 /** Someone opened the app. Says whether they're new. */
@@ -34,7 +34,7 @@ export async function hello(u, body, request) {
     const kind = !p.from ? 'early' : !u ? 'guest' : near ? 'account' : 'again'; // early: playing before we counted. again: an account they already had, in another browser
     fresh = !!(await q('insert into player (id, kind, day, app) values ($1,$2,$3,$4) on conflict (id) do nothing returning id', [p.id, kind, first, p.app])).length && kind === 'guest';
   }
-  for (const [d, s, f] of p.days) await q('insert into player_day values ($1,$2,$3,$4) on conflict (player, day) do update set started = greatest(player_day.started, excluded.started), finished = greatest(player_day.finished, excluded.finished)', [p.id, d, s, f]);
+  await q('insert into player_day select $1, * from unnest($2::date[], $3::int[], $4::int[]) on conflict (player, day) do update set started = greatest(player_day.started, excluded.started), finished = greatest(player_day.finished, excluded.finished)', [p.id, ...[0, 1, 2].map((i) => p.days.map((d) => d[i]))]);
   if (fresh) await later(newPlayer()); return { ok: true };
 }
 
@@ -70,7 +70,8 @@ async function newPlayer() {
 }
 export async function newAccount(name) {
   const n = (await q(`select count(*) filter (where "createdAt" > now() - interval '1 hour')::int as hour, count(*)::int as all from "user" where role <> 'owner'`))[0]; if (!worth(n.hour)) return;
-  await tell('account', { title: n.hour > 5 ? `${n.hour} new accounts in the last hour` : `${name} made an account`, body: n.all === 1 ? 'That’s the first one besides yours.' : `${n.all.toLocaleString('en-US')} accounts now, besides yours.` });
+  const who = String(name).replace(/\s+/g, ' ').trim().slice(0, 30) || 'Someone'; // whatever they typed, but not a page of it
+  await tell('account', { title: n.hour > 5 ? `${n.hour} new accounts in the last hour` : `${who} made an account`, body: n.all === 1 ? 'That’s the first one besides yours.' : `${n.all.toLocaleString('en-US')} accounts now, besides yours.` });
 }
 /** To every phone where the owner switched this kind on. */
 async function tell(kind, message) {
