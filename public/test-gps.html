@@ -4,6 +4,8 @@
 // &soft=1 draws the 3D without a graphics chip (soft=2 also lets the slow-3D fallback happen). &view=tabletop, behind or book.
 // &rounds=9&played=7&clubs=1 fills in made-up rounds and clubs. &tag=0 hides the corner note.
 // &accounts=out, player or owner shows the account screens with sample people. &wx=off makes the forecast unreachable. &pinch=1 pinches the hole map three seconds in.
+// &ride=1 plays a cart ride instead, with real wobble, stops and taps on the app's own button. &until=300 jumps to that second and holds there. &x=10 plays it ten times as fast.
+// &case= dark (signal lost on the way), wrong (marked a partner's ball), retee (back to the tee for another), far (tapped the ball on the map from the cart), forgot (no taps). &do=undo, sheet or there taps that at the end.
 import { loadPack } from './core/pack.js';
 import { pointAlong, unproject, lineLength, dist } from './core/geo.js';
 const q = new URLSearchParams(location.search), id = q.get('course') || 'oak-creek', speed = +(q.get('speed') || 0), noise = +(q.get('noise') || 0);
@@ -14,8 +16,33 @@ const got = await (await fetch(q.has('lib') ? `library/${id}.json` : `courses/${
 if (!q.has('lib') && q.has('course')) { const { Saved } = await import('./ui/saved.js'), all = await (await fetch('courses/index.json')).json(); await new Saved().save(all.find((c) => c.id === id)); } // a course has to be saved before it opens
 let n = +(q.get('hole') || 1), s = (+q.get('start') || 0) * pack.holes[n - 1].length, wait = 0, now = null;
 const haversine = (a, b) => { const r = Math.PI / 180, R = 6371008.8, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+// The ride: made up in test-ride.js, the same one the tests use. The clock runs with it, so waiting on a tee takes no time here.
+let ride = null; const shown = Date.now.bind(Date); let shift = 0, clock = null, flatMap = null; const later = []; if (q.has('ride')) {
+  if (!q.has('keep')) localStorage.removeItem('gg.shots'); // &keep=1 carries on from the ride before, like opening the app again
+  const { Ride, spot, balls } = await import('./test-ride.js'), h = pack.holes[n - 1], kind = q.get('case'), r = (ride = new Ride(spot(h, 0, 14), { seed: +(q.get('seed') || 1), wobble: +(q.get('wobble') || 2.5) })), b = balls(h, +(q.get('seed') || 1)), at = (a, s = 0) => spot(h, a, s);
+  if (kind === 'dark') { r.walk(at(0)).stand(40); r.dark((w) => w.walk(at(2, 14)).drive(h, 160, 24).stand(120)); r.drive(h, b[0][0], 24).walk(at(...b[0])).stand(8).tap('ball').stand(5); }
+  else if (kind === 'wrong') r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, 150, 24).walk(at(150, 12)).stand(6).tap('ball').stand(4);
+  else if (kind === 'retee') r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, 200, 24).walk(at(200, 8)).tap('ball').stand(20).drive(h, 0, 14).walk(at(1, 2)).stand(25);
+  else if (kind === 'far') { r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, b[0][0], 24).stand(6).tap({ ball: at(b[0][0], -16) }).stand(3); }
+  else for (const g of pack.holes.slice(n - 1, n + 1)) r.hole(g, balls(g, +(q.get('seed') || 1)), { tap: () => (kind === 'forgot' ? null : 'ball') });
+  Date.now = () => clock ?? shown() + shift;
+  const { HoleMap } = await import('./ui/holemap.js'), draw = HoleMap.prototype.draw; HoleMap.prototype.draw = function (...a) { if (!a[0].solo) flatMap = this; return draw.apply(this, a); };
+}
+const press = (id) => document.getElementById(id).click();
 const fake = {
   watchPosition(ok) {
+    if (ride) {
+      const F = ride.fixes, base = shown(), stop = +(q.get('until') || 0) * 1000 || Infinity, x = +(q.get('x') || 0); let i = 0, held = null;
+      const step = () => {
+        const f = F[i++], g = unproject(pack.origin, f.g); clock = base + f.t; held = { coords: { latitude: g.lat, longitude: g.lon, accuracy: f.acc } }; ok(held); tag.textContent = `${Math.round(f.t / 1000)} s`;
+        if (q.has('call') && f.t === 70e3) document.querySelector('#act button')?.click(); // &call=1&view=behind&x=30 calls the tee shot first
+        if (f.do === 'ball') press('ballBtn'); else if (f.do?.ball) later.push(f.do.ball);
+        shift = clock - shown(); clock = null;
+      };
+      const more = () => i < F.length && F[i].t <= stop, after = () => { const d = q.get('do'); if (later.length && flatMap) { const cv = document.getElementById('map'), b = cv.getBoundingClientRect(), [px, py] = flatMap.v.to(later[0]); for (const t of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: b.left + px, clientY: b.top + py, bubbles: true })); if (d === 'there') setTimeout(() => press('ballBtn'), 300); } if (d === 'undo') press('ballBtn'); if (d === 'sheet') press('shotsBtn'); if (d === 'menu') { press('menuShots'); } };
+      if (!x) { while (more()) step(); setTimeout(after, 1500); return setInterval(() => held && ok(held), 1000); }
+      return setInterval(() => { if (more()) step(); else if (held) ok(held); }, 1000 / x);
+    }
     const send = () => {
       const h = pack.holes[n - 1], p = pointAlong(h.line, s), j = () => (Math.random() - .5) * 2 * noise, at = unproject(pack.origin, [p[0] + j(), p[1] + j()]);
       now = { hole: n, truth: Math.round(haversine(at, unproject(pack.origin, h.green.center)) / .9144) };

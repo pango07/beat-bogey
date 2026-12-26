@@ -23,6 +23,7 @@
 - **Plays-like distance:** uphill, downhill and wind.
 - **Green slopes:** which way your putt falls, and by how much.
 - **Your clubs:** type in your yardages and it picks one for each shot.
+- **Shot distances:** it follows you from the tee, and one tap at your ball measures the shot.
 - **Scores:** one tap a hole, with a running match against Bogey.
 - **Handicap estimate:** unofficial, from your own rounds.
 - **Leaderboards:** for you and your friends, if you turn accounts on.
@@ -77,6 +78,7 @@ Your course isn't there? Usually its greens or hole numbers aren't on the map ye
 ## Good to know
 
 - It's new. Live GPS, bright sun and battery life haven't been tested over a full round yet. [Tell us how yours went](https://github.com/pango07/beat-bogey/issues).
+- A browser can't follow GPS while the phone is locked or in another app. Shots still measure from where you last hit, and you can add one it missed.
 - Wind comes from the National Weather Service, so it only works in the US. Anywhere else, set it by hand.
 - Playing a tournament? Turn on tournament mode. It hides slopes, wind and club picks.
 

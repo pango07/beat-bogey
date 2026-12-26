@@ -98,6 +98,7 @@
         <li><b>Green slopes</b>Distance, rise and side tilt for your putt.</li>
         <li><b>Bunkers and water</b>How far to reach each one, and to carry it.</li>
         <li><b>Your clubs</b>Type in your yardages and get a club for each shot.</li>
+        <li><b>Shot distances</b>It follows you from the tee. One tap at your ball measures the shot.</li>
         <li><b>Score keeping</b>One tap a hole, and it asks as you walk off the green.</li>
         <li><b>Handicap estimate</b>Unofficial, worked out from your own rounds.</li>
         <li><b>The Bogey match</b>And another one against your last round here.</li>
@@ -115,7 +116,8 @@
         <tr><td>Plays-like distance</td><td>Free</td><td>Premium</td></tr>
         <tr><td>Club suggestions</td><td>Free</td><td>Premium</td></tr>
         <tr><td>Green slope maps</td><td>Free, on every course listed</td><td>Premium, where available</td></tr>
-        <tr><td>Shot tracking, strokes gained, swing video, watch app</td><td class="no">Not in it</td><td>Yes, mostly Premium</td></tr>
+        <tr><td>Shot distances, with a tap at your ball</td><td>Free</td><td>Free</td></tr>
+        <tr><td>Automatic shot tracking, strokes gained, swing video, watch app</td><td class="no">Not in it</td><td>Yes, mostly Premium</td></tr>
         <tr><td>Open source</td><td>Yes</td><td>No</td></tr>
       </table>
       <p class="fine">From 18Birdies’ own help pages on December 26, 2026. Beat Bogey isn’t connected with 18Birdies, and the name belongs to its owner.</p>
@@ -210,6 +212,7 @@
     <div id="card1" aria-hidden="true"></div>
   </div>
   <section id="panel">
+    <div id="shotRow" hidden><button id="shotsBtn" aria-haspopup="dialog"><b id="shotD"></b><span id="shotWhat"></span></button><button id="ballBtn" class="bb-btn"></button></div>
     <button id="shotBtn" aria-haspopup="dialog">
       <span id="nums">
         <span class="side"><i>Front</i><b id="front"></b></span>
@@ -226,12 +229,13 @@
 </main>
 
 <dialog id="menu"><h2 class="bb-h2" id="menuTitle">Menu</h2>
-  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
+  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
 </dialog>
 <dialog id="settings"><h2 class="bb-h2">Settings</h2>
   <label><input type="checkbox" id="setPlays"><span><b>Uphill and downhill yardage</b><small>One yard of climb adds one yard.</small></span></label>
   <label><input type="checkbox" id="setWind"><span><b>Wind yardage</b><small>An estimate from the forecast, or set the wind yourself.</small></span></label>
   <label><input type="checkbox" id="setClubs"><span><b>Suggest a club</b><small>From the yardages you enter under My clubs.</small></span></label>
+  <label><input type="checkbox" id="setShots"><span><b>Measure my shots</b><small>Follows you from the tee. Where you hit from stays on this device.</small></span></label>
   <label><input type="checkbox" id="setTour"><span><b>Tournament mode</b><small>For events played by the Rules of Golf. Hides hill and wind yardage, green slopes, club picks and called shots, and flattens the ground.</small></span></label>
   <label><input type="checkbox" id="setDark"><span><b>Dark screen</b><small>For dawn and dusk. Leave it off in the sun.</small></span></label>
   <label><input type="checkbox" id="setAwake"><span><b>Keep the screen on</b><small id="awakeNote">Uses more battery.</small></span></label>
@@ -240,6 +244,14 @@
   <button id="settingsClose" class="bb-btn bb-btn-primary wide">Done</button>
 </dialog>
 <dialog id="shotBox"><h2 class="bb-h2">This shot</h2><p id="shotSum" class="lead"></p><dl id="parts"></dl><div id="clubPick"></div><h3>Ahead of you</h3><div id="hazards"></div><button id="shotClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="trackBox">
+  <div id="trackHead"><button id="trackPrev" class="icon" aria-label="Previous hole"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2 id="trackTitle" class="bb-h2" tabindex="-1" autofocus></h2><button id="trackNext" class="icon" aria-label="Next hole"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+  <canvas id="trackMap" role="img" aria-label="The hole with the spots you hit from. Drag one to move it."></canvas>
+  <ul id="trackList" class="list"></ul>
+  <p id="trackNote" class="fine"></p>
+  <div class="row"><button id="trackAdd" class="bb-btn">Add a missed shot</button><button id="trackUndo" class="bb-btn">Undo</button></div>
+  <button id="trackClose" class="bb-btn bb-btn-primary wide">Done</button>
+</dialog>
 <dialog id="windBox">
   <h2 class="bb-h2">Wind</h2>
   <p id="windNow" class="lead"></p><p id="windAge" class="fine"></p>

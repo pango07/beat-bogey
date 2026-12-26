@@ -2,11 +2,11 @@
 // a ball in the next fairway must not flip the screen to the next hole.
 import { distToPolygon, locateOnLine, dist } from './geo.js';
 
-const ON_TEE = 10;      // metres from a tee box that count as standing on it
+export const ON_TEE = 10;      // metres from a tee box that count as standing on it
 const LOST = 110;       // metres off the current hole that count as having left it
 const DWELL = 25000;    // ms on another tee, or off the hole, before switching without finishing
 
-const teeDistance = (p, h) => Math.min(...h.tees.map((t) => distToPolygon(p, t.poly)), dist(p, h.line[0]));
+export const teeDistance = (p, h) => Math.min(...h.tees.map((t) => distToPolygon(p, t.poly)), dist(p, h.line[0]));
 const holeDistance = (p, h) => locateOnLine(p, h.line).dist;
 
 export function nearestHole(p, holes) {
@@ -19,7 +19,7 @@ export function nearestHole(p, holes) {
 }
 
 export class AutoHole {
-  constructor(holes) { this.holes = holes; this.n = null; this.finished = false; this.pending = null; }
+  constructor(holes) { this.holes = holes; this.n = null; this.finished = false; this.pending = null; this.busy = false; }
   hole(n) { return this.holes[n - 1]; }
   /** Player swiped to a hole: stay there until they finish it or clearly walk onto another tee. */
   choose(n) { this.n = n; this.finished = false; this.pending = null; }
@@ -44,8 +44,9 @@ export class AutoHole {
     if (want === null) { this.pending = null; return this.n; }
     if (this.finished && want === (this.n % this.holes.length) + 1) { this.choose(want); return this.n; }
     if (!this.pending || this.pending.n !== want) this.pending = { n: want, since: time };
-    // The next tee can sit right beside the way to this green, so wait longer while you're still on this hole's line.
-    else if (time - this.pending.since >= (holeDistance(p, cur) < 20 ? 3 * DWELL : DWELL)) this.choose(want);
+    // The next tee can sit right beside the way to this green, so wait longer while you're still on this hole's line,
+    // or in the middle of it: a shot from this tee is still on its way to the green (busy).
+    else if (time - this.pending.since >= (this.busy || holeDistance(p, cur) < 20 ? 3 * DWELL : DWELL)) this.choose(want);
     return this.n;
   }
 }

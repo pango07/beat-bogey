@@ -42,7 +42,7 @@ There's no framework and nothing to compile. Edit a file, refresh, look.
 
 More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
 
-**See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D.
+**See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second.
 
 **See what gets counted:** `http://localhost:4173/test-count.html` runs the app and shows each thing PostHog and Meta would get, without sending it. The rules are in [docs/TRACKING.md](docs/TRACKING.md).
 

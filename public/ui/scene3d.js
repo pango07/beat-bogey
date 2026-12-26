@@ -48,7 +48,7 @@ export class Scene3D {
     this.s = s; const fly = this.anim?.fly, w = this.world(s.pack, s.hole.n, s.view === 'tabletop' && !fly ? 'table' : 'land', s.tour); if (!w) return false;
     const r = this.gl.parentElement.getBoundingClientRect(); this.W = Math.round(r.width); this.Hh = Math.round(r.height); if (!this.W) return true;
     // Only draw when the picture would differ.
-    const o = this.orbit, q = (p) => (p ? p.map((v) => Math.round(v * 2)).join() : ''), sig = [w.scene.uuid, this.W, this.Hh, this.dpr, s.view, q(s.me), s.live, s.onHole, q(s.goal), s.aimed, q(s.pin), s.tag, s.left, Math.round((s.wind?.from ?? -1) / 5), s.dark, q(s.call?.to), s.hazards.map((h) => range(h, '-')).join(), o && [o.az, o.tilt, o.zoom, q(o.mid)], Object.values(this.look), this.intro].join('|');
+    const o = this.orbit, q = (p) => (p ? p.map((v) => Math.round(v * 2)).join() : ''), sig = [w.scene.uuid, this.W, this.Hh, this.dpr, s.view, q(s.me), s.live, s.onHole, q(s.goal), s.aimed, q(s.pin), s.tag, s.left, Math.round((s.wind?.from ?? -1) / 5), s.dark, q(s.call?.to), s.ball, s.shots && [...s.shots.pts.map(q), q(s.shots.live?.to), s.shots.list.map((v) => v.skip)].join(), s.hazards.map((h) => range(h, '-')).join(), o && [o.az, o.tilt, o.zoom, q(o.mid)], Object.values(this.look), this.intro].join('|');
     if (!this.anim && !this.intro && sig === this.sig) return true; this.sig = sig; const t0 = performance.now();
     if (w.width !== this.W || w.height !== this.Hh || this.size !== [this.W, this.Hh, this.dpr].join()) { w.size(this.W, this.Hh, this.dpr); this.size = [this.W, this.Hh, this.dpr].join(); }
     this.gl.parentElement.style.background = s.dark ? '#10160f' : w.slab ? 'linear-gradient(#c9e1ec,#eef4e4 75%)' : '#d9ecf5'; if (s.wind) w.wind(s.wind.from);
@@ -82,7 +82,7 @@ export class Scene3D {
     const p = s.me, here = w.h.has(p) && pointInPolygon(p, HH.slab), n = 24, run = (a, b) => w.ground(Array.from({ length: n + 1 }, (_, i) => [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]), 1.2), L = h.length, full = dist(s.goal, pin) < 2;
     w.line('play', here ? run(p, s.goal) : null, 3.5, 0xffffff); w.line('rest', full ? null : run(s.goal, pin), 3, 0xffffff, 0.75);
     w.line('ring', s.tour ? null : w.ground(w.circle(s.goal, s.ring)), 4.5, 0xff5b1f); w.line('dot', w.ground(w.circle(s.goal, 1.2 / Math.sqrt(o.zoom), 12), 1), 5, 0x000000); w.line('arc', here && !s.tour ? w.flight(p, s.goal) : null, 3, 0xff5b1f);
-    w.line('you2', here ? w.ground(w.circle(p, 6 / o.zoom ** 0.7, 20), 1) : null, 10, 0xffffff); w.line('you', here ? w.ground(w.circle(p, 6 / o.zoom ** 0.7, 20), 1) : null, 6, s.live ? 0x0b57d0 : 0x000000); this.marks(w, s);
+    w.line('you2', here ? w.ground(w.circle(p, 6 / o.zoom ** 0.7, 20), 1) : null, 10, 0xffffff); w.line('you', here ? w.ground(w.circle(p, 6 / o.zoom ** 0.7, 20), 1) : null, 6, s.ball ? 0x0b1f17 : s.live ? 0x0b57d0 : 0x000000); this.marks(w, s); this.trail(w, s);
     for (const y of [100, 150, 200]) {
       const m = y * YD, ok = dist(p, pin) > m + 11 && L > m + 23; let q = null; if (ok) for (let a = L; a > 0; a -= 3) { const t = pointAlong(h.line, a); if (dist(t, g) >= m) { q = t; break; } }
       const a = q && Math.atan2(q[1] - g[1], q[0] - g[0]), l = q && Array.from({ length: 11 }, (_, i) => [g[0] + m * Math.cos(a + (i / 5 - 1) * (22 / m)), g[1] + m * Math.sin(a + (i / 5 - 1) * (22 / m))]);
@@ -92,6 +92,7 @@ export class Scene3D {
     if (!full) { tag('ring', T, s.tag, 'ring', Math.max(16, R * 0.75)); tag('pin', F, `${s.left}<small>left</small>`, '', -4); }
     if (here) this.boxes.push(this.around(w.screen(w.pos(...p)), 16));
     for (const y of [100, 150, 200]) { const l = w.lines['r' + y]; if (l?.visible) tag('r' + y, w.screen(l.pts[10]), y, 'arc', 0, true); }
+    s.shots?.list.slice(-6).forEach((v, i) => { const m = [(v.from[0] + v.to[0]) / 2, (v.from[1] + v.to[1]) / 2]; if (!v.skip && w.h.has(m)) tag('s' + i, w.screen(w.pos(...m)), `${v.about ? '~' : ''}${Math.round(v.d / YD)}`, 'shot', 0, true); });
     this.hazardTags(w, s, tag);
   }
   ballFrame(w, s, tag) {
@@ -116,6 +117,11 @@ export class Scene3D {
   }
   /** The ring of a shot you've called and not measured yet. */
   marks(w, s) { w.line('call', s.call ? w.ground(w.circle(s.call.to, s.call.ring)) : null, 5, 0xff7a1a); }
+  /** The shots you've hit on this hole, and the one on its way. */
+  trail(w, s) {
+    const T = s.shots, run = (a, b) => (a && b && w.h.has(a) && w.h.has(b) ? w.ground(Array.from({ length: 17 }, (_, i) => [lerp(a[0], b[0], i / 16), lerp(a[1], b[1], i / 16)]), 1.3) : null), put = (id, pts, on) => { w.line(id + 'e', pts, on ? 7 : 5, 0x0b1f17); w.line(id, pts, on ? 4 : 2.5, 0xff6618); };
+    const list = T?.list.slice(-6) || []; for (let i = 0; i < 6; i++) put('s' + i, list[i] && !list[i].skip ? run(list[i].from, list[i].to) : null, true); put('sl', T?.live ? run(T.live.from, T.live.to) : null, false);
+  }
   pxPerM(w, p) { const a = w.pos(...p), b = a.clone().add(new THREE.Vector3(Math.cos(this.orbit?.az || 0), 0, Math.sin(this.orbit?.az || 0))), A = w.screen(a), B = w.screen(b); return Math.hypot(A.x - B.x, A.y - B.y); }
 
   /* ---- labels ---- */

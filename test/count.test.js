@@ -59,3 +59,9 @@ test('IDs come from settings, and only a real build uses them', () => {
   } finally { run([], {}); }
   for (const f of ['public/ui/count.js', 'public/meta.html', 'public/index.html', 'tools/count.mjs', '.env.example', 'README.md', 'docs/TRACKING.md', 'docs/DEPLOY.md']) assert.doesNotMatch(readFileSync(root + f, 'utf8'), /phc_\w{8}|fbq\('init', '\d/, `${f} has someone’s ID in it`);
 });
+
+test('shots stay out of it: where you hit from, how far, and how many', async () => {
+  const { clean, EVENTS } = await browser(), spots = { s: [[33.654321, -117.765432], [33.655, -117.764]], done: 1 };
+  for (const e of [...Object.keys(EVENTS), '$pageview', '$pageleave']) { const got = JSON.stringify(clean(sent(e, { shots: { 2: spots }, shot: 214, yards: 214, from: [33.654321, -117.765432], p: [33.655, -117.764], d: 195.7, left: 168 })) || {}); assert.doesNotMatch(got, /33\.6|117\.7|214|195|168|shot/, e); }
+  for (const f of ['core/shots.js', 'ui/shots.js', 'ui/holemap.js', 'ui/scene3d.js']) assert.doesNotMatch(readFileSync(`${root}public/${f}`, 'utf8'), /count\.js|posthog|fbq|fetch\(|sendBeacon/, `${f} has no way to send anything`);
+});
