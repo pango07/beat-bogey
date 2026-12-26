@@ -30,7 +30,7 @@ Your position, course names, scores, shots, clubs, names, emails, invite links a
 ## When it's off
 
 - In a browser that sends Global Privacy Control or Do Not Track.
-- After "Only necessary", on the cookie banner or the privacy page. That also drops anything waiting to go and clears what both of them kept on the device.
+- For each one, when its switch is off: Analytics is PostHog, Advertising is the Meta Pixel. Turning one off also drops what it had waiting and clears what it kept on the device. The other carries on.
 - In `npm run dev`, tests and Vercel's preview copies, even when the IDs are set there.
 - With an ad blocker. The app never waits for any of this.
 
@@ -38,9 +38,9 @@ Meta is also off outside the US, going by the device's time zone, and there Post
 
 ## The cookie banner
 
-Counting starts on. The banner at the bottom shows until someone picks OK or Only necessary, and never over the yardages. The privacy page can change it later. It only shows when a build has an ID and the browser hasn't already said no.
+Counting starts on. The banner at the bottom shows until someone picks OK or changes a switch, and never over the yardages. Change settings opens a switch for each kind: Necessary (always on), Analytics and Advertising. A switch works the moment it's tapped. Outside the US there's no Advertising switch, because there's no advertising there. The privacy page has the same switches, and that's where the companies are named. The banner only shows when a build has an ID and the browser hasn't already said no.
 
-`posthog-js` is pinned to one version, because `stop()` in `count.js` empties two of its own queues. Check that still works before moving to a newer one.
+`posthog-js` is pinned to one version, because `stopAnalytics()` in `count.js` empties two of its own queues. Check that still works before moving to a newer one.
 
 ## Adding an event
 
