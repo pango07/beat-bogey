@@ -1,7 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>What gets counted, test</title>
-<style>#caught{position:fixed;inset:auto 0 0;height:34dvh;overflow:auto;z-index:99999;background:#000;color:#cfc;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#caught b{color:#ff0}</style>
+<style>#caught{position:fixed;inset:auto 0 0;height:34dvh;overflow:auto;z-index:99999;background:#000;color:#cfc;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#caught b{color:#ff0}#caught.small{inset:0 30% auto;height:38px;overflow:hidden;opacity:.85}</style>
 <script type="module">
 // Runs the real app with made-up IDs, and shows every request PostHog and Meta would get. They're caught here, so nothing is sent.
+// Tap the black box to fold it away, and again to bring it back.
 // It looks through each one for the made-up position, course names and whatever you type, and says so in capitals if it finds any.
 // &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form. &debug=1 adds what PostHog's own code says.
 const q = new URLSearchParams(location.search), out = Object.assign(document.createElement('div'), { id: 'caught' }), all = [], HERE = { latitude: 33.65432, longitude: -117.76543 }, typed = new Set();
@@ -29,6 +30,7 @@ for (const [k, v] of [['webdriver', false], ['userAgent', navigator.userAgent.re
 { const r = Intl.DateTimeFormat.prototype.resolvedOptions, timeZone = q.get('tz') || 'America/Los_Angeles'; Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...r.call(this), timeZone }; }; }
 addEventListener('input', (e) => { if (e.target.value) typed.add(e.target.value); }, true); 
 if (q.has('old')) localStorage.setItem('gg.later', JSON.stringify([{ name: 'round_finished', details: { holes: 18, played: 18 }, at: Date.now() - 864e5 }]));
+out.onclick = () => { if (getSelection().isCollapsed) out.classList.toggle('small'); out.scrollTop = 1e6; };
 const doc = new DOMParser().parseFromString(await (await real('./')).text(), 'text/html');
 document.head.append(...[...doc.head.children].filter((e) => e.tagName !== 'TITLE').map((e) => document.importNode(e, true)));
 document.body.append(...[...doc.body.children].filter((e) => e.tagName !== 'SCRIPT').map((e) => document.importNode(e, true)), out);
