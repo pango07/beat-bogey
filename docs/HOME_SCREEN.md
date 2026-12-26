@@ -58,7 +58,7 @@ Sources, checked December 26, 2026: Apple's iPhone User Guide ([Turn a website i
 
 On Android the two share storage, so there's nothing to do.
 
-On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `public/ui/carry.js` puts the rest in cookies too: rounds, clubs, shots, settings, corrections and the list of saved courses.
+On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `public/ui/carry.js` puts the rest in cookies too: rounds, clubs, shots, settings, corrections, the list of saved courses and the number from [our own count](TRACKING.md#our-own-count).
 
 - Those cookies belong to `carry.html` alone. The app opens that page out of sight once the service worker has it stored, so the request never leaves the phone and the server never gets the scores.
 - One small cookie, `bb_go`, goes with every request. It holds the cookie settings and how many pieces there are.

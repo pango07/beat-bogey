@@ -76,7 +76,8 @@ test('IDs come from settings, and only a real build uses them', () => {
   try {
     assert.deepEqual(run(['--build'], { ...all, VERCEL_ENV: 'production' }), { posthog: { token: 'phc_abc', host: 'https://us.i.posthog.com' }, meta: '1234567890' });
     assert.deepEqual(run(['--build'], { ...all, VERCEL_ENV: 'preview' }), {}, 'a preview copy'); assert.deepEqual(run([], all), {}, 'npm run dev and tests');
-    assert.deepEqual(run(['--build'], {}), {}, 'someone else’s copy'); assert.deepEqual(run(['--build'], { ...all, POSTHOG_HOST: '', META_PIXEL_ID: '<script>' }), {}, 'settings that can’t be right');
+    assert.deepEqual(run(['--build'], {}), {}, 'someone else’s copy');
+    const db = { DATABASE_URL: 'postgres://x', BETTER_AUTH_SECRET: 'x' }; assert.deepEqual(run(['--build'], db), {}, 'someone else’s copy with accounts'); assert.deepEqual(run(['--build'], { ...db, COUNT_PLAYERS: '1' }), { players: true }); assert.equal(run(['--build'], { ...all, ...db, VERCEL_ENV: 'production' }).players, true); assert.deepEqual(run(['--build'], { ...all, ...db, VERCEL_ENV: 'preview' }), { players: true }, 'a preview copy, into its own tables'); assert.deepEqual(run([], { ...all, ...db }), {}, 'npm run dev'); assert.deepEqual(run(['--build'], { ...all, POSTHOG_HOST: '', META_PIXEL_ID: '<script>' }), {}, 'settings that can’t be right');
   } finally { run([], {}); }
   for (const f of ['public/ui/count.js', 'public/meta.html', 'public/index.html', 'tools/count.mjs', '.env.example', 'README.md', 'docs/TRACKING.md', 'docs/DEPLOY.md']) assert.doesNotMatch(readFileSync(root + f, 'utf8'), /phc_\w{8}|fbq\('init', '\d/, `${f} has someone’s ID in it`);
 });

@@ -1,8 +1,8 @@
 // The app itself is stored at install and always served from storage. Courses are stored one by one, by ui/saved.js, in
 // a store that updates never clear.
 // VERSION and FILES are filled in by tools/stamp.mjs.
-const VERSION = '06ff18aee5';
-const FILES = ["./","app.css","brand/ball.svg","brand/components.css","brand/hero.webp","brand/logo-line.svg","brand/title.svg","brand/tokens.css","carry.html","core/autohole.js","core/bogey.js","core/clubs.js","core/geo.js","core/handicap.js","core/library.js","core/pack.js","core/phone.js","core/rounds.js","core/scene.js","core/shots.js","core/slope.js","core/wind.js","core/yardage.js","courses/index.json","favicon.ico","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/kanit-latin-800-italic.woff2","icons/favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-192.png","icons/icon-maskable-512.png","icons/icon-monochrome-512.png","manifest.webmanifest","privacy.html","retired.json","terms.html","ui/account.js","ui/app.js","ui/bits.js","ui/carry.js","ui/choice.js","ui/count.js","ui/gps.js","ui/greenmap.js","ui/holemap.js","ui/move.js","ui/phone.js","ui/pointers.js","ui/rounds.js","ui/saved.js","ui/scene3d.js","ui/shots.js","ui/view.js","ui/weather.js","ui/world.js","vendor/three.min.js"];
+const VERSION = '5e8f5787a0';
+const FILES = ["./","app.css","brand/ball.svg","brand/components.css","brand/hero.webp","brand/logo-line.svg","brand/title.svg","brand/tokens.css","carry.html","core/autohole.js","core/bogey.js","core/clubs.js","core/geo.js","core/handicap.js","core/library.js","core/pack.js","core/phone.js","core/rounds.js","core/scene.js","core/shots.js","core/slope.js","core/wind.js","core/yardage.js","courses/index.json","favicon.ico","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/kanit-latin-800-italic.woff2","icons/favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-192.png","icons/icon-maskable-512.png","icons/icon-monochrome-512.png","manifest.webmanifest","privacy.html","retired.json","terms.html","ui/account.js","ui/app.js","ui/bits.js","ui/carry.js","ui/choice.js","ui/count.js","ui/gps.js","ui/greenmap.js","ui/growth.js","ui/holemap.js","ui/move.js","ui/phone.js","ui/players.js","ui/pointers.js","ui/push.js","ui/rounds.js","ui/saved.js","ui/scene3d.js","ui/shots.js","ui/view.js","ui/weather.js","ui/world.js","vendor/three.min.js"];
 const NAME = 'golf-gps-' + VERSION, COURSES = 'golf-courses', isCourse = (p) => /\/(courses\/(?!index\.)|scenes\/|library\/(?!catalog\.|waiting\.))[^/]+\.json$/.test(p);
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
@@ -29,4 +29,13 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
   e.respondWith(caches.match(e.request, { cacheName: NAME, ignoreSearch: true }).then((r) => r || fetch(e.request)));
+});
+// A notification from the server. It always shows something: an iPhone takes the permission away from an app that stays quiet.
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data.json(); } catch { /* shows the plain one */ } const n = d.notification || {};
+  e.waitUntil(Promise.all([self.registration.showNotification(n.title || 'Beat Bogey', { body: n.body || 'Open the app to see what’s new.', icon: '/icons/icon-192.png', badge: '/icons/icon-monochrome-512.png', tag: n.tag, renotify: !!n.tag, data: { open: d.open } }), n.app_badge && navigator.setAppBadge?.(+n.app_badge)?.catch(() => {})]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const open = /^(growth|news)$/.exec(e.notification.data?.open)?.[0];
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => { if (!all.length) return self.clients.openWindow(open ? `/?open=${open}` : '/'); if (open) all[0].postMessage({ open }); return all[0].focus(); }));
 });

@@ -15,6 +15,7 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `RESEND_API_KEY`, `MAIL_FROM` | Lets people reset their own password by email, through [Resend](https://resend.com). |
 | `POSTHOG_TOKEN`, `POSTHOG_HOST` | Counts how the app gets used, in your own [PostHog](https://posthog.com) project. The token starts with `phc_`, and the address is like `https://us.i.posthog.com`. |
 | `META_PIXEL_ID` | Counts visits from your own Facebook and Instagram ads. [What both of them get](TRACKING.md). |
+| `COUNT_PLAYERS` | `1` counts players for the owner's [growth page](#growth-and-alerts) without PostHog. With PostHog it's already on. |
 | `TRUSTED_HOSTS` | Other addresses of the same site, with commas, like `example.com,www.example.com`. Needed when people sign in at more than one. |
 | `BETTER_AUTH_URL` | The site's full address. Only needed when you host it somewhere other than Vercel. |
 
@@ -28,6 +29,14 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 There's no way back into the owner's account without email set up, so keep that password safe.
 
 Preview copies use their own tables, which start empty at every build. Testing never touches real accounts.
+
+## Growth and alerts
+
+The owner has a **Growth** row under You: how many people play, how many are new, whether they come back, and the latest ones. The server only answers the owner's account. [What's counted](TRACKING.md#our-own-count).
+
+From there the owner can turn on alerts for a phone, which arrive even with the app closed. There's nothing to set up: the server makes its own pair of keys the first time and keeps them in the database. On an iPhone the app has to be on the home screen first (iOS 16.4 or newer), because Apple only allows it there. After five new players in an hour, only round numbers send an alert.
+
+Notifications go through the push service of whoever made the browser (Apple, Google, Mozilla or Microsoft), scrambled so only that phone can read them. `server/webpush.js` does it, and only ever sends to those four.
 
 ## Before other people use it
 

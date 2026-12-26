@@ -47,7 +47,7 @@ export const auth = pool && E.BETTER_AUTH_SECRET ? betterAuth({
     if (openSignup()) return { data: { ...user, role: 'player' } };
     if (!(await q('update invite set used_at = now() where code = $1 and used_at is null and expires > now() returning code', [code(ctx)])).length) throw NOPE();
     return { data: { ...user, role: 'player' } };
-  } } } },
+  }, after: async (user) => { if (user.role !== 'owner') { const { later, newAccount } = await import('./players.js'); await later(newAccount(user.name)); } } } } },
 }) : null;
 
 export async function resetLink(email) {

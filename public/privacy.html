@@ -34,7 +34,7 @@
 <p>That’s for running your account and the leaderboard, and nothing else. Your name, email, password, scores and clubs don’t go to PostHog or Meta.</p>
 <h2>Who can see it</h2>
 <p><b>Other players:</b> if you’re on the leaderboard, everyone with an account can see your name and scores. It’s a box on the sign-up form, and it’s already ticked when you join with an invite. You can turn it off any time under You, then your account. Your email never shows.</p>
-<p><b>The person who runs Beat Bogey:</b> they can see names, email addresses and how many rounds each person has saved, and they look after the database. They can remove an account, or make a link for a new password when someone forgets theirs. They can’t see your password.</p>
+<p><b>The person who runs Beat Bogey:</b> they can see names, email addresses and how many rounds each person has saved, and they look after the database. They can remove an account, or make a link for a new password when someone forgets theirs. They can’t see your password. They can get a notification when someone starts playing, which doesn’t say who, and when someone makes an account, with the name that’s on it.</p>
 <h2>Companies we rely on</h2>
 <ul>
 <li><b>Vercel</b> runs the website. Like any web host, it sees your internet address and what your browser asks for, including the courses you download.</li>
@@ -56,21 +56,22 @@
 <ul>
 <li><b>PostHog</b> gets all of those, to show us how the app is used. It also gets the kind of browser, device and screen, the site or ad that sent you here, your internet address, and a random number that stands for your browser. That number isn’t tied to your account.</li>
 <li><b>Meta</b>, the company behind Facebook and Instagram, gets four of them, to show us if our ads work: you saw the first screen, picked “Just get playing”, made an account, or started a round. It also gets your internet address, your kind of browser and screen, and the ad you tapped. Meta can match that to your Facebook or Instagram account and use it for ads, as its <a href="https://www.facebook.com/privacy/policy/" rel="noopener">own policy</a> says. California law calls that “sharing”.</li>
+<li><b>We</b> keep a count of our own, to see how many people play and whether they come back: a random number for your browser, the days it opened the app, how many rounds it started and finished on each, and whether the app is on your home screen. It isn’t tied to your account, or to PostHog’s number. So nobody can make up players, we also keep a scrambled form of your internet address for about an hour.</li>
 </ul>
-<p>Outside the US, Meta gets nothing, and PostHog keeps nothing on your device. We go by your device’s time zone. A visit that starts from an invite or a password link isn’t counted at all.</p>
+<p>Outside the US, Meta gets nothing, PostHog keeps nothing on your device, and we keep no count of our own. We go by your device’s time zone. A visit that starts from an invite or a password link isn’t counted at all.</p>
 <h2 id="choices">Your privacy choices</h2>
 <p id="choiceNote" role="status">Turn on JavaScript to change this here.</p>
 <div id="choiceSwitches" class="switches" hidden>
 <label><input type="checkbox" checked disabled><span><b>Necessary</b><small>Keeps you logged in and remembers what you pick here. Always on.</small></span></label>
-<label><input type="checkbox" id="choiceAnalytics"><span><b>Analytics</b><small>PostHog, to show us how the app gets used.</small></span></label>
+<label><input type="checkbox" id="choiceAnalytics"><span><b>Analytics</b><small>PostHog and our own count, to show us how the app gets used.</small></span></label>
 <label><input type="checkbox" id="choiceAds"><span><b>Advertising</b><small>Meta, to show us if our ads work.</small></span></label>
 </div>
 <p>Analytics and advertising are on when you first open the app. A banner says so, and its “Change settings” button has these same switches. Turning one off stops it right away in this browser, and clears what it kept on your device. Everything else works the same. You can change it here any time.</p>
 <p>It can’t take back what was counted before you switched it off. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
-<p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no. Neither one loads.</p>
+<p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no, and none of it runs.</p>
 <h2>Cookies</h2>
-<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, shots, settings and saved courses, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
-<p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser.</p>
+<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, shots, settings and saved courses, and the random number from our own count, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
+<p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser. Our own count keeps another one there.</p>
 <p><b>Advertising.</b> Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped.</p>
 <p>Switching a kind off removes what it kept. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>
 <h2>Deleting it</h2>

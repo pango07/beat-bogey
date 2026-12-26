@@ -8,7 +8,9 @@ if (real) {
   if (token) { if (!/^phc_\w+$/.test(token)) odd('POSTHOG_TOKEN', 'the project token that starts with phc_'); else if (!/^https:\/\/[\w.-]+$/.test(host)) odd('POSTHOG_HOST', 'like https://us.i.posthog.com'); else ids.posthog = { token, host }; }
   if (pixel) { if (/^\d{8,20}$/.test(pixel)) ids.meta = pixel; else odd('META_PIXEL_ID', 'the number Meta gave the pixel'); }
 }
+// The app's own count of who plays (server/players.js), for the owner's growth page. A preview copy counts too, in its own test tables.
+if (build && (E.DATABASE_URL || E.POSTGRES_URL) && E.BETTER_AUTH_SECRET && (ids.posthog || E.COUNT_PLAYERS === '1' || E.VERCEL_ENV === 'preview')) ids.players = true;
 if (existsSync(from)) copyFileSync(from, lib); // nothing loads it unless there's an ID, or on test-count.html
 writeFileSync(new URL('count.json', pub), JSON.stringify(ids) + '\n');
 if (ids.posthog && !existsSync(lib)) console.warn('posthog-js isn’t installed, so PostHog won’t run. Run npm install and build again.');
-if (build) console.log(`Counting: PostHog ${ids.posthog ? 'on' : 'off'}, Meta Pixel ${ids.meta ? 'on' : 'off'}${real ? '' : ' (this is a preview copy)'}`);
+if (build) console.log(`Counting: PostHog ${ids.posthog ? 'on' : 'off'}, Meta Pixel ${ids.meta ? 'on' : 'off'}, players ${ids.players ? 'on' : 'off'}${real ? '' : ' (this is a preview copy)'}`);

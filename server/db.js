@@ -23,6 +23,22 @@ create table if not exists bag (
   clubs jsonb not null, edited bigint not null);
 create table if not exists invite (
   code text primary key, made_by text references "user"(id) on delete cascade,
-  expires timestamptz not null, used_at timestamptz);`;
+  expires timestamptz not null, used_at timestamptz);
+-- One browser that plays, not a person: a random number and nothing about who it is. See players.js for the kinds.
+create table if not exists player (
+  id text primary key, kind text not null, day date not null, -- the day they started, where they are
+  first timestamptz not null default now(), last timestamptz not null default now(), app boolean not null default false);
+create index if not exists player_first on player (first);
+create table if not exists player_day (
+  player text not null references player(id) on delete cascade, day date not null,
+  started int not null default 0, finished int not null default 0, primary key (player, day));
+create index if not exists player_day_day on player_day (day);
+create table if not exists looked (user_id text primary key references "user"(id) on delete cascade, at timestamptz not null);
+-- Phones with notifications on. user_id is only there for the owner's own alerts.
+create table if not exists push (
+  endpoint text primary key, p256dh text not null, auth text not null, kinds text[] not null,
+  user_id text references "user"(id) on delete cascade, home text not null, made timestamptz not null default now());
+create table if not exists secret (name text primary key, value text not null);
+create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');

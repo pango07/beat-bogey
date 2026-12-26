@@ -30,3 +30,12 @@ self.addEventListener('fetch', (e) => {
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
   e.respondWith(caches.match(e.request, { cacheName: NAME, ignoreSearch: true }).then((r) => r || fetch(e.request)));
 });
+// A notification from the server. It always shows something: an iPhone takes the permission away from an app that stays quiet.
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data.json(); } catch { /* shows the plain one */ } const n = d.notification || {};
+  e.waitUntil(Promise.all([self.registration.showNotification(n.title || 'Beat Bogey', { body: n.body || 'Open the app to see what’s new.', icon: '/icons/icon-192.png', badge: '/icons/icon-monochrome-512.png', tag: n.tag, renotify: !!n.tag, data: { open: d.open } }), n.app_badge && navigator.setAppBadge?.(+n.app_badge)?.catch(() => {})]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const open = /^(growth|news)$/.exec(e.notification.data?.open)?.[0];
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => { if (!all.length) return self.clients.openWindow(open ? `/?open=${open}` : '/'); if (open) all[0].postMessage({ open }); return all[0].focus(); }));
+});

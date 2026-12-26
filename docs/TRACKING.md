@@ -1,6 +1,6 @@
 # What gets counted
 
-Two services, both off unless a build has IDs for them: [PostHog](https://posthog.com) for how the app gets used, and the Meta Pixel for whether ads work. `public/ui/count.js` does all of it.
+Two services, both off unless a build has IDs for them: [PostHog](https://posthog.com) for how the app gets used, and the Meta Pixel for whether ads work. `public/ui/count.js` does both. Next to them is [our own count of players](#our-own-count), which stays in the app's database.
 
 | Event | When | Details | Meta gets |
 | --- | --- | --- | --- |
@@ -30,11 +30,35 @@ Your position, course names, scores, shots, clubs, names, emails, invite links a
 ## When it's off
 
 - In a browser that sends Global Privacy Control or Do Not Track.
-- For each one, when its switch is off: Analytics is PostHog, Advertising is the Meta Pixel. Turning one off also drops what it had waiting and clears what it kept on the device. The other carries on.
+- For each one, when its switch is off: Analytics is PostHog and our own count, Advertising is the Meta Pixel. Turning one off also drops what it had waiting and clears what it kept on the device. The other carries on.
 - In `npm run dev`, tests and Vercel's preview copies, even when the IDs are set there.
 - With an ad blocker. The app never waits for any of this.
 
-Meta is also off outside the US, going by the device's time zone, and there PostHog keeps nothing on the device.
+Meta and our own count are also off outside the US, going by the device's time zone, and there PostHog keeps nothing on the device.
+
+## Our own count
+
+The owner's growth page needs to know about players who never make an account, so the app counts them itself. `public/ui/players.js` sends this to `/api/hello`, at most once a day unless a round starts or finishes:
+
+| What | Example |
+| --- | --- |
+| A random number, made for this browser when they press Just get playing or log in | `0f8e...` |
+| The day they started, where they are. Left out if they played before this existed | `2026-12-26` |
+| Each day the app was open, with rounds started and finished | `{ "2026-12-26": [1, 1] }` |
+| Whether it's on the home screen | `true` |
+
+No course, score, position, name or email, and the server doesn't note which account it came with. Switching Analytics off throws the number away. On an iPhone it comes along to the home screen, so one phone isn't two players.
+
+`server/players.js` files each new number as one of these:
+
+- **guest:** new, and playing without an account. The owner gets an alert.
+- **account:** new, and made an account within two days. The alert comes from the account instead.
+- **early:** already playing before we counted. A player, but never a new one.
+- **again:** logged in to an older account, so it's someone's second browser. Not counted as a player.
+
+The owner's own browsers come off the list as soon as they're logged in. One internet address can add 30 new players an hour. For that the server keeps a scrambled form of the address, for about an hour.
+
+It's on when a build has a database and PostHog's IDs, or `COUNT_PLAYERS=1`. A preview copy counts into its own test tables.
 
 ## The cookie banner
 
