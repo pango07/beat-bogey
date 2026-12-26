@@ -48,7 +48,7 @@ export class PhoneGuide {
     this.store = store; this.io = io; this.p = phone(navigator.userAgent, navigator.maxTouchPoints); this.prompt = null; this.then = () => {};
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.prompt = e; if (this.p && !$('phone').hidden && !$('phoneOffer').hidden) this.paintOffer(); });
     $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1); $('phoneBack').onclick = () => this.begin();
-    $('phoneClip').onclick = () => { this.held = !this.held; $('phoneClip').classList.toggle('held', this.held); $('phoneClip').setAttribute('aria-label', this.held ? 'Play the clip' : 'Pause the clip'); if (!this.held) this.clip(this.scene); };
+    $('phoneClip').onclick = () => { this.hold(!this.held); if (!this.held) this.clip(this.scene); };
     this.flat = matchMedia('(orientation:landscape) and (max-height:480px)'); this.flat.onchange = () => { if (!$('phone').hidden && this.turned !== undefined && this.p?.safari) setTimeout(() => this.begin(), 400); };
     $('phoneOut').onclick = () => { $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
   }
@@ -100,12 +100,13 @@ export class PhoneGuide {
     const a = $('phoneArrow'); a.hidden = !w.at; if (w.at) { a.style.setProperty('--x', `${w.at}%`); a.classList.toggle('right', w.at > 60); }
     // The clip, or the same pictures standing still for anyone who has motion turned off.
     this.reel = seen ? [...list.map((s) => s.pic), 'home'] : []; $('phoneClip').hidden = !seen || still; $('phoneStills').hidden = !seen || !still;
-    if (seen && still) $('phoneStills').replaceChildren(...this.reel.map((pic, i) => el('figure', { innerHTML: draw(pic) }, el('b', { textContent: i < list.length ? i + 1 : '✓' })))); else if (seen) this.clip(0);
+    if (seen && still) $('phoneStills').replaceChildren(...this.reel.map((pic, i) => el('figure', { innerHTML: draw(pic) }, el('b', { textContent: i < list.length ? i + 1 : '✓' })))); else if (seen) { this.hold(false); this.clip(0); }
   }
+  hold(on) { this.held = on; clearTimeout(this.timer); $('phoneClip').classList.toggle('held', on); $('phoneClip').setAttribute('aria-label', on ? 'Play the clip' : 'Pause the clip'); }
   /** One tap of the clip, then the next. It's drawn, not a video, so it's tiny, sharp, always matches the steps above it, and plays without being asked. */
   clip(n) {
     clearTimeout(this.timer); this.scene = n; const end = n === this.reel.length - 1; $('phoneTap').textContent = end ? '✓' : n + 1; $('phoneFilm').innerHTML = draw(this.reel[n], finger(this.reel[n]));
-    if (!this.held) this.timer = setTimeout(() => this.clip(end ? 0 : n + 1), end ? 4600 : 3400);
+    this.timer = setTimeout(() => this.clip(end ? 0 : n + 1), end ? 4600 : 3400);
   }
   /** One step at a time, for anyone who'd like to see it first. */
   picture(n) {
