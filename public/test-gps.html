@@ -18,6 +18,7 @@ let n = +(q.get('hole') || 1), s = (+q.get('start') || 0) * pack.holes[n - 1].le
 const haversine = (a, b) => { const r = Math.PI / 180, R = 6371008.8, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 // The ride: made up in test-ride.js, the same one the tests use. The clock runs with it, so waiting on a tee takes no time here.
 let ride = null; const shown = Date.now.bind(Date); let shift = 0, clock = null, flatMap = null; const later = []; if (q.has('ride')) {
+  if (!q.has('keep')) localStorage.removeItem('gg.shots'); // &keep=1 carries on from the ride before, like opening the app again
   const { Ride, spot, balls } = await import('./test-ride.js'), h = pack.holes[n - 1], kind = q.get('case'), r = (ride = new Ride(spot(h, 0, 14), { seed: +(q.get('seed') || 1), wobble: +(q.get('wobble') || 2.5) })), b = balls(h, +(q.get('seed') || 1)), at = (a, s = 0) => spot(h, a, s);
   if (kind === 'dark') { r.walk(at(0)).stand(40); r.dark((w) => w.walk(at(2, 14)).drive(h, 160, 24).stand(120)); r.drive(h, b[0][0], 24).walk(at(...b[0])).stand(8).tap('ball').stand(5); }
   else if (kind === 'wrong') r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, 150, 24).walk(at(150, 12)).stand(6).tap('ball').stand(4);
