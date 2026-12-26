@@ -1,0 +1,41 @@
+/* Beat Bogey pieces. Needs tokens.css. */
+.bb-title{font:var(--bb-display);font-size:var(--bb-t-title);line-height:.98;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.bb-h2{font:var(--bb-display);font-size:var(--bb-t-h2);margin:0}
+.bb-label{font:600 var(--bb-t-label)/1.2 var(--bb-font-text);color:var(--bb-text-soft)}
+.bb-num{font-family:var(--bb-font-number);font-weight:800;line-height:.86;letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums}
+
+/* buttons: one .bb-btn-primary on a screen, never two */
+.bb-btn{font:var(--bb-display);font-size:var(--bb-t-button);display:inline-flex;align-items:center;justify-content:center;gap:var(--bb-2);min-height:var(--bb-tap);padding:0 var(--bb-5);
+  color:var(--bb-ink);background:var(--bb-white);border:var(--bb-stroke) solid var(--bb-ink);border-radius:var(--bb-r-m);box-shadow:0 var(--bb-press) 0 var(--bb-edge);margin-bottom:var(--bb-press);
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform var(--bb-fast),box-shadow var(--bb-fast);text-decoration:none;white-space:nowrap}
+.bb-btn:active,.bb-btn.is-down{transform:translateY(var(--bb-press));box-shadow:0 0 0 var(--bb-edge)}
+.bb-btn:focus-visible{outline:4px solid var(--bb-focus);outline-offset:3px}
+.bb-btn:disabled{background:var(--bb-surface);color:var(--bb-text-soft);border-color:var(--bb-line);box-shadow:none;cursor:default}
+.bb-btn-primary{background:var(--bb-primary);color:var(--bb-on-primary);min-height:var(--bb-tap-primary);font-size:26px}
+.bb-btn-danger{background:var(--bb-red);color:#fff}
+.bb-btn-icon{width:var(--bb-tap);padding:0}
+.bb-btn svg,.bb-icon{width:26px;height:26px;flex:none}
+/* on the dark set the edge needs a color of its own */
+.dark .bb-btn-primary,.bb-dark .bb-btn-primary{box-shadow:0 var(--bb-press) 0 var(--bb-orange-edge)}
+.dark .bb-btn:not(.bb-btn-primary,.bb-btn-quiet,:disabled),.bb-dark .bb-btn:not(.bb-btn-primary,.bb-btn-quiet,:disabled){box-shadow:0 var(--bb-press) 0 #8fa79b}
+.dark .bb-btn:active,.bb-dark .bb-btn:active{box-shadow:0 0 0 var(--bb-edge)}
+/* a plain text choice under the buttons */
+.bb-btn-quiet{background:none;border-color:transparent;box-shadow:none;margin:0;color:var(--bb-text);font:700 var(--bb-t-body)/1 var(--bb-font-text);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+
+.bb-card{background:var(--bb-bg);color:var(--bb-text);border:var(--bb-stroke) solid var(--bb-outline);border-radius:var(--bb-r-l);padding:var(--bb-4)}
+.bb-row{display:flex;align-items:center;gap:var(--bb-3);min-height:72px;padding:var(--bb-3) 0;border-bottom:1.5px solid var(--bb-line)}
+.bb-input{min-height:var(--bb-tap);padding:0 var(--bb-4);font:600 18px/1 var(--bb-font-text);color:var(--bb-text);background:var(--bb-bg);border:var(--bb-stroke) solid var(--bb-outline);border-radius:var(--bb-r-m)}
+.bb-input:focus{outline:4px solid var(--bb-focus);outline-offset:1px}
+
+/* distance tag that floats on the map */
+.bb-tag{display:inline-block;font:800 var(--bb-n-tag)/1 var(--bb-font-number);font-variant-numeric:lining-nums tabular-nums;background:#fff;color:var(--bb-ink);border:var(--bb-stroke) solid var(--bb-ink);border-radius:var(--bb-r-s);padding:3px 9px 5px}
+.bb-tag-target{background:var(--bb-orange)}
+
+/* scores: golf's own marks, so shape says it as well as color */
+.bb-score{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;font:800 27px/1 var(--bb-font-number);color:var(--bb-text);border:var(--bb-stroke) solid transparent}
+.bb-score[data-s=birdie],.bb-score[data-s=eagle]{border-color:var(--bb-ink);border-radius:50%;background:var(--bb-orange);color:var(--bb-ink)}
+.bb-score[data-s=eagle]{background:var(--bb-pin);box-shadow:0 0 0 3px var(--bb-bg),0 0 0 5.5px var(--bb-outline)}
+.bb-score[data-s=bogey],.bb-score[data-s=double]{border-color:var(--bb-outline)}
+.bb-score[data-s=double]{box-shadow:0 0 0 3px var(--bb-bg),0 0 0 5.5px var(--bb-outline)}
+
+@media (prefers-reduced-motion:reduce){.bb-btn{transition:none}}

@@ -1,0 +1,57 @@
+# Helping out
+
+Thanks for having a look. You don't have to write code to make this better.
+
+## Tell us about a round
+
+[Open an issue](https://github.com/pango07/beat-bogey/issues) with the course, the hole, your phone, and what was off. "The middle of 7 said 152 and the plate said 145" is perfect.
+
+## Fix or add a course
+
+Courses are built from [OpenStreetMap](https://www.openstreetmap.org), so that's where to fix them. You need a free account there. A course can be built once the map has:
+
+- **The course outline**, with its name.
+- **Every green**, drawn as an area tagged `golf=green`.
+- **A line for every hole** from tee to green, tagged `golf=hole`, with `ref` (the hole number) and `par`.
+
+Tees, fairways, bunkers and water make it nicer. Add `handicap` for the stroke index. OpenStreetMap's [golf guide](https://wiki.openstreetmap.org/wiki/Tag:leisure%3Dgolf_course) explains the tags.
+
+Use what you know from being there. Don't copy from other golf apps, scorecard sites or Google Maps. OpenStreetMap doesn't allow it, and neither do we.
+
+Changes reach Beat Bogey the next time the library is rebuilt. [tools/library](tools/library/README.md) is how that works.
+
+## Change the code
+
+```
+npm install
+npm run dev      # http://localhost:4173
+npm test         # takes a few seconds
+```
+
+There's no framework and nothing to compile. Edit a file, refresh, look.
+
+| Where | What |
+| --- | --- |
+| `public/core/` | The golf: distances, slope, wind, clubs, handicap, which hole you're on. Plain logic, no browser. |
+| `public/ui/` | The screens. `app.js` runs them. |
+| `public/courses/`, `public/scenes/` | The 26 courses that come with the code, and their 3D ground. |
+| `public/library/` | Courses you downloaded. Git ignores it. |
+| `server/`, `api/` | Accounts and leaderboards. The app works without them. |
+| `tools/` | Builds the course files and the offline file list. |
+| `test/` | The tests. |
+
+More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
+
+**See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D.
+
+**Working on accounts:** copy `.env.example` to `.env`, point it at an empty Postgres database, then run `npm run db` and `npm run dev`. To test them, run `TEST_DATABASE_URL=postgres://... npm test`. Give the tests a database of their own, because they clear it.
+
+### Before you send a pull request
+
+- Run `npm test`.
+- Commit `public/sw.js` if it changed. It's the list of files that work offline.
+- Keep a hole on screen simple: one big number, few buttons, readable in the sun.
+- Phones already have rounds saved on them. Read [docs/STORAGE.md](docs/STORAGE.md) before you rename anything stored.
+- Changing a yardage? Say how you checked it.
+
+Your code goes in under the [MIT license](LICENSE), and course data under the [ODbL](DATA-LICENSE.md).

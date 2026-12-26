@@ -1,0 +1,69 @@
+// Everything under /api. Each answer is JSON. Without a database it answers { on: false } and the app carries on as a device-only app.
+import { randomInt } from 'node:crypto';
+import { auth, baseURL, resetLink, openSignup } from './auth.js';
+import { canMail } from './mail.js';
+import { q } from './db.js';
+import { clean, boards } from '../public/core/rounds.js';
+import { CLUBS } from '../public/core/clubs.js';
+import own from '../public/courses/index.json' with { type: 'json' };
+import retired from '../public/retired.json' with { type: 'json' };
+import library from '../public/library/catalog.json' with { type: 'json' };
+import { expand } from '../public/core/library.js';
+
+const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
+const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+const fail = (status, message) => json({ message }, status);
+const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, listed: u.listed !== false };
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const routes = {
+  'GET /me': async (u) => json({ on: true, user: me(u), first: !u && !+(await q('select count(*) from "user"'))[0].count, open: openSignup(), mail: canMail }),
+
+  // Takes what changed on the device and answers with everything saved for this person.
+  'POST /sync': async (u, { body }) => {
+    const now = Date.now(), sent = Array.isArray(body.rounds) ? body.rounds.slice(0, 500) : [], good = sent.map((r) => clean(r, ever, now)).filter(Boolean);
+    for (const r of good) await q(`insert into round (id, user_id, course, day, at, scores, done, edited, extra) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      on conflict (id) do update set scores = excluded.scores, done = excluded.done, edited = excluded.edited, extra = excluded.extra where round.user_id = excluded.user_id and excluded.edited > round.edited and not round.gone`, [r.id, u.id, r.course, r.day, r.at, r.scores, r.done, r.edited, r.tee || r.pars ? { tee: r.tee, pars: r.pars } : null]);
+    const gone = (Array.isArray(body.gone) ? body.gone : []).filter((x) => typeof x === 'string').slice(0, 500);
+    if (gone.length) await q('update round set gone = true where user_id = $1 and id = any($2)', [u.id, gone]);
+    if (body.bag?.edited > 0 && body.bag.clubs && typeof body.bag.clubs === 'object') {
+      const clubs = Object.fromEntries(CLUBS.filter((c) => body.bag.clubs[c] >= 10 && body.bag.clubs[c] <= 400).map((c) => [c, Math.round(body.bag.clubs[c])]));
+      await q('insert into bag values ($1,$2,$3) on conflict (user_id) do update set clubs = excluded.clubs, edited = excluded.edited where excluded.edited > bag.edited', [u.id, clubs, Math.min(Math.round(body.bag.edited), now + 60e3)]);
+    }
+    const rounds = (await q('select id, course, day, at::float8 as at, scores, done, edited::float8 as edited, extra from round where user_id = $1 and not gone', [u.id])).map(({ extra, ...r }) => ({ ...r, ...extra }));
+    return json({ user: me(u), rounds, bag: (await q('select clubs, edited::float8 as edited from bag where user_id = $1', [u.id]))[0] || null, refused: sent.length - good.length });
+  },
+
+  'GET /board': async (u, { url }) => {
+    const c = byId.get(url.searchParams.get('course')), day = url.searchParams.get('day') || ''; if (!c || !/^20\d\d-\d{1,2}-\d{1,2}$/.test(day)) return fail(400, 'Pick a course.');
+    const rounds = await q('select r.user_id as "user", u.name, r.day, r.at::float8 as at, r.scores from round r join "user" u on u.id = r.user_id where r.course = $1 and not r.gone and (u.listed is not false or u.id = $2)', [c.id, u.id]);
+    return json({ at: Date.now(), ...boards(rounds, c.pars, day, day.split('-')[0]) });
+  },
+
+  'POST /invite': owner(async (u) => {
+    const code = Array.from({ length: 10 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+    await q(`insert into invite values ($1, $2, now() + interval '14 days')`, [code, u.id]); return json({ code, link: `${baseURL}/?invite=${code}` });
+  }),
+  'GET /members': owner(async () => json({ members: await q('select u.id, u.name, u.email, u.role, count(r.id)::int as rounds from "user" u left join round r on r.user_id = u.id and not r.gone group by u.id order by u.role = \'owner\' desc, u."createdAt" desc limit 300') })),
+  'POST /members/reset': owner(async (u, { body }) => {
+    const m = (await q('select email from "user" where id = $1', [String(body.id)]))[0], link = m && await resetLink(m.email); return link ? json({ link }) : fail(404, 'No such player.');
+  }),
+  'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
+};
+function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
+
+export default async function handle(request) {
+  const url = new URL(request.url), path = url.pathname.replace(/^\/api/, '');
+  if (!auth) return path === '/me' ? json({ on: false }) : fail(503, 'Accounts aren’t switched on yet.');
+  if (path.startsWith('/auth/')) return auth.handler(request);
+  const route = routes[`${request.method} ${path}`]; if (!route) return fail(404, 'Nothing here.');
+  try {
+    const session = await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && path !== '/me') return fail(401, 'Sign in first.');
+    let body = {};
+    if (request.method === 'POST') {
+      if (!(request.headers.get('content-type') || '').startsWith('application/json') || new URL(request.headers.get('origin') || 'x:').host !== url.host) return fail(403, 'That didn’t come from the app.');
+      const text = await request.text(); if (text.length > 400e3) return fail(413, 'Too much at once.'); try { body = JSON.parse(text) || {}; } catch { return fail(400, 'Couldn’t read that.'); }
+    }
+    return await route(u, { url, body });
+  } catch (e) { console.error(e); return fail(500, 'Something went wrong. Try again.'); }
+}

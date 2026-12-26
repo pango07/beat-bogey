@@ -1,0 +1,51 @@
+// The course library: thousands of courses you can search, each saved only when you ask for it.
+// The app ships with a short list of its own. The long list is fetched once and kept, so searching works with no signal.
+// Format: docs/COURSE_FORMAT.md, "golflibrary/1".
+
+/** One line of the long list, in the shape the rest of the app uses. */
+export function expand([id, name, city, lat, lon, pars, yards, flight, kb, v, access], base = '') {
+  const p = Array.from(pars, Number);
+  return { id, name, city, lat, lon, pars: p, par: p.reduce((a, b) => a + b, 0), yards, flight: String(flight).replace('-', ' to '), kb, v: [v], scene: id, lib: true, base, ...(access ? { access } : {}) };
+}
+/** Why a course can't be saved yet, in the player's words. */
+export const REASONS = {
+  holes: 'The map doesn’t have its holes drawn yet.', numbers: 'The map doesn’t say which hole is which yet.', greens: 'The map is missing some of its greens.',
+  par: 'The map doesn’t give every par yet.', survey: 'There’s no detailed height survey of its greens yet.', check: 'It didn’t pass the checks yet.',
+};
+export const waiting = ([name, city, lat, lon, why], i) => ({ id: `waiting-${i}`, name, city, lat, lon, why: REASONS[why] || REASONS.check });
+
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '');
+/** Every word has to start some word of the name, the city or the state. */
+export function find(list, text) {
+  const want = plain(text).split(/[\s,.-]+/).filter(Boolean); if (!want.length) return list;
+  return list.filter((c) => { const words = (c.words ||= ' ' + plain(`${c.name} ${c.city}`).replace(/[\s,.()/&-]+/g, ' ')); return want.every((w) => words.includes(' ' + w)); });
+}
+export const miles = (c, here) => Math.hypot((c.lat - here.lat) * 69.1, (c.lon - here.lon) * 69.1 * Math.cos((here.lat * Math.PI) / 180));
+/** Nearest first when we know where you are, or else by name. Ready courses come before ones that aren't, unless you searched. */
+export function order(list, here) {
+  const d = here ? new Map(list.map((c) => [c, miles(c, here)])) : null;
+  return [...list].sort((a, b) => (d ? d.get(a) - d.get(b) : 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+const STORE = 'golf-library', URLS = { ready: 'library/catalog.json', wait: 'library/waiting.json' };
+export class Library {
+  constructor() { this.ready = []; this.wait = []; this.state = 'none'; }
+  take(key, json) {
+    if (json.format !== 'golflibrary/1') throw new Error('not a course library');
+    if (key === 'ready') this.ready = json.courses.map((r) => expand(r, json.base)); else this.wait = json.courses.map(waiting);
+  }
+  /** The copy kept on this device first, then a fresh one when there's signal. changed() runs after each that brings something new. */
+  async load(changed) {
+    let store = null; try { store = await caches.open(STORE); } catch { /* private browsing */ }
+    for (const key of ['ready', 'wait']) {
+      const had = await store?.match(URLS[key]).catch(() => null); let tag = null;
+      if (had) { try { tag = had.headers.get('x-tag'); this.take(key, await had.json()); this.state = 'kept'; changed(); } catch { tag = null; } }
+      try {
+        const r = await fetch(URLS[key], { cache: 'no-cache', credentials: 'same-origin' }); if (!r.ok || r.redirected || !/json/.test(r.headers.get('content-type'))) throw new Error('no list');
+        const now = r.headers.get('etag'); if (now && now === tag) { this.state = 'fresh'; continue; }
+        const text = await r.text(); this.take(key, JSON.parse(text)); this.state = 'fresh'; await store?.put(URLS[key], new Response(text, { headers: { 'content-type': 'application/json', 'x-tag': now || '' } })).catch(() => {}); changed();
+      } catch { if (this.state === 'none') this.state = 'missing'; }
+    }
+    changed();
+  }
+}

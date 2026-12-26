@@ -1,0 +1,12 @@
+[
+{"id":"aliso-viejo","name":"Aliso Viejo","city":"Aliso Viejo, CA","holes":18},
+{"id":"big-canyon","name":"Big Canyon","city":"Newport Beach, CA","holes":18},
+{"id":"coto-north","name":"Coto de Caza, North","city":"Coto de Caza, CA","holes":18},
+{"id":"coto-south","name":"Coto de Caza, South","city":"Coto de Caza, CA","holes":18},
+{"id":"los-coyotes-lake-valley","name":"Los Coyotes, Lake and Valley","city":"Buena Park, CA","holes":18},
+{"id":"los-coyotes-valley-vista","name":"Los Coyotes, Valley and Vista","city":"Buena Park, CA","holes":18},
+{"id":"los-coyotes-vista-lake","name":"Los Coyotes, Vista and Lake","city":"Buena Park, CA","holes":18},
+{"id":"strawberry-farms","name":"Strawberry Farms","city":"Irvine, CA","holes":18},
+{"id":"huntington-club","name":"The Huntington Club","city":"Huntington Beach, CA","holes":18},
+{"id":"tustin-ranch","name":"Tustin Ranch","city":"Tustin, CA","holes":18}
+]

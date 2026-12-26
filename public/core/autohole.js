@@ -1,0 +1,51 @@
+// Decides which hole you're on from a stream of positions. Deliberately slow to change its mind:
+// a ball in the next fairway must not flip the screen to the next hole.
+import { distToPolygon, locateOnLine, dist } from './geo.js';
+
+const ON_TEE = 10;      // metres from a tee box that count as standing on it
+const LOST = 110;       // metres off the current hole that count as having left it
+const DWELL = 25000;    // ms on another tee, or off the hole, before switching without finishing
+
+const teeDistance = (p, h) => Math.min(...h.tees.map((t) => distToPolygon(p, t.poly)), dist(p, h.line[0]));
+const holeDistance = (p, h) => locateOnLine(p, h.line).dist;
+
+export function nearestHole(p, holes) {
+  let best = null;
+  for (const h of holes) {
+    const tee = teeDistance(p, h), d = tee < ON_TEE ? tee - 100 : holeDistance(p, h);
+    if (!best || d < best.d) best = { n: h.n, d };
+  }
+  return best.n;
+}
+
+export class AutoHole {
+  constructor(holes) { this.holes = holes; this.n = null; this.finished = false; this.pending = null; }
+  hole(n) { return this.holes[n - 1]; }
+  /** Player swiped to a hole: stay there until they finish it or clearly walk onto another tee. */
+  choose(n) { this.n = n; this.finished = false; this.pending = null; }
+  /** Returns the hole number for this position. time in ms. */
+  update(p, time) {
+    if (this.n === null) { this.n = nearestHole(p, this.holes); return this.n; }
+    const cur = this.hole(this.n);
+    if (distToPolygon(p, cur.green.poly) < 6) { this.finished = true; this.pending = null; return this.n; } // still putting
+    let want = null;
+    if (teeDistance(p, cur) > ON_TEE) {
+      let best = null;
+      for (const h of this.holes) {
+        if (h.n === this.n) continue;
+        const d = teeDistance(p, h) - (h.n === (this.n % this.holes.length) + 1 ? 6 : 0); // lean to the next hole
+        if (d < ON_TEE && (!best || d < best.d)) best = { n: h.n, d };
+      }
+      if (best) want = best.n;
+      else if (holeDistance(p, cur) > LOST) { const n = nearestHole(p, this.holes); if (n !== this.n && holeDistance(p, this.hole(n)) < LOST / 2) want = n; }
+    }
+    // Walking up to this green past the next tee isn't being on it.
+    if (want !== null && !this.finished && teeDistance(p, this.hole(want)) > 3 && distToPolygon(p, cur.green.poly) < 25) want = null;
+    if (want === null) { this.pending = null; return this.n; }
+    if (this.finished && want === (this.n % this.holes.length) + 1) { this.choose(want); return this.n; }
+    if (!this.pending || this.pending.n !== want) this.pending = { n: want, since: time };
+    // The next tee can sit right beside the way to this green, so wait longer while you're still on this hole's line.
+    else if (time - this.pending.since >= (holeDistance(p, cur) < 20 ? 3 * DWELL : DWELL)) this.choose(want);
+    return this.n;
+  }
+}

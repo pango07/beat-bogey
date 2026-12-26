@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beat Bogey</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Free golf GPS that works with no signal: yardages, 3D holes, green slopes, scores and a handicap estimate. An open source alternative to 18Birdies.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Beat Bogey">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<meta property="og:title" content="Beat Bogey">
+<meta property="og:description" content="Free golf GPS that works with no signal. Open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.beatbogey.com/">
+<meta property="og:image" content="https://www.beatbogey.com/icons/share-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/2064x2752.png">
+<link rel="apple-touch-startup-image" media="(device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/2048x2732.png">
+<link rel="apple-touch-startup-image" media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1668x2420.png">
+<link rel="apple-touch-startup-image" media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1668x2388.png">
+<link rel="apple-touch-startup-image" media="(device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1640x2360.png">
+<link rel="apple-touch-startup-image" media="(device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1620x2160.png">
+<link rel="apple-touch-startup-image" media="(device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1488x2266.png">
+<link rel="stylesheet" href="brand/tokens.css">
+<link rel="stylesheet" href="brand/components.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- The first screen. In a browser, the landing page carries on below it. -->
+<main id="start" class="screen" hidden>
+  <section id="hero">
+    <div id="pitch">
+      <h1><img src="brand/title.svg" alt="Beat Bogey" width="794" height="471"></h1>
+      <p class="line">Golf GPS that plays like a game.</p>
+      <div class="go">
+        <button id="goPlay" class="bb-btn bb-btn-primary">Just get playing</button>
+        <button id="goUp" class="bb-btn">Create an account</button>
+        <button id="goIn" class="bb-btn-quiet bb-btn">Log in</button>
+      </div>
+      <p id="guestNote">No account? Your scores stay in this browser. Some phones clear that after a week away, unless Beat Bogey is on your home screen.</p>
+    </div>
+    <div id="model"><img src="brand/hero.webp" alt="A golf hole as a small 3D model, with a pond along the left side" width="1029" height="1043"></div>
+    <a id="more" href="#land">See what it does</a>
+  </section>
+  <div id="land">
+    <section class="wide-text">
+      <h2>The free, open source alternative to 18Birdies</h2>
+      <p>No subscription, no ads and nothing locked. Open it in your browser, pick your course and play.</p>
+    </section>
+    <section class="show">
+      <div><h3>Yardages you can read at a glance</h3><p>Front, middle and back of every green, from where you’re standing. The middle number is huge on purpose, so you can read it in the sun and get on with it.</p><p>Save a course on Wi-Fi and it works with no signal at all.</p></div>
+      <img src="shots/hole.webp" alt="The hole screen: a 3D hole by the ocean with 106 yards to the middle of the green in very large type" width="429" height="928" loading="lazy">
+    </section>
+    <section class="show flip">
+      <div><h3>See the hole before you hit</h3><p>Real ground, real slopes and real trees, built from public survey data. Turn it like a model, stand behind your ball, or switch to a flat yardage book.</p><p>Tap anywhere to measure a shot. The club suggestion comes from the yardages you typed in.</p></div>
+      <img src="shots/behind.webp" alt="The view from behind the ball, with a target 225 yards away" width="429" height="928" loading="lazy">
+    </section>
+    <section class="show">
+      <div><h3>Which way does it break?</h3><p>Every green has a slope map measured from the air. Put the ball and the flag where they are, and it tells you how far, how much up or down, and which way the ground falls.</p></div>
+      <img src="shots/green.webp" alt="A green slope map with a putt laid out on it" width="429" height="928" loading="lazy">
+    </section>
+    <section class="show flip">
+      <div><h3>You against Bogey, every hole</h3><p>Golfers in the 1890s played an imaginary opponent called Bogey. Now you can too. Make par or better and you win the hole. Make bogey and it’s halved.</p><p>Finish 1 up or better and you’ve probably just broken 90.</p></div>
+      <img src="shots/score.webp" alt="The scorecard, with the match against Bogey under it" width="429" height="928" loading="lazy">
+    </section>
+    <section id="all">
+      <h2>Everything in it</h2>
+      <ul>
+        <li><b>GPS yardages</b>Front, middle and back of the green.</li>
+        <li><b>Works offline</b>Save a course once, then play it with no signal.</li>
+        <li><b>3D holes</b>Three views, plus a flyover of every hole.</li>
+        <li><b>Plays-like yardage</b>Uphill, downhill and wind, each shown on its own.</li>
+        <li><b>Green slopes</b>Distance, rise and side tilt for your putt.</li>
+        <li><b>Bunkers and water</b>How far to reach each one, and to carry it.</li>
+        <li><b>Your clubs</b>Type in your yardages and get a club for each shot.</li>
+        <li><b>Score keeping</b>One tap a hole, and it asks as you walk off the green.</li>
+        <li><b>Handicap estimate</b>Unofficial, worked out from your own rounds.</li>
+        <li><b>The Bogey match</b>And another one against your last round here.</li>
+        <li><b>Leaderboards</b>Today, best rounds, hole records and birdies.</li>
+        <li><b>Practice rounds</b>Walk any saved course from your couch.</li>
+        <li><b>Tournament mode</b>Hides slopes, wind and club picks for events under the Rules.</li>
+        <li><b>Course library</b><span id="landCount">Over 5,000 US courses</span>, and more on the way.</li>
+      </ul>
+    </section>
+    <section id="versus">
+      <h2>How it compares</h2>
+      <table>
+        <tr><th></th><th>Beat Bogey</th><th>18Birdies</th></tr>
+        <tr><td>Price</td><td>Free</td><td>Free, or Premium at $9.99 a month or $99.99 a year</td></tr>
+        <tr><td>Plays-like distance</td><td>Free</td><td>Premium</td></tr>
+        <tr><td>Club suggestions</td><td>Free</td><td>Premium</td></tr>
+        <tr><td>Green slope maps</td><td>Free, on every course listed</td><td>Premium, where available</td></tr>
+        <tr><td>Shot tracking, strokes gained, swing video, watch app</td><td class="no">Not in it</td><td>Yes, mostly Premium</td></tr>
+        <tr><td>Open source</td><td>Yes</td><td>No</td></tr>
+      </table>
+      <p class="fine">From 18Birdies’ own help pages on December 26, 2026. Beat Bogey isn’t connected with 18Birdies, and the name belongs to its owner.</p>
+    </section>
+    <section id="last">
+      <img src="brand/ball.svg" alt="" width="150" height="150">
+      <h2>Go beat Bogey</h2>
+      <button id="goPlay2" class="bb-btn bb-btn-primary">Just get playing</button>
+    </section>
+    <footer>
+      <p>Course shapes © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>, ODbL. Heights from the U.S. Geological Survey. Trees by Meta and the World Resources Institute, CC BY 4.0. Wind from the National Weather Service.</p>
+      <p>The handicap here is an estimate for fun. It isn’t official and can’t be used where an official one is needed.</p>
+      <p><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a> <a id="source" href="https://github.com/pango07/beat-bogey" rel="noopener">Source code</a></p>
+    </footer>
+  </div>
+</main>
+
+<main id="home" class="screen" hidden>
+  <section id="tabPlay" class="tab">
+    <header class="bar"><img class="logo" src="brand/logo-line.svg" alt="Beat Bogey" width="1419" height="229"></header>
+    <p id="update" hidden><button id="updateBtn" class="bb-btn">Load the new version</button></p>
+    <div id="moved" hidden></div>
+    <div id="top1"></div>
+    <section id="mine" hidden><h2 class="bb-h2">Your courses</h2><ul id="courses" class="list"></ul></section>
+    <button id="findBtn" class="bb-btn wide">Find a course</button>
+    <p id="offline" class="fine" role="status"></p>
+  </section>
+  <section id="roundsBox" class="tab" hidden>
+    <header class="bar"><h1 class="bb-title">Rounds</h1></header>
+    <button id="hcp" class="bb-card"></button>
+    <p id="roundsNote" class="fine"></p>
+    <ul id="roundsList" class="list"></ul>
+  </section>
+  <section id="boardBox" class="tab" hidden>
+    <header class="bar"><h1 class="bb-title">Leaderboard</h1></header>
+    <select id="boardCourse" class="bb-input" aria-label="Course"></select><div id="boardTabs" class="seg"></div><div id="boardList"></div><p id="boardNote" class="fine" role="status"></p>
+  </section>
+  <section id="tabMe" class="tab" hidden>
+    <header class="bar"><h1 class="bb-title">You</h1></header>
+    <ul class="list links">
+      <li><button id="accountBtn"><b id="meName">Create an account</b><small id="meNote"></small></button></li>
+      <li><button id="clubsBtn"><b>My clubs</b><small id="clubsNote"></small></button></li>
+      <li><button id="settingsBtn"><b>Settings</b><small>Yardages, tournament mode, screen</small></button></li>
+      <li id="installRow"><button id="installBtn"><b>Put it on your home screen</b><small id="installNote">Opens like an app, full screen</small></button></li>
+      <li><button id="aboutBtn"><b>About and credits</b><small>Where the maps come from</small></button></li>
+    </ul>
+  </section>
+  <nav id="tabs" aria-label="Main">
+    <button data-tab="tabPlay"><svg viewBox="0 0 24 24"><path d="M7 21V4l11 4-11 4"/></svg>Play</button>
+    <button data-tab="roundsBox"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>Rounds</button>
+    <button data-tab="boardBox"><svg viewBox="0 0 24 24"><path d="M4 20v-7h5v7M9.5 20V6h5v14M15 20v-9h5v9"/></svg>Board</button>
+    <button data-tab="tabMe"><svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-7 8-7s8 2 8 7"/></svg>You</button>
+  </nav>
+</main>
+
+<main id="library" class="screen" hidden>
+  <header class="bar"><button id="libBack" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h1 class="bb-title">Pick a course</h1></header>
+  <div id="finder"><input id="find" class="bb-input" type="search" placeholder="Course or city" aria-label="Course or city" autocomplete="off" enterkeyhint="search"><button id="near" class="bb-btn">Near me</button></div>
+  <p id="restNote" class="fine"></p>
+  <ul id="found" class="list"></ul>
+  <p id="nothing" class="lead" hidden>No course by that name yet.</p>
+  <button id="showMore" class="bb-btn wide" hidden></button>
+</main>
+
+<main id="play" class="screen" hidden>
+  <div id="stage">
+    <canvas id="map" role="img" aria-label="Hole map"></canvas>
+    <div id="three" class="away"><canvas id="gl" role="img" aria-label="The hole in 3D"></canvas><div id="tags"></div><canvas id="mini" aria-hidden="true" hidden></canvas></div>
+    <canvas id="greenMap" role="img" aria-label="Green slope map" hidden></canvas>
+    <div id="hud">
+      <div id="hudRow">
+        <button id="holeBtn" aria-label="Choose a hole"><b id="holeNo"></b><span id="holeInfo"></span></button>
+        <button id="chip" aria-label="Scorecard"><b id="chipOver"></b><small id="chipBogey"></small></button>
+        <button id="menuBtn" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div id="greenInfo" hidden><div id="legend"></div><p id="flight"></p></div>
+      <div id="pills">
+        <span id="gps" role="status"></span>
+        <div id="simbar" hidden><b>Practice</b><button id="walk">Walk the hole</button></div>
+        <button id="auto" hidden>Back to my hole</button>
+        <div id="notice" hidden></div>
+        <div id="say" role="status" hidden></div>
+      </div>
+    </div>
+    <button id="prev" class="step" aria-label="Previous hole" hidden><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button id="next" class="step" aria-label="Next hole" hidden><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+    <div id="base">
+      <button id="wind" hidden aria-label="Wind"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span><b id="windMph"></b><small id="windNote"></small></span></button>
+      <div id="act"></div>
+      <div id="right"><button id="unaim" hidden>Clear</button><button id="whole" hidden>Reset</button><button id="viewBtn" class="icon" aria-haspopup="dialog" aria-label="Change the view"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button></div>
+    </div>
+    <div id="card1" aria-hidden="true"></div>
+  </div>
+  <section id="panel">
+    <button id="shotBtn" aria-haspopup="dialog">
+      <span id="nums">
+        <span class="side"><i>Front</i><b id="front"></b></span>
+        <span class="mid"><i id="midLabel">Middle</i><b id="center"></b></span>
+        <span class="side"><i>Back</i><b id="back"></b></span>
+      </span>
+      <span id="line"><span id="plays"></span><span id="club" hidden></span></span>
+    </button>
+    <div id="putt" hidden></div>
+    <div id="ask" hidden></div>
+    <nav id="playNav"><button id="tabGreen" class="bb-btn">Green</button><button id="scoreBtn" class="bb-btn bb-btn-primary"></button></nav>
+  </section>
+  <div id="cheer" aria-hidden="true" hidden></div>
+</main>
+
+<dialog id="menu"><h2 class="bb-h2" id="menuTitle">Menu</h2>
+  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
+</dialog>
+<dialog id="settings"><h2 class="bb-h2">Settings</h2>
+  <label><input type="checkbox" id="setPlays"><span><b>Uphill and downhill yardage</b><small>One yard of climb adds one yard.</small></span></label>
+  <label><input type="checkbox" id="setWind"><span><b>Wind yardage</b><small>An estimate from the forecast, or set the wind yourself.</small></span></label>
+  <label><input type="checkbox" id="setClubs"><span><b>Suggest a club</b><small>From the yardages you enter under My clubs.</small></span></label>
+  <label><input type="checkbox" id="setTour"><span><b>Tournament mode</b><small>For events played by the Rules of Golf. Hides hill and wind yardage, green slopes, club picks and called shots, and flattens the ground.</small></span></label>
+  <label><input type="checkbox" id="setDark"><span><b>Dark screen</b><small>For dawn and dusk. Leave it off in the sun.</small></span></label>
+  <label><input type="checkbox" id="setAwake"><span><b>Keep the screen on</b><small id="awakeNote">Uses more battery.</small></span></label>
+  <button id="menuUpdate" class="bb-btn wide" hidden>Load the new version</button><button id="full" class="bb-btn wide">Full screen</button>
+  <p id="about" class="fine"></p>
+  <button id="settingsClose" class="bb-btn bb-btn-primary wide">Done</button>
+</dialog>
+<dialog id="shotBox"><h2 class="bb-h2">This shot</h2><p id="shotSum" class="lead"></p><dl id="parts"></dl><div id="clubPick"></div><h3>Ahead of you</h3><div id="hazards"></div><button id="shotClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="windBox">
+  <h2 class="bb-h2">Wind</h2>
+  <p id="windNow" class="lead"></p><p id="windAge" class="fine"></p>
+  <div class="seg"><button id="windAuto">Forecast</button><button id="windHand">Set by hand</button></div>
+  <div id="hand" hidden>
+    <p class="fine">Stand facing your shot. Tap the way the wind is blowing.</p>
+    <div id="dial"></div>
+    <div id="speed"><button id="slower" aria-label="Slower"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><b id="mph" role="status"></b><button id="faster" aria-label="Faster"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  </div>
+  <button id="windGet" class="bb-btn wide">Get the latest</button>
+  <details class="fine"><summary>How it’s worked out</summary><p>This is an estimate. Into the wind adds about 1% of the shot for each mph. Downwind takes off about half that. It comes from Andrew Rice’s TrackMan tests and his work with PING. High shots get moved more, and it runs a little strong on drives.</p><p>The forecast is the National Weather Service’s, hour by hour for the course’s area. Trees and hills will change what you feel.</p></details>
+  <button id="windClose" class="bb-btn bb-btn-primary wide">Done</button>
+</dialog>
+<dialog id="viewBox"><h2 class="bb-h2">View</h2><div id="views"></div><div class="row"><button id="fly" class="bb-btn">Fly the hole</button><button id="over" class="bb-btn">From above</button></div><button id="viewClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<dialog id="scoreBox"><h2 id="scoreTitle" class="bb-h2"></h2><div id="strokes"></div><div id="card"></div><p id="scoreSum" class="lead"></p><p id="scoreNote" class="fine"></p><details id="parFix"><summary class="fine">Is the par wrong?</summary><div id="parPick" class="seg"></div></details><button id="scoreClose" class="bb-btn wide">Done</button></dialog>
+<dialog id="holes"><h2 class="bb-h2">Go to a hole</h2><div id="holeGrid"></div><p class="fine" id="holesNote"></p><button id="holesClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<dialog id="clubsBox"><h2 class="bb-h2">My clubs</h2><p class="fine">How far you carry each one on a calm, flat day, in yards. Leave out the ones you don’t have.</p><div id="clubList"></div><button id="clubsClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="courseBox"><div id="courseBody"></div></dialog>
+<dialog id="roundBox"><div id="roundBody"></div></dialog>
+<dialog id="hcpBox"><h2 class="bb-h2">Handicap estimate</h2><div id="hcpBody"></div><button id="hcpClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="aboutBox"><h2 class="bb-h2">About</h2><p>Beat Bogey is free golf GPS with a game in it. It works with no signal once a course is saved.</p><p class="fine">Course shapes © OpenStreetMap contributors, ODbL. Heights from the U.S. Geological Survey. Trees by Meta and the World Resources Institute, CC BY 4.0. Wind from the National Weather Service. 3D by three.js, MIT. Type: Kanit and Barlow, SIL Open Font License.</p><p class="fine">Yardages, slopes, wind and the handicap are estimates. Look up before you swing, and trust your eyes first.</p><p><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p><button id="aboutClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="accountBox"><h2 id="accountTitle" class="bb-h2"></h2><div id="accountBody"></div><button id="accountClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>

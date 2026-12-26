@@ -1,0 +1,71 @@
+# The course library, built from open data
+
+How the thousands of courses in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses) are made. No scorecard site is read or copied: hole numbers, pars and stroke indexes come from what OpenStreetMap's volunteers entered, and lengths are measured on the map. That is also what makes it repeatable.
+
+## What it reads
+
+| Source | What for | Terms |
+| --- | --- | --- |
+| [Overture Maps](https://overturemaps.org), release 2026-12-16 | Outlines of courses, greens, tees, fairways, bunkers, water, woods, paths, place names | ODbL (it is OpenStreetMap underneath) |
+| OpenStreetMap planet file, 2026-12-21, on `osm-pds` | `golf=hole` lines with `ref`, `par`, `handicap`. Overture leaves these out | ODbL |
+| USGS 3DEP 1 m tiles, on `prd-tnm` | Greens, ground, hills | Public domain |
+| USGS 1/3 arc-second | The land around, for the horizon | Public domain |
+| Meta and WRI canopy height map v2, on `dataforgood-fb-data` | Trees in 3D | CC BY 4.0, credit shown in the app |
+
+ODbL has a consequence worth knowing: a database made from OpenStreetMap that is shared publicly has to be offered under ODbL too, with credit.
+
+## Steps
+
+Run from an empty working folder, calling the scripts by their path. First build the helper: `gcc -O3 -shared -fPIC -o w.so path/to/tools/library/w.c`. Needs `pip install numpy scipy shapely pyproj pyarrow rasterio requests`, gcc, about 10 GB of disk and 16 GB of memory. Times are from a 4-core cloud machine sitting near the buckets. A home connection will be much slower on steps 1 and 2, which read about 95 GB.
+
+| # | Script | Does | Took |
+| --- | --- | --- | --- |
+| 1 | `scan.py` | Every `golf=hole` line in the world, out of the planet file's ways (31 GB) | 2 min |
+| 2 | `nscan.py 12`, then `holes.py` | Their coordinates, out of the planet file's nodes (65 GB) | 15 min |
+| 3 | `pull.py base land_use`, `pull.py divisions division_area`, `courses.py` | Golf outlines and place names | 4 min |
+| 4 | `tiles.py`, with two files from the `prd-tnm` bucket beside it: `StagedProducts/Elevation/1m/FullExtentSpatialMetadata/FESM_1m.gpkg` saved as `fesm.gpkg`, and `StagedProducts/Elevation/metadata/WESM.csv` saved as `wesm.csv` | Which 1 m tiles exist and when each was flown | 1 min |
+| 5 | `group.py` | Lines to courses. Keeps only courses the map settles | 1 min |
+| 6 | `boxes.py`, `features.py base water`, `features.py base land`, `features.py transportation segment`, `ocean.py` | Water, woods and paths near those courses | 4 min |
+| 7 | `jobs.py path/to/public/courses/index.json` | One job file a course. `ids.json` (here, in the repo) keeps every id for good, because scores hang on them | 3 min |
+| 8 | `run.py jobs lib 9` | Builds and checks. Safe to stop and restart | about 2 a second |
+| 9 | `check.mjs lib 4` | Runs the app's own code over each build | 6 a second |
+| 10 | `publish.py lib path/to/public` | One file a course, the catalog, and the list of what isn't ready | 3 min |
+
+Then `npm test`, and look at a sample in the app: `test-gps.html?course=ID&lib=1&hole=1&view=tabletop`.
+
+For another country, change the box in `pull.py` and find a height source. The hole lines are already worldwide. Outside the US there is no single 1 m elevation set, so greens would need each country's own.
+
+## When a course counts as settled
+
+- 9 or 18 lines numbered 1 to N, each once. Refs like `Green - 1`, `3 - North`, `1 - #2` and `B12` are split into a number and a course name.
+- Each line ends within about 15 m of a drawn green. Lines drawn backwards are turned round.
+- Each hole has a par. One or two missing pars are filled in only when the length leaves no doubt (under 215 yards, 300 to 430, or 500 to 650), and the course says so.
+- Lengths fit the pars: 45 to 290 yards for a 3, 190 to 560 for a 4, 370 to 760 for a 5. Two holes may sit a little outside.
+- The walk from each green to the next tee is sane: median under 220 m, at most two over 700 m.
+- A doubled or missing number is settled by that same walk, and only when the best answer beats the next by 150 m or more. Two or three unnamed courses in one outline are pulled apart the same way and named by where they lie, like "western 18".
+
+## When a build is thrown out
+
+- A green under 55 or over 4,000 square metres, or outside the survey.
+- A green that falls more than 4.8 m or tilts more than 11%: the survey is older than the green, or the outline is misplaced.
+- A green with under 12 cm of relief: it was water or a hole in the survey.
+- A walk with GPS wobble where the app shows the wrong hole on a quarter of any hole, or 3% of the round.
+
+## How good is it
+
+Ten rounds, 153 holes, were checked against scorecards. Every hole number and green was right. One par was wrong. Lengths are a median 5 yards off the back-tee card, nine in ten within 26, and four holes were over 45 out, mostly where the map has no back tee.
+
+So expect about one wrong par in every eight courses or so, and tell the player to check the card. `card.from` is `map` on these courses, and the app says it.
+
+## What went wrong on the way, so you can skip it
+
+- A planet file block holds several groups. Reading only the first finds 1 node in 20 and looks like success.
+- `golf=hole` is mostly missing from Overture. Don't build without the planet file.
+- `courses.py` includes southern Canada and northern Mexico, because the box does. They have no US state and are dropped in step 7.
+- A 1 m project covers 10 km tiles but is blank past its own edge. Read several projects, newest first, and fill.
+- About a third of the tiles use an older file name with no zone in it. Open them and read the projection.
+- Survey dates come from `WESM.csv` by project name. 31 folders have no match there, and use the year in their name.
+
+## Sharing a new build
+
+`node tools/library/pack.mjs OUT` packs `public/library` into one archive a state. Commit everything in `OUT` to [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). Start that repo over with a single commit each time, or it grows by 730 MB a build. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.

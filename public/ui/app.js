@@ -1,0 +1,554 @@
+import { loadPack } from '../core/pack.js';
+import { project, dist, locateOnLine, pointAlong, pointInPolygon, distToPolygon } from '../core/geo.js';
+import { range } from './view.js';
+import { greenDistances, hazardsForHole, hazardDistances, playsLike, yards } from '../core/yardage.js';
+import { puttLine } from '../core/slope.js';
+import { AutoHole } from '../core/autohole.js';
+import { HoleMap } from './holemap.js';
+import { GreenMap, COLORS, bandLabels } from './greenmap.js';
+import { Gps } from './gps.js';
+import { pointers, grab } from './pointers.js';
+import { Weather } from './weather.js';
+import { Scene3D } from './scene3d.js';
+import { CLUBS, bag, clubFor, reach, ringSize, judge, bests, metal, lastRound, match as versusLast } from '../core/clubs.js';
+import { match, tell, called, mark, versus } from '../core/bogey.js';
+import { current, upgrade, parsOk } from '../core/rounds.js';
+import { teeOk } from '../core/handicap.js';
+import { Account } from './account.js';
+import { Rounds, ASK } from './rounds.js';
+import { Saved, readPart, keptPars } from './saved.js';
+import { Library, find, order, miles as milesTo } from '../core/library.js';
+import { windOnShot, windAt, bearing, compassName } from '../core/wind.js';
+import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
+import * as move from './move.js';
+
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+const opt = { plays: true, wind: true, tour: false, dark: false, awake: true, clubs: true, view: 'tabletop', ...store.get('opt', {}) };
+const S = { pack: null, auto: null, n: 1, manual: false, me: null, sim: null, tab: 'hole', target: null, ball: {}, hazards: [], flat: false, club: null, call: null, ask: null, simScores: {}, simCalls: [] };
+let pins = store.get('pins', {}); if (pins.day !== today()) pins = { day: today() };
+const map = new HoleMap($('map')), green = new GreenMap($('greenMap'));
+const three = new Scene3D($('gl'), $('tags'), $('mini'), {
+  ready: () => { say(''); render(); }, change: () => render(), flown: () => { say(''); render(); },
+  target: (p) => { S.target = p; render(); }, me: (p) => { stopWalk(); moveSim(p); },
+  fail(why) { S.flat = true; say({ slow: 'The 3D is too slow on this device, so here’s the Yardage book. Pick a 3D view to try again.', lost: 'The 3D stopped, so here’s the Yardage book. Pick a 3D view to try again.' }[why] || 'This device can’t show the 3D, so here’s the Yardage book.', 9000); map.force = true; render(); },
+});
+const is3d = () => S.tab === 'hole' && opt.view !== 'book' && !S.flat;
+let clubs = bag(store.get('clubs', {})), rounds = upgrade(store.get('rounds', []), newId), calls = store.get('calls', []), tees = store.get('tees', {}), fixes = store.get('pars', {});
+const keepRounds = () => { store.set('rounds', rounds); }, changed = (r) => { r.edited = Date.now(); keepRounds(); account.soon(); render(); };
+const gps = new Gps(() => { onPosition(); });
+const weather = new Weather(store, () => { render(); if ($('windBox').open) paintWindBox(); });
+const account = new Account(store, {
+  rounds: () => rounds, setRounds(list) { rounds = list; for (const r of rounds) if (r.tee && !tees[r.course]) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
+  boards: () => { const near = nearest(courses).slice(0, 30); return [...new Set([...courses.filter((c) => mineIds().has(c.id)), ...near])]; }, mine: () => mineIds(),
+  clubs: () => (Object.keys(store.get('clubs', {})).length || store.get('bagAt', 0) ? { clubs: store.get('clubs', {}), edited: store.get('bagAt', 0) || 1 } : undefined),
+  setClubs(b) { store.set('clubs', b?.clubs || {}); store.set('bagAt', b?.edited || 0); clubs = bag(b?.clubs || {}); S.club = null; render(); },
+  painted: () => { if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); home(); } }, entered: () => { started(); if (!$('start').hidden) home(); },
+});
+/** A course with the pars the player corrected. A round keeps the pars it was played with. A retired course has pars only if this device still does. */
+const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
+const mineIds = () => new Set([...rounds.map((r) => r.course), ...(saved.ready ? saved.ids : [])]);
+const book = new Rounds({
+  rounds: () => rounds, change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course),
+  remove(r) { rounds = rounds.filter((x) => x.id !== r.id); keepRounds(); if (r.synced) account.dropped(r.id); },
+  setTee(id, t) { if (t) tees[id] = t; else delete tees[id]; store.set('tees', tees); },
+});
+let hand = store.get('hand', null); // wind set by hand: { speed, from, at }
+const HAND_LASTS = 4 * 3600e3;
+const hole = () => S.pack.holes[S.n - 1];
+const pinKey = () => `${S.pack.id}|${S.n}`;
+const ON_COURSE = 400; // metres from any hole that still count as being at the course
+const SCREENS = ['start', 'home', 'library', 'play'], screen = (id) => { for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; };
+
+/* ---------- first screen ---------- */
+const started = () => store.set('started', 1);
+function justPlay() { started(); if (mineIds().size) home(); else openLibrary(); }
+$('goPlay').onclick = $('goPlay2').onclick = justPlay; $('goUp').onclick = () => account.open('up'); $('goIn').onclick = () => account.open('in');
+/** Installed on the home screen, it's an app: no landing page under it. */
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.documentElement.classList.add('app');
+
+/* ---------- home ---------- */
+let own = [], retired = [], courses = [], shown = 20, here = store.get('here', null), tab = 'tabPlay'; const saved = new Saved(), failed = new Set(), library = new Library(), packs = {};
+const nearest = (list) => order(list, here);
+/** The app's own courses, the library, and any saved course that has since left the library. */
+function gather() { const known = store.get('known', {}), ids = new Set(own.map((c) => c.id)); courses = [...own]; for (const c of [...library.ready, ...Object.values(known)]) if (!ids.has(c.id)) { ids.add(c.id); courses.push(c); } }
+/** Saved and played courses are written down here too, so they open and score even without the library's list. */
+function note(list) { const known = store.get('known', {}); for (const c of list) if (c.lib) { const { words, ...rest } = c; known[c.id] = rest; } store.set('known', known); }
+/** Wind is kept for the course being played and the nearest saved ones, not for the whole list. */
+const windy = () => { const list = nearest(courses.filter((c) => saved.has(c.id))).slice(0, 12); return S.course && !list.includes(S.course) ? [S.course, ...list] : list; };
+const mb = (kb) => `${Math.max(.1, kb / 1024).toFixed(kb < 10240 ? 1 : 0)} MB`;
+async function load() {
+  if (!own.length) { [own, retired] = await Promise.all(['courses/index.json', 'retired.json'].map(async (f) => (await fetch(f)).json())); await Promise.all(retired.filter((c) => rounds.some((r) => r.course === c.id)).map(async (c) => { c.pars = await keptPars(c.id); })); gather(); library.load(async () => { gather(); await saved.look(courses); repaint(); freshen(); offerMove(); }); }
+  await saved.look(courses);
+}
+const repaint = () => { if (!$('home').hidden) paintTab(); if (!$('library').hidden) paintLibrary(); };
+async function home(to = 'tabPlay') {
+  gps.stop(); sleepOk(); three.stop(); S.pack = null; S.course = null; stopWalk(); tab = to; screen('home'); await load(); paintTab(); weather.refresh(windy()); locate(false); freshen();
+}
+function showTab(id) { tab = id; document.documentElement.scrollTop = 0; paintTab(); }
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { showTab(b.dataset.tab); if (tab === 'boardBox') account.openBoard(); };
+function paintTab() {
+  for (const b of document.querySelectorAll('#tabs button')) { b.toggleAttribute('aria-current', false); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); $(b.dataset.tab).hidden = b.dataset.tab !== tab; }
+  if (tab === 'tabPlay') paintHome(); else if (tab === 'roundsBox') book.paint(); else if (tab === 'boardBox') account.paintBoard(); else paintMe();
+}
+/** Brings saved courses up to date when the library has a better copy. */
+function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
+/** Only asks for your position when you tap. After that it keeps the list in order by itself. */
+async function locate(ask) {
+  const ok = ask || (await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state === 'granted'; if (!ok || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition((p) => { seen(p.coords.latitude, p.coords.longitude); repaint(); }, () => { if (ask) $('near').textContent = 'No GPS yet'; }, { maximumAge: 10 * 60e3, timeout: 20e3 });
+}
+function seen(lat, lon) { here = { lat: +lat.toFixed(3), lon: +lon.toFixed(3) }; store.set('here', here); }
+const away = (c) => { const m = here && milesTo(c, here); return m === null ? '' : m < 10 ? `${m.toFixed(1)} mi` : `${Math.round(m).toLocaleString()} mi`; };
+const facts = (c) => `${c.pars.length === 9 ? '9 holes, par' : 'Par'} ${c.par}, ${c.yards.toLocaleString()} yards`;
+const lately = () => current(rounds.filter((r) => courses.some((c) => c.id === r.course)), [...rounds].reverse().find((r) => !r.done && r.day === today())?.course, today());
+
+/** The course you most likely want, first and big: the round you're in, the course you're at, the last one you played, or the nearest. */
+function choose(mine) {
+  const live = lately(); if (live && mine.some((c) => c.id === live.course)) return mine.find((c) => c.id === live.course);
+  const near = here && mine.find((c) => milesTo(c, here) < 3), last = [...rounds].sort((a, b) => b.at - a.at).map((r) => mine.find((c) => c.id === r.course)).find(Boolean); return near || last || mine[0];
+}
+async function picture(canvas, c) { try { packs[c.id] ||= readPart(c, 'course').then(loadPack); const p = await packs[c.id]; if (canvas.isConnected) thumb(canvas, p); } catch { delete packs[c.id]; } }
+let homeSig = '';
+function paintHome() {
+  const mine = saved.ready ? nearest(courses.filter((c) => saved.has(c.id))) : [], top = choose(mine), live = lately(), rest = mine.filter((c) => c !== top);
+  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], here, rounds.length, innerWidth]); paintOffline(); $('installRow').hidden = document.documentElement.classList.contains('app'); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
+  if (!top) $('top1').replaceChildren(el('div', { className: 'hero' }, el('div', { className: 'empty' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { textContent: 'Where are you playing?' }), el('p', { textContent: 'Pick a course on Wi-Fi. After that it works with no signal.' }), btn('Find a course', openLibrary, 'bb-btn bb-btn-primary wide'))));
+  else {
+    const cv = el('canvas', { width: 640, height: 200 }), on = live?.course === top.id, m = on && match(live.scores, courseOf(top.id, live).pars); cv.setAttribute('aria-hidden', 'true');
+    $('top1').replaceChildren(el('div', { className: 'hero' }, cv, el('div', {}, el('h2', { textContent: top.name }), el('p', { textContent: on ? `Through ${m.played}. ${tell(m)}` : [facts(top), away(top)].filter(Boolean).join('. ') }), el('div', { className: 'row' }, btn(on ? 'Keep playing' : 'Play', () => open(top.id), 'bb-btn bb-btn-primary'), btn('More', () => openCourse(top), 'bb-btn'))))); picture(cv, top);
+  }
+  $('findBtn').hidden = !top; $('mine').hidden = !rest.length;
+  $('courses').replaceChildren(...rest.map((c, i) => { const cv = el('canvas', { width: 64, height: 52 }); cv.setAttribute('aria-hidden', 'true'); if (i < 14) setTimeout(() => cv.isConnected && picture(cv, c), 60 * i); return el('li', {}, el('button', { onclick: () => openCourse(c) }, cv, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c)].filter(Boolean).join('. ') }))); }));
+}
+$('findBtn').onclick = () => openLibrary();
+/** Everything about one course that isn't "play": practice, its rating, taking it off the device. */
+function openCourse(c) {
+  const box = $('courseBox'), cv = el('canvas', { width: 440, height: 170, style: 'display:block;width:100%;height:170px;border-radius:12px;margin-bottom:14px' }), go = (sim) => () => { box.close(); open(c.id, sim); }; let sure = false; cv.setAttribute('aria-hidden', 'true');
+  const drop = btn('Remove from this device', () => { if (!sure) { sure = true; drop.textContent = 'Tap again to remove it'; return; } saved.remove(c, courses).then(() => { delete packs[c.id]; box.close(); repaint(); }); }, 'bb-btn-quiet bb-btn wide');
+  $('courseBody').replaceChildren(cv, el('h2', { className: 'bb-h2', textContent: c.name, style: 'margin-bottom:4px' }), el('p', { textContent: [c.city, c.access, facts(c), away(c)].filter(Boolean).join('. ') }), el('p', { className: 'fine', textContent: `Greens measured ${c.flight}. Built from open maps, so check hole numbers and pars against the card.`, style: 'margin:4px 0 16px' }),
+    el('div', { className: 'stack' }, btn('Play', go(false), 'bb-btn bb-btn-primary'), btn('Practice round', go(true), 'bb-btn')), el('details', {}, el('summary', { textContent: ASK }), book.tee(null, c, (t) => book.setTee(null, c, t))), ...(saved.ready ? [drop] : []), btn('Close', () => box.close(), 'bb-btn-quiet bb-btn wide'));
+  box.showModal(); picture(cv, c);
+}
+
+/* ---------- picking a course ---------- */
+async function openLibrary() { screen('library'); shown = 20; await load(); paintLibrary(); locate(false); }
+$('libBack').onclick = () => home();
+function paintLibrary() {
+  const text = $('find').value.trim(), hits = nearest(find(courses, text)), late = text ? find(library.wait, text) : [], list = [...hits, ...nearest(late)];
+  $('found').replaceChildren(...list.slice(0, shown).map((c) => {
+    if (c.why) return el('li', { className: 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: `${c.city}. ${c.why}` })));
+    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => keep([c]), 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
+    return el('li', {}, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ') }), el('span', { className: 'end' }, b), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
+  }));
+  $('nothing').hidden = !!list.length; $('near').hidden = !!here || !navigator.geolocation;
+  const n = own.length + library.ready.length; $('restNote').textContent = `${n > own.length ? `${n.toLocaleString()} courses. ` : library.state === 'missing' ? 'The full list needs signal the first time. ' : ''}Get one on Wi-Fi and it works with no signal.`;
+  $('showMore').hidden = list.length <= shown; $('showMore').textContent = `Show more of ${list.length.toLocaleString()}`; $('landCount').textContent = `${n.toLocaleString()} US courses`;
+}
+async function keep(list) {
+  navigator.storage?.persist?.(); const queue = [...list], next = async () => { for (let c; (c = queue.shift());) { failed.delete(c.id); const job = saved.save(c); repaint(); try { await job; note([c]); } catch { failed.add(c.id); } repaint(); } };
+  await Promise.all([next(), next(), next()]); weather.refresh(windy());
+}
+$('find').oninput = () => { shown = 20; paintLibrary(); }; $('showMore').onclick = () => { shown += 40; paintLibrary(); }; $('near').onclick = () => { $('near').textContent = 'Finding you'; locate(true); };
+
+/* ---------- you ---------- */
+function paintMe() {
+  $('meName').textContent = account.me ? (account.expired ? 'Log in again' : account.me.name) : 'Create an account'; $('meNote').textContent = account.me ? account.state() : 'Keeps your scores safe, and puts you on the leaderboard';
+  $('clubsNote').textContent = clubs.length ? `${clubs.length} clubs, ${clubs[0].name} ${clubs[0].yards}` : 'Type in your yardages to get a club for each shot'; $('installRow').hidden = document.documentElement.classList.contains('app');
+}
+$('accountBtn').onclick = () => account.open(account.me ? 'in' : 'up'); $('clubsBtn').onclick = () => openClubs(); $('settingsBtn').onclick = () => openSettings(); $('aboutBtn').onclick = () => $('aboutBox').showModal(); $('aboutClose').onclick = () => $('aboutBox').close();
+
+/** From the app's first address to beatbogey.com. The scores stay here too: this makes a copy. */
+let arriving = null;
+async function offerMove() {
+  const box = $('moved');
+  if (/^#bring=/.test(location.hash) && !arriving) { arriving = move.read(location.hash, [...courses, ...retired]); history.replaceState(null, '', location.pathname); }
+  if (arriving) {
+    const d = await arriving; if (!d) { arriving = null; return; } const n = d.rounds.length, k = Object.keys(d.clubs).length, bits = [n && `${n} round${n === 1 ? '' : 's'}`, k && `${k} clubs`, d.courses.length && `${d.courses.length} saved course${d.courses.length === 1 ? '' : 's'}`].filter(Boolean); if (!bits.length) return; if ($('home').hidden) { started(); home(); }
+    box.replaceChildren(el('div', { className: 'bb-card' }, el('p', { textContent: `Bring over ${bits.join(', ')} from the old address?` }), btn('Bring them', () => {
+      const have = new Set(rounds.map((r) => r.id)); rounds = [...rounds, ...d.rounds.filter((r) => !have.has(r.id))].sort((a, b) => a.at - b.at); keepRounds(); tees = { ...d.tees, ...tees }; store.set('tees', tees);
+      if (k && !clubs.length) { store.set('clubs', d.clubs); store.set('bagAt', Date.now()); clubs = bag(d.clubs); } arriving = null; box.hidden = true; started(); account.soon(); repaint(); keep(courses.filter((c) => d.courses.includes(c.id) && !saved.has(c.id)));
+    }, 'bb-btn bb-btn-primary wide'), btn('No thanks', () => { arriving = null; box.hidden = true; }, 'bb-btn-quiet bb-btn wide'))); box.hidden = false; return;
+  }
+  if (!move.OLD.test(location.hostname) || !(rounds.length || clubs.length || saved.ids.size)) return;
+  const go = el('a', { className: 'bb-btn bb-btn-primary wide', textContent: 'Take me there', href: await move.link({ rounds, clubs: store.get('clubs', {}), tees, courses: [...saved.ids] }) }); box.replaceChildren(el('div', { className: 'bb-card' }, el('p', { textContent: 'Beat Bogey lives at beatbogey.com now. This takes a copy of your rounds, clubs and courses along.' }), go)); box.hidden = false;
+}
+
+async function open(id, sim, resume) {
+  await load(); const c = courses.find((x) => x.id === id); if (!c || (resume && !saved.has(id))) return;
+  try { S.pack = loadPack(await readPart(c, 'course')); S.pack.from = c; S.pack.holes.forEach((h, i) => { h.par = fixes[id]?.[i] || h.par; }); note([c]); } catch { failed.add(id); S.pack = null; return $('library').hidden ? openLibrary() : paintLibrary(); }
+  S.course = c; weather.refresh(windy()); const round = current(rounds, c.id, today());
+  S.auto = new AutoHole(S.pack.holes); S.sim = null; S.me = null; S.manual = false; S.tab = 'hole'; S.ball = {}; S.out = null;
+  S.call = null; S.ask = null; S.simScores = {}; S.simCalls = []; S.flat = false; three.stop(); map.setPack(S.pack); trees(S.pack); screen('play');
+  const next = round && !sim ? S.pack.holes.find((h) => !round.scores[h.n])?.n || 1 : 1; setHole(resume?.n || next, false);
+  if (resume?.n) S.auto.choose(resume.n);
+  if (sim) startSim(); else gps.start();
+  stayAwake(); render(); titleCard();
+}
+
+/** Tree spots for the flat view. The page works without them, so nothing waits. */
+async function trees(pack) { try { const t = await readPart(pack.from, 'trees'); if (S.pack === pack) { map.trees = t.trees; render(); } } catch { /* the map's own trees stay */ } }
+
+/* ---------- position ---------- */
+function onPosition() {
+  if (!S.pack || S.sim) return;
+  if (gps.fix) {
+    const p = project(S.pack.origin, gps.fix.lat, gps.fix.lon);
+    if (Date.now() - (S.seen || 0) > 60e3) { S.seen = Date.now(); seen(gps.fix.lat, gps.fix.lon); } S.me = p; S.away = Math.min(...S.pack.holes.map((h) => locateOnLine(p, h.line).dist));
+    if (S.away < ON_COURSE && gps.fix.acc < 40) { autoHole(p, gps.fix.at); store.set('last', { id: S.pack.id, n: S.n, at: Date.now() }); }
+  }
+  render();
+}
+function autoHole(p, t) {
+  if (S.auto.n === null && S.manual) S.auto.choose(S.n);
+  const before = S.auto.n, n = S.auto.update(p, t);
+  if (n !== before && before !== null) { S.manual = false; if (!S.sim && n === (before % S.pack.holes.length) + 1 && !scores()[before]) S.ask = before; }
+  if (n !== S.n && !S.manual) setHole(n, false);
+}
+/** Where distances are measured from: you, or the back tee when you aren't on the course. */
+function standing() {
+  if (S.sim) return { p: S.sim, live: true };
+  if (S.me && S.away < ON_COURSE && gps.age < 120) return { p: S.me, live: true };
+  return { p: hole().line[0], live: false };
+}
+
+function setHole(n, manual) {
+  const was = S.n; three.stop(); three.reset(); S.club = null; S.call = null; say('');
+  S.n = ((n - 1 + S.pack.holes.length) % S.pack.holes.length) + 1; S.target = null; map.v.user = null; map.force = true; green.v.user = null; S.hazards = hazardsForHole(hole(), S.pack.features, S.pack.holes);
+  if (manual) { S.manual = true; S.auto.choose(S.n); if (S.sim) { stopWalk(); S.sim = [...hole().line[0]]; } }
+  if (S.n !== was) titleCard();
+}
+/** The hole's name across the screen for a second, like the start of a level. The yardages are there the whole time. */
+function titleCard() { const e = $('card1'), h = hole(); e.className = ''; e.replaceChildren(`Hole ${h.n}`, el('small', { textContent: `Par ${h.par}` })); void e.offsetWidth; e.className = 'on'; }
+
+/* ---------- practice rounds ---------- */
+let walkTimer = null, simClock = 0;
+function startSim() { gps.stop(); S.ask = null; S.call = null; S.simScores = {}; S.simCalls = []; S.sim = [...hole().line[0]]; S.auto.choose(S.n); say('Drag the blue dot to walk around, or tap Walk the hole.', 5000); render(); }
+function stopWalk() { cancelAnimationFrame(walkTimer); walkTimer = null; $('walk').textContent = 'Walk the hole'; }
+function moveSim(p) { S.sim = p; simClock += 1000; if (S.auto.n !== S.n) S.auto.choose(S.n); render(); }
+function walk() {
+  if (walkTimer) { stopWalk(); return; }
+  $('walk').textContent = 'Pause'; say('');
+  let last = performance.now(), s = locateOnLine(S.sim, hole().line).along; if (s > hole().length - 3) s = 0;
+  const step = (t) => {
+    if (!S.sim) return; const dt = Math.min(.1, (t - last) / 1000); last = t; s += dt * 18; S.sim = pointAlong(hole().line, s); render();
+    if (s >= hole().length) { stopWalk(); if (!S.simScores[S.n]) S.ask = S.n; render(); return; }
+    walkTimer = requestAnimationFrame(step);
+  };
+  walkTimer = requestAnimationFrame(step);
+}
+
+/* ---------- wind ---------- */
+function wind() {
+  if (hand && Date.now() - hand.at < HAND_LASTS) return { ...hand, gust: 0, by: 'hand' };
+  const f = weather.for(S.course), w = windAt(f, Date.now() / 1000); return w && { ...w, by: 'forecast', at: f.at };
+}
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+/** Behind the ball needs somewhere to aim on a long hole: up the line of play, as far as your longest club, 225 yards at most.
+    Not in tournament mode, where an app may not suggest a line. */
+function layup(p) {
+  const h = hole(), c = h.green.center; if (S.target || opt.tour || !is3d() || opt.view !== 'behind' || yards(dist(p, c)) <= 245) return null;
+  const want = Math.min(225, clubs[0]?.yards || 225) * .9144; let s = locateOnLine(p, h.line).along; while (s < h.length && dist(pointAlong(h.line, s), p) < want) s += 2; return pointAlong(h.line, s);
+}
+/** The shot being measured: to your target if you've set one, or the pin, or the middle of the green. */
+const shot = () => { const p = standing().p; return { from: p, to: S.target || layup(p) || pins[pinKey()] || hole().green.center }; };
+const sideOf = (w) => Math.abs(w.push) < 3 ? '' : w.push > 0 ? 'pushes right' : 'pushes left';
+function paintWindChip(w, flat) {
+  const off = !opt.wind || opt.tour || S.tab !== 'hole' || flying(); $('wind').hidden = off; if (off) return;
+  text('windMph', w ? `${Math.round(w.speed)} mph` : 'Set wind'); text('windNote', !w ? 'No forecast' : w.by === 'hand' ? 'Set by you' : w.gust >= w.speed + 3 ? `Gusts ${Math.round(w.gust)}` : 'Forecast');
+  const old = w && w.by === 'forecast' && Date.now() - w.at > 3 * 3600e3; $('wind').classList.toggle('old', !!old); if (old) text('windNote', `Saved ${ago(w.at)}`);
+  const svg = $('wind').querySelector('svg'); svg.style.visibility = w && Math.round(w.speed) ? '' : 'hidden';
+  if (w) svg.style.transform = `rotate(${w.from + 180 - heading(flat)}deg)`; // matches the picture as drawn
+}
+const heading = (flat) => (flat ? bearing([0, 0], map.v.up) : opt.view === 'tabletop' ? (three.orbit?.az || 0) * 180 / Math.PI : bearing(shot().from, shot().to) + three.look.yaw * 180 / Math.PI);
+function paintWindBox() {
+  if (!S.pack) return; const w = wind(), s = shot(), e = windOnShot(s.from, s.to, w), manual = w?.by === 'hand', up = bearing(s.from, s.to);
+  const feel = !w || Math.round(w.speed) === 0 ? '' : [Math.abs(e.head) < 1.5 ? '' : e.head > 0 ? 'into you' : 'behind you', sideOf(e).replace('pushes', 'pushing')].filter(Boolean).join(', ');
+  text('windNow', !w ? 'No wind saved for right now.' : Math.round(w.speed) === 0 ? 'Calm.' : `${Math.round(w.speed)} mph from the ${compassName(w.from)}${w.gust >= w.speed + 3 ? `, gusts ${Math.round(w.gust)}` : ''}. On this shot it’s ${feel || 'barely a factor'}.`);
+  const st = { busy: 'Getting the forecast…', failed: 'Couldn’t get a new one just now. ' }[weather.state] || '';
+  text('windAge', manual ? `You set this ${ago(hand.at)}. It goes back to the forecast after 4 hours.` : weather.state === 'busy' ? st : st + (weather.for(S.course) ? `Forecast saved ${ago(weather.for(S.course).at)}.` : 'Nothing saved yet. Open the app on Wi-Fi before you leave, or set it by hand.'));
+  $('windAuto').setAttribute('aria-pressed', !manual); $('windHand').setAttribute('aria-pressed', manual); $('hand').hidden = !manual; $('windGet').hidden = manual;
+  if (!manual) return; text('mph', `${hand.speed} mph`);
+  const now = Math.round((((hand.from + 180 - up) % 360) + 360) % 360 / 45) % 8; for (const b of $('dial').children) if (b.dataset.k) b.setAttribute('aria-pressed', +b.dataset.k === now);
+}
+function setHand(h) { hand = h && { ...h, at: Date.now() }; store.set('hand', hand); render(); paintWindBox(); }
+const BLOWS = ['straight at the flag', 'away and right', 'to the right', 'toward you and right', 'straight at you', 'toward you and left', 'to the left', 'away and left'];
+for (const k of [7, 0, 1, 6, null, 2, 5, 4, 3]) {
+  const b = document.createElement(k === null ? 'span' : 'button');
+  if (k === null) b.textContent = 'You'; else { b.dataset.k = k; b.setAttribute('aria-label', 'Blowing ' + BLOWS[k]); b.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${k * 45}deg)"><path d="M12 21V4M5 11l7-7 7 7"/></svg>`; b.onclick = () => { const s = shot(); setHand({ ...hand, from: (bearing(s.from, s.to) + k * 45 + 180) % 360 }); }; }
+  $('dial').append(b);
+}
+$('wind').onclick = () => { weather.refresh(windy()); paintWindBox(); $('windBox').showModal(); };
+$('windAuto').onclick = () => setHand(null);
+$('windHand').onclick = () => { const w = wind(), s = shot(); setHand({ speed: w ? Math.round(w.speed) : 5, from: w ? w.from : bearing(s.from, s.to) }); };
+$('slower').onclick = () => setHand({ ...hand, speed: Math.max(0, hand.speed - 1) }); $('faster').onclick = () => setHand({ ...hand, speed: Math.min(50, hand.speed + 1) });
+$('windGet').onclick = () => weather.refresh(windy(), true); $('windClose').onclick = () => $('windBox').close();
+
+/* ---------- drawing ---------- */
+let queued = false;
+function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
+const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
+const flying = () => !!three.anim?.fly;
+
+/** Shown only when there's something to say: a good fix shows nothing. */
+function gpsText() {
+  if (S.sim) return ['', 'good'];
+  if (gps.state === 'denied') return ['Location is off', 'bad'];
+  if (gps.state === 'none') return ['No GPS here', 'bad'];
+  if (!gps.fix) return ['Finding GPS', 'weak'];
+  if (gps.age > 15) return [`GPS lost ${Math.round(gps.age)} s ago`, 'bad'];
+  if (S.me && S.away >= ON_COURSE) { const mi = S.away / 1609.34; return [`${mi < 10 ? mi.toFixed(1) : Math.round(mi).toLocaleString()} mi from here. Yardages from the tee`, 'weak']; }
+  const a = yards(gps.fix.acc); return [`GPS is good to ${a} yards`, gps.fix.acc <= 12 ? 'good' : gps.fix.acc <= 20 ? 'weak' : 'bad'];
+}
+function notice() {
+  if (S.sim) return null;
+  if (gps.state === 'denied') return 'Location is blocked for this app. Allow it in the browser’s site settings, then open the course again.';
+  if (gps.state === 'none') return 'This device has no GPS the browser can use.';
+  if (!gps.fix && Date.now() - gps.began > 15000) return 'Still finding GPS. It needs a clear view of the sky, and the first fix with no internet can take 2 to 4 minutes. Yardages below are from the back tee.';
+  return null;
+}
+
+/** Works out the shot in front of you once, for every part of the screen that shows some of it. */
+function reckon() {
+  const h = hole(), at = standing(), p = at.p, d = greenDistances(p, h.green), pin = pins[pinKey()] || null, slopeOk = opt.plays && !opt.tour, w = opt.wind && !opt.tour ? wind() : null;
+  const aim = layup(p), goal = S.target || aim || pin || h.green.center, aimed = !!(S.target || aim), goalD = dist(p, goal), n = yards(goalD), rest = pin || h.green.center;
+  const show = !d.onGreen || !!S.target, hill = slopeOk && show ? yards(playsLike(goalD, S.pack.elevation.heightAt(p), aimed ? S.pack.elevation.heightAt(goal) : h.green.grid.heightAt(goal)).climb) : null;
+  const e = w && show ? windOnShot(p, goal, w) : null, blow = e ? yards(e.adjust) : null, total = n + (hill || 0) + (blow || 0), pick = opt.clubs && !opt.tour && show ? clubFor(clubs, total) : null;
+  return { h, at, p, d, pin, slopeOk, w, aim, goal, aimed, goalD, n, rest, show, hill, e, blow, total, pick, left: yards(dist(goal, rest)), plays: hill === null && blow === null ? null : total, what: S.target ? 'Target' : aim ? 'Aim' : pin ? 'Pin' : '' };
+}
+function paint() {
+  if (!S.pack) return;
+  const X = (S.now = reckon()), { h, at, p, d, pin, slopeOk, w, aim, goal, aimed, goalD, n } = X, onGreenTab = S.tab === 'green';
+  $('play').classList.toggle('green', onGreenTab); text('holeNo', h.n); text('holeInfo', `Par ${h.par}\n${Object.values(h.yards)[0]} yd`);
+  const msg = S.tab === 'hole' ? notice() : null, [gt, gc] = msg ? ['', 'good'] : gpsText(); text('gps', gt); $('gps').className = gc; $('simbar').hidden = !S.sim || onGreenTab;
+
+  text('front', d.front === null ? '–' : yards(d.front)); text('back', d.back === null ? '–' : yards(d.back)); text('center', yards(d.center)); text('midLabel', at.live ? 'Middle' : 'Middle, from the tee');
+  $('play').classList.toggle('ongreen', !!d.onGreen && !X.what);
+  const bit = X.plays === null ? '' : `lays ${X.plays}`; text('plays', X.what ? `${X.what} ${n}${bit && `, p${bit}`}` : bit ? `P${bit}` : d.onGreen ? 'On the green' : '');
+  const club = S.tab === 'hole' && !opt.tour && !d.onGreen ? clubs.find((c) => c.name === S.club) || X.pick : null; $('club').hidden = !club; if (club) text('club', club.name);
+
+  const list = S.tab === 'hole' ? hazardDistances(p, h, S.hazards) : [], onHole = at.live && locateOnLine(p, h.line).dist < 120, V = opt.view; X.hazards = list;
+  const flat = !is3d() || !three.draw({ view: V, pack: S.pack, hole: h, me: p, live: at.live, sim: !!S.sim, steady: !S.sim, onHole: onHole || !at.live, goal, aimed, pin, hazards: list, wind: w, tour: opt.tour, ring: ringSize(goalD), call: S.call, left: X.left, tag: aimed ? `${n}${bit ? `<small>p${bit}</small>` : ''}` : '', dark: opt.dark });
+  if (is3d() && flat && !three.slowNote) { three.slowNote = setTimeout(() => { three.slowNote = null; if (is3d() && three.building) say('Building the 3D hole', 0); }, 700); }
+  $('three').classList.toggle('away', flat); $('map').hidden = S.tab !== 'hole' || !flat; $('greenMap').hidden = !onGreenTab; X.flat = flat;
+  $('viewBtn').hidden = onGreenTab; text('tabGreen', onGreenTab ? 'Hole' : 'Green');
+  $('auto').hidden = !(S.manual && at.live && !S.sim && S.tab === 'hole'); $('prev').hidden = $('next').hidden = (at.live && !S.sim) || flying() || !!walkTimer || !!msg;
+  const nb = $('notice'); if ((msg || '') !== nb.dataset.m) { nb.dataset.m = msg || ''; nb.replaceChildren(msg || ''); if (msg) nb.append(btn('Practice here instead', () => startSim(), 'bb-btn')); } nb.hidden = !msg;
+
+  if (S.tab === 'hole' && flat) map.draw({ club: club && { name: club.name, at: landing(p, goal, club, w, slopeOk) }, strip: false, plain: opt.tour, hole: h, me: p, live: at.live, onHole, acc: at.live && gps.fix ? gps.fix.acc : 0, hazards: list, target: S.target || aim, pin, dark: opt.dark, sim: !!S.sim });
+  $('greenInfo').hidden = !onGreenTab || opt.tour; if (onGreenTab) paintGreen(h, p, pin);
+  paintWindChip(w, flat); paintZoom(); paintAct(at); paintNav(); paintAsk(); $('putt').hidden = !onGreenTab; if ($('shotBox').open) paintShot();
+}
+function paintNav() {
+  const mine = scores(), pars = S.pack.holes.map((h) => h.par), m = match(mine, pars), v = mine[S.n]; $('chip').hidden = !m.played;
+  if (m.played) { const o = Object.entries(mine).reduce((t, [k, s]) => t + s - pars[k - 1], 0); text('chipOver', over(o)); text('chipBogey', m.up > 0 ? `${m.up} up on Bogey` : m.up < 0 ? `Bogey ${-m.up} up` : 'Level with Bogey'); }
+  text('scoreBtn', v ? `Hole ${S.n}: ${v}` : `Score hole ${S.n}`);
+}
+
+/* ---------- everything about one shot, one tap away ---------- */
+function paintShot() {
+  const X = S.now, signed = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0'), box = $('parts'), row = (k, v, cls = '', dd = '') => el('div', { className: cls }, el('dt', { textContent: k }), typeof v === 'string' || typeof v === 'number' ? el('dd', { textContent: v, className: dd }) : v);
+  text('shotSum', X.d.onGreen && !S.target ? 'You’re on the green.' : `${X.what === 'Target' ? 'To your target' : X.what === 'Aim' ? 'To the spot you’re aiming at' : X.pin ? 'To the pin' : 'To the middle of the green'}${X.at.live ? '' : ', from the back tee'}`);
+  const side = X.e ? sideOf(X.e) : '', rows = X.show ? [row('Distance', `${X.n}`), X.hill !== null && row(X.hill > 0 ? 'Uphill' : X.hill < 0 ? 'Downhill' : 'Level ground', signed(X.hill)), X.e && row(X.blow > 0 ? 'Into the wind' : X.blow < 0 ? 'Downwind' : 'Wind', signed(X.blow)), X.plays !== null && row('Plays', X.plays, 'sum'), side && row('Wind', side, '', 'note'), X.aimed && row('Left after this', X.left)].filter(Boolean) : [];
+  if (opt.tour) rows.push(row('Tournament mode', 'Hill, wind and club picks are off', '', 'note'));
+  box.replaceChildren(...rows);
+  const pick = $('clubPick'), sig = [opt.tour, S.club, X.pick?.name, clubs.map((c) => c.name + c.yards)].join(); if (pick.dataset.s !== sig) {
+    pick.dataset.s = sig; const s = el('div', { id: 'clubStrip' }); if (!opt.tour) { if (!clubs.length) s.append(btn('Add your clubs', () => { $('shotBox').close(); openClubs(); })); for (const c of clubs) { const b = btn(c.name, () => { S.club = S.club === c.name ? null : c.name; render(); }); b.append(el('small', { textContent: c.yards })); b.setAttribute('aria-pressed', c.name === (S.club || X.pick?.name)); s.append(b); } }
+    pick.replaceChildren(...(opt.tour ? [] : [el('h3', { textContent: 'Club' }), s])); const on = s.querySelector('[aria-pressed=true]'); if (on) s.scrollLeft = on.offsetLeft - s.clientWidth / 2 + on.offsetWidth / 2;
+  }
+  const near = X.hazards.filter((q) => q.reach < 300).slice(0, 8), names = { bunker: 'Bunker', water: 'Water', stream: 'Creek' }; $('hazards').replaceChildren(...(near.length ? near.map((q) => el('span', { className: q.kind }, `${names[q.kind]} ${q.where}`, el('b', { textContent: range(q, ' to ') }))) : ['No bunkers or water ahead in range.']));
+}
+$('shotBtn').onclick = () => { if (S.tab !== 'hole') return; $('shotBox').showModal(); $('clubPick').dataset.s = ''; paintShot(); }; $('shotClose').onclick = () => $('shotBox').close();
+{ let x0 = null; const e = $('shotBtn'); e.addEventListener('pointerdown', (q) => { x0 = [q.clientX, q.clientY]; }); e.addEventListener('pointerup', (q) => { if (!x0) return; const dx = q.clientX - x0[0], dy = q.clientY - x0[1]; x0 = null; if (Math.abs(dx) > 55 && Math.abs(dx) > 1.8 * Math.abs(dy)) { go(dx < 0 ? 1 : -1); const stop = (c) => { c.stopPropagation(); c.preventDefault(); }; e.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => e.removeEventListener('click', stop, { capture: true }), 60); } }); } // swipe the numbers to change hole
+addEventListener('keydown', (e) => { if (!S.pack || document.querySelector('dialog[open]') || e.target.matches('input,select')) return; if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === '+' || e.key === '=') zoomBy(1.8); else if (e.key === '-') zoomBy(1 / 1.8); });
+
+const view = () => (S.tab === 'hole' ? map.v : green.v);
+function paintZoom() {
+  $('unaim').hidden = !(S.target && S.tab === 'hole'); const in3d = is3d() && !$('three').classList.contains('away'); $('whole').hidden = in3d ? !three.zoomed || flying() : !view().user;
+}
+/** Zoom in on the target when there is one, otherwise on the middle of what's showing. */
+function zoomBy(f) {
+  if (is3d() && !$('three').classList.contains('away')) { three.zoomBy(f); return; }
+  const v = view(); if (f > 1 && S.tab === 'hole' && S.target) { v.look(S.target, Math.min(v.maxK, v.k * f)); } else v.zoomAt(f, v.w / 2, v.h / 2);
+  render();
+}
+$('whole').onclick = () => { if (is3d()) three.reset(); view().reset(); map.force = true; render(); }; $('unaim').onclick = () => { S.target = null; render(); };
+
+function defaultBall(h) { const l = h.line, a = l[l.length - 2], c = h.green.center, m = dist(a, c), g = greenDistances(a, h.green), back = (m - g.front) * .7; return [c[0] + ((a[0] - c[0]) / m) * back, c[1] + ((a[1] - c[1]) / m) * back]; }
+const compass = 14;
+function paintGreen(h, p, pinSet) {
+  const pin = pinSet || h.green.center, ball = S.ball[h.n] || defaultBall(h);
+  const f = S.pack.flight, fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), a = fmt(f.start), b = fmt(f.end), age = Math.round((Date.now() - new Date(f.end)) / 31557600000);
+  $('flight').classList.toggle('old', age >= 8); text('flight', `Scanned ${a === b ? a : `${a.replace(/ \d+$/, '')} to ${b}`}${age >= 8 ? `, ${age} years old. Trust your eyes first.` : ''}`);
+  green.draw({ top: opt.tour ? 20 : $('greenInfo').offsetHeight + 22, hole: h, id: S.pack.id, pin, ball, me: p, meNear: standing().live && distToPolygon(p, h.green.poly) < 12, dark: opt.dark, hideSlope: opt.tour, bunkers: S.pack.features.bunkers });
+  const q = puttLine(h.green.grid, ball, pin), ft = q.length / .3048, inch = q.climb / .0254, side = Math.abs(q.cross) < .3 ? 'No side tilt' : `${Math.abs(q.cross).toFixed(1)}%`;
+  const box = $('putt'), row = opt.tour ? [[`${Math.round(ft)} ft`, 'Ball to pin'], ['–', 'Slope hidden'], ['–', 'Tournament mode']] : [[`${Math.round(ft)} ft`, 'Ball to pin'], [Math.abs(inch) < .5 ? 'Level' : `${Math.abs(inch).toFixed(0)} in`, Math.abs(inch) < .5 ? 'Up or down' : inch > 0 ? 'Uphill' : 'Downhill'], [side, Math.abs(q.cross) < .3 ? 'Across the line' : `Falls to the ${q.cross > 0 ? 'right' : 'left'}`]];
+  box.textContent = ''; for (const [a, b] of row) { const e = document.createElement('div'), x = document.createElement('b'), y = document.createElement('small'); x.textContent = a; y.textContent = b; e.append(x, y); box.append(e); }
+
+}
+
+/* ---------- touch ---------- */
+const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1]) < r;
+const go = (k) => { setHole(S.n + k, true); render(); };
+pointers($('map'), map.v, {
+  view: render,
+  down(p) { if (S.target && near(p, map.v.to(S.target), 34)) { map.dragging = true; return grab('target', p, map.v.to(S.target)); } if (S.sim && near(p, map.v.to(S.sim), 36)) { stopWalk(); map.dragging = true; return grab('me', p, map.v.to(S.sim)); } return null; },
+  drag(w, p) { const q = map.v.from(p[0], p[1]); if (w === 'me') moveSim(q); else { S.target = q; render(); } },
+  drop() { map.dragging = false; map.force = true; render(); },
+  tap(p) { S.target = map.v.from(p[0], p[1]); render(); },
+  swipe: go,
+});
+pointers($('greenMap'), green.v, {
+  view: render,
+  down(p) { const h = hole(), pin = green.v.to(pins[pinKey()] || h.green.center), ball = green.v.to(S.ball[h.n] || defaultBall(h)); const dp = Math.min(Math.hypot(p[0] - pin[0], p[1] - pin[1]), Math.hypot(p[0] - pin[0] - 12, p[1] - pin[1] + 30)), db = Math.hypot(p[0] - ball[0], p[1] - ball[1]); return Math.min(dp, db) > 40 ? null : dp <= db ? grab('pin', p, pin) : grab('ball', p, ball); },
+  drag(w, p) { const h = hole(), q = green.v.from(p[0], p[1]); if (!pointInPolygon(q, h.green.poly)) return; if (w === 'pin') pins[pinKey()] = q; else S.ball[h.n] = q; render(); },
+  drop() { store.set('pins', pins); },
+  tap() {}, swipe: go,
+});
+
+/* ---------- views ---------- */
+const VIEWS = {
+  tabletop: ['Tabletop', 'The hole as a 3D model. Turn it, pinch in, tap to place a shot.', '<path d="M4 17l14-9 14 9-14 9zM4 17v5l14 9 14-9v-5M18 16V5l7 3-7 3"/>', 'Drag to turn it. Tap to place a shot.'],
+  behind: ['Behind the ball', 'The view from a golf game. Drag to aim, then call your shot.', '<path d="M3 31C9 20 14 15 18 12c4 3 9 8 15 19zM18 12V3l7 3-7 3"/><circle cx="18" cy="27" r="2.5"/>', 'Drag to aim. Up is farther.'],
+  book: ['Yardage book', 'Flat, big and easiest to read in the sun. Lightest on the battery.', '<path d="M7 4h22v28H7zM12 27c0-9 3-9 3-14M23 27c0-9-1-9-1-14M18 15V8l5 2-5 2"/>', 'Tap to place a shot. Pinch to zoom.'],
+};
+let sayTimer; function say(t, ms = 3800) { const e = $('say'); clearTimeout(sayTimer); e.textContent = t; e.hidden = !t; if (t && ms) sayTimer = setTimeout(() => { e.hidden = true; }, ms); }
+function pickView(v) { const moved = v !== opt.view || S.flat; opt.view = v; store.set('opt', opt); S.flat = false; three.stop(); three.reset(); three.dpr = Math.min(2, devicePixelRatio || 1); map.force = true; if (moved) say(VIEWS[v][3]); render(); }
+$('viewBtn').onclick = () => {
+  const now = S.flat ? 'book' : opt.view; $('fly').hidden = $('over').hidden = now === 'book' || S.now?.flat; $('over').hidden ||= now !== 'tabletop';
+  $('views').replaceChildren(...Object.entries(VIEWS).map(([k, [name, line, icon]]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', k === now); b.innerHTML = `<svg viewBox="0 0 36 36">${icon}</svg><span>${name}<small>${line}</small></span>`; b.onclick = () => { $('viewBox').close(); pickView(k); }; return b; })); $('viewBox').showModal();
+};
+$('viewClose').onclick = () => $('viewBox').close();
+$('fly').onclick = () => { $('viewBox').close(); say('Tap the hole to stop', 2500); three.fly(); render(); }; $('over').onclick = () => { $('viewBox').close(); three.overhead(); };
+
+/* ---------- scores ---------- */
+const landing = (p, goal, c, w, hilly) => { const d = dist(p, goal) || 1, u = [(goal[0] - p[0]) / d, (goal[1] - p[1]) / d], r = reach(p, u, c.yards, (q) => S.pack.elevation.heightAt(q), w, hilly); return [p[0] + u[0] * r, p[1] + u[1] * r]; };
+/** Today's scores. A practice round keeps its own and never touches the real ones. */
+const scores = () => (S.sim ? S.simScores : current(rounds, S.pack.id, today())?.scores || {});
+async function saveScore(n, v) {
+  const h = S.pack.holes[n - 1], before = scores()[n]; let r = null;
+  if (S.sim) { if (v) S.simScores[n] = v; else delete S.simScores[n]; } else {
+    r = current(rounds, S.pack.id, today()); if (!r) rounds.push(r = { id: newId(), course: S.pack.id, day: today(), at: Date.now(), scores: {}, ...(teeOk(tees[S.pack.id]) && { tee: tees[S.pack.id] }), ...(fixes[S.pack.id] && { pars: fixes[S.pack.id] }) });
+    if (v) r.scores[n] = v; else delete r.scores[n]; r.edited = Date.now(); if (!Object.keys(r.scores).length) { rounds = rounds.filter((q) => q !== r); if (r.synced) account.dropped(r.id); } keepRounds(); account.soon();
+  }
+  if (S.ask === n) S.ask = null; render(); if (!v || v === before) return;
+  const w = versus(v, h.par), name = called(v, h.par), full = Object.keys(scores()).length === S.pack.holes.length, pack = S.pack;
+  if (w >= 0) await cheer($('cheer'), { word: w ? `${name}!` : 'Bogey', line: S.sim ? 'Practice, so it isn’t kept' : w ? `You beat Bogey on ${n}` : `Halved with Bogey on ${n}`, party: v < h.par }); else say(`Hole ${n}: ${v}. Bogey takes this one.`);
+  if (S.pack !== pack) return; if (full && !S.sim && !r.done) return book.finish(r);
+  if (n === S.n && n < S.pack.holes.length && (S.sim || !standing().live)) { setHole(n + 1, true); render(); } // GPS moves you on by itself when you're out there
+}
+let scoring = 1, allScores = false, parFor = 0;
+const stroke = (v, par, mine, tap) => { const b = btn(v, () => tap(v), 'stroke'); b.append(el('small', { textContent: called(v, par) })); b.setAttribute('aria-pressed', mine === v); return b; };
+function paintScores() {
+  const h = S.pack.holes[scoring - 1], mine = scores(), then = lastRound(rounds, S.pack.id, today()), pars = S.pack.holes.map((q) => q.par), m = match(mine, pars), at = mine[h.n]; text('scoreTitle', `Hole ${h.n}, par ${h.par}`); $('parFix').open &&= parFor === h.n; parFor = h.n; $('parPick').replaceChildren(...[3, 4, 5, 6].map((p) => { const b = btn(`Par ${p}`, () => fixPar(h.n, p)); b.setAttribute('aria-pressed', p === h.par); return b; }));
+  const tap = (v) => { const off = mine[h.n] === v; if (off) { saveScore(h.n, 0); paintScores(); } else { $('scoreBox').close(); saveScore(h.n, v); } }, few = [h.par - 1, h.par, h.par + 1, h.par + 2, h.par + 3], all = allScores || (at && !few.includes(at)), list = all ? Array.from({ length: 12 }, (_, i) => i + 1) : few;
+  $('strokes').className = all ? 'all' : ''; $('strokes').replaceChildren(...list.map((v) => stroke(v, h.par, at, tap)), ...(all ? [] : [(() => { const b = btn('…', () => { allScores = true; paintScores(); }, 'stroke'); b.append(el('small', { textContent: 'Other' })); return b; })()]));
+  $('card').className = 'card'; $('card').replaceChildren(...S.pack.holes.map((q) => { const b = el('button', { onclick: () => { scoring = q.n; allScores = false; paintScores(); } }, el('small', { textContent: q.n }), scoreMark(mine[q.n], mark(mine[q.n], q.par))); b.setAttribute('aria-label', `Hole ${q.n}, par ${q.par}, ${mine[q.n] ? `you made ${mine[q.n]}` : 'no score'}`); b.setAttribute('aria-current', q.n === scoring); return b; }));
+  const done = Object.keys(mine).map(Number), sum = done.reduce((t, n) => t + mine[n], 0), o = done.reduce((t, n) => t + mine[n] - pars[n - 1], 0), L = then && !S.sim ? versusLast(mine, then, pars.length) : null;
+  text('scoreSum', done.length ? `${sum} through ${done.length}, ${over(o)}. ${tell(m)}.` : 'Par or better beats Bogey.');
+  text('scoreNote', S.sim ? 'This is practice, so these scores go away when you leave.' : [L?.played && `${L.up === 0 ? 'Level with' : L.up > 0 ? `${L.up} up on` : `${-L.up} down to`} your last round here.`, at && 'Tap a score again to clear it.', account.me ? '' : 'Kept on this device only.'].filter(Boolean).join(' '));
+}
+/** Volunteers enter the pars, and some are wrong. The fix stays on this device and with your rounds here. */
+function fixPar(n, par) {
+  S.pack.holes[n - 1].par = par; fixes[S.pack.id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); const r = !S.sim && current(rounds, S.pack.id, today()); if (r) { r.pars = fixes[S.pack.id]; changed(r); } render(); paintScores();
+}
+function openScores(n) { scoring = n; allScores = false; paintScores(); $('scoreBox').showModal(); }
+$('scoreBtn').onclick = () => openScores(S.ask || S.n); $('chip').onclick = () => openScores(S.n); $('scoreClose').onclick = () => $('scoreBox').close();
+/** After you walk off a green, one tap saves the score for it. It takes the buttons' place, so it covers nothing. */
+function paintAsk() {
+  const e = $('ask'), n = S.tab === 'hole' ? S.ask : null; e.hidden = !n; $('playNav').hidden = !!n; if (!n) { e.dataset.n = ''; return; } if (e.dataset.n === String(n)) return; e.dataset.n = n; const par = S.pack.holes[n - 1].par;
+  e.replaceChildren(el('p', { textContent: `What did you make on ${n}?` }), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x)))), el('div', { className: 'row' }, btn('Another score', () => openScores(n)), btn('Skip', () => { S.ask = null; render(); })));
+}
+const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
+function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; say('Called. When you reach your ball, tap I’m at my ball.', 6000); render(); }
+function atBall() {
+  const at = standing(); if (!at.live || (gps.fix && gps.fix.acc > 15)) return say('GPS isn’t steady enough to measure that yet. Give it a few seconds.');
+  const j = judge(S.call, at.p); calls.push({ course: S.pack.id, hole: S.call.hole, at: Date.now(), d: Math.round(dist(S.call.from, S.call.to)), long: +j.long.toFixed(1), right: +j.right.toFixed(1), in: j.inRing }); calls = calls.slice(-500); store.set('calls', calls); S.call = null; say(`${j.inRing ? 'In the ring' : 'Outside the ring'}: ${missText(j)}. ${calls.filter((c) => c.in).length} of ${calls.length} called shots in the ring.`, 7000); render();
+}
+/** Simulated rounds only: a made-up swing, so you can see how calling a shot works. */
+function simHit() {
+  if (three.anim) return; stopWalk(); const { from, to } = shot(), d = dist(from, to) || 1, u = [(to[0] - from[0]) / d, (to[1] - from[1]) / d], n = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15, long = n() * d * .055, right = n() * d * .06, land = [to[0] + u[0] * long + u[1] * right, to[1] + u[1] * long - u[0] * right];
+  say(''); three.play({ shot: true, land, ms: 2400, end: () => {
+    const j = judge({ from, to }, land), wet = S.pack.features.water.some((w) => pointInPolygon(land, w.poly)); S.simCalls.push(j.inRing && !wet); S.target = null; if (!wet) moveSim(land);
+    say(wet ? `In the water: ${missText(j)}. Hit another.` : `${j.inRing ? 'In the ring' : 'Outside the ring'}: ${missText(j)}.`, 6000); render();
+  } });
+}
+/** The one button Behind the ball needs: call a shot, then say when you've reached it. */
+let actSig = '';
+function paintAct(at) {
+  const on = S.tab === 'hole' && opt.view === 'behind' && !S.flat && !opt.tour && !flying() && (S.sim || S.call || at.live), sig = [on, !!S.sim, !!S.call, !!three.anim].join(); if (sig === actSig) return; actSig = sig;
+  $('act').replaceChildren(...(!on ? [] : S.sim ? [Object.assign(btn('Hit it', simHit, 'bb-btn'), { disabled: !!three.anim })] : S.call ? [btn('I’m at my ball', atBall, 'bb-btn'), Object.assign(btn('✕', () => { S.call = null; say(''); render(); }, 'bb-btn x'), { ariaLabel: 'Cancel the call' })] : [btn('Call it', callShot, 'bb-btn')]));
+}
+function openClubs() {
+  const saved = store.get('clubs', {}); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 10; i.max = 400; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); clubs = bag(saved); S.club = null; render(); }; l.append(c, i); return l; })); $('clubsBox').showModal();
+}
+$('menuClubs').onclick = () => { $('menu').close(); openClubs(); }; $('clubsClose').onclick = () => { $('clubsBox').close(); repaint(); };
+
+/* ---------- controls ---------- */
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+$('tabGreen').onclick = () => { S.tab = S.tab === 'green' ? 'hole' : 'green'; map.force = true; render(); };
+$('auto').onclick = () => { S.manual = false; S.auto.n = null; if (S.me) autoHole(S.me, Date.now()); render(); };
+$('walk').onclick = walk;
+$('holeBtn').onclick = () => {
+  const B = bests(rounds, S.pack.id, S.pack.holes.length), good = B.filter((v, i) => v !== null && v <= S.pack.holes[i].par).length;
+  $('holeGrid').replaceChildren(...S.pack.holes.map((h) => { const b = btn(h.n, () => { $('holes').close(); setHole(h.n, true); render(); }), m = metal(B[h.n - 1], h.par); b.append(el('small', { textContent: `Par ${h.par}` })); if (m && m !== 'played') b.className = m; b.setAttribute('aria-current', h.n === S.n); return b; }));
+  text('holesNote', B.some((v) => v !== null) ? `Your best here: gold is under par, silver is par, bronze is bogey. ${good} of ${B.length} at par or better.` : 'Holes turn gold, silver or bronze as you score them.'); $('holes').showModal();
+};
+$('holesClose').onclick = () => $('holes').close();
+$('menuBtn').onclick = () => { const r = !S.sim && current(rounds, S.pack.id, today()); text('menuTitle', S.pack.name); $('finish').hidden = !r; text('leave', S.sim ? 'End practice' : 'Leave course'); text('menuClose', S.sim ? 'Keep practicing' : 'Keep playing'); $('menu').showModal(); };
+$('menuClose').onclick = () => $('menu').close(); $('leave').onclick = () => { $('menu').close(); store.set('last', null); home(); };
+$('menuCard').onclick = () => { $('menu').close(); openScores(S.n); }; $('menuSettings').onclick = () => { $('menu').close(); openSettings(); };
+$('finish').onclick = () => { const r = current(rounds, S.pack.id, today()); $('menu').close(); store.set('last', null); home('roundsBox').then(() => book.finish(r)); };
+function openSettings() {
+  $('setPlays').checked = opt.plays; $('setTour').checked = opt.tour; $('setWind').checked = opt.wind; $('setDark').checked = opt.dark; $('setAwake').checked = opt.awake; $('setClubs').checked = opt.clubs;
+  $('about').textContent = !S.pack ? '' : S.pack.card.from === 'map' ? `${S.pack.name} was built from open maps, not from the club’s scorecard. Hole numbers and pars are what OpenStreetMap’s volunteers entered, and lengths are measured along the map’s lines, so check them against the card on the first tee. Greens and ground: USGS 1 m heights, flown ${S.course.flight}. ${S.pack.treeSurvey === 'canopy' ? 'Trees: Meta and World Resources Institute canopy height map, CC BY 4.0.' : `Trees: USGS laser survey from ${S.pack.treeSurvey || '2011'}.`} Tabletop raises heights 1.6 times.` : `${S.pack.name}: greens ${S.pack.flight.source}. The 3D ground is USGS laser data too; its trees are from a ${S.pack.treeSurvey || '2011'} survey, so some have grown or gone. Their shapes, the sky and ball flight are drawn for looks, and Tabletop raises heights 1.6 times. Par and stroke index from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}`; $('settings').showModal();
+}
+$('settingsClose').onclick = () => $('settings').close();
+for (const [id, k] of [['setPlays', 'plays'], ['setWind', 'wind'], ['setTour', 'tour'], ['setDark', 'dark'], ['setAwake', 'awake'], ['setClubs', 'clubs']]) $(id).onchange = (e) => { opt[k] = e.target.checked; store.set('opt', opt); look(); if (k === 'awake' && S.pack) stayAwake(); render(); };
+$('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); $('settings').close(); };
+if (!document.documentElement.requestFullscreen) $('full').hidden = true;
+function look() { document.documentElement.classList.toggle('dark', opt.dark); document.querySelector('meta[name=theme-color]').content = '#0b1f17'; }
+
+let lock = null;
+async function stayAwake() {
+  if (!opt.awake) return sleepOk();
+  if (!navigator.wakeLock) { $('awakeNote').textContent = 'This browser can’t do it. Raise the screen timeout in the device settings.'; return; }
+  try { lock ||= await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch { /* low battery mode */ }
+}
+function sleepOk() { lock?.release(); lock = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.pack) { stayAwake(); weather.refresh(windy()); render(); } });
+addEventListener('online', () => weather.refresh(windy())); addEventListener('resize', () => { if (!$('home').hidden) paintTab(); }); setInterval(() => { if (S.pack && document.visibilityState === 'visible') { weather.refresh(windy()); render(); } }, 5 * 60e3);
+new ResizeObserver(() => { map.force = true; render(); }).observe($('stage')); // the panel changes height between tabs
+
+/* ---------- legend, offline, start ---------- */
+$('legend').innerHTML = COLORS.map((c, i) => `<span style="background:${c};color:${i > 3 ? '#fff' : '#000'}">${bandLabels[i]}</span>`).join('');
+function fresh(reg) {
+  for (const id of ['update', 'menuUpdate']) $(id).hidden = false; $('menuBtn').classList.add('new'); document.querySelector('[data-tab=tabPlay]').classList.add('dot');
+  $('updateBtn').onclick = $('menuUpdate').onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); reg.waiting?.postMessage('go'); };
+}
+let shell = 'busy'; // whether the app itself is stored: busy, yes, no or never
+function paintOffline() {
+  const e = $('offline'), n = saved.ready ? courses.filter((c) => saved.has(c.id)).length : 0; e.classList.toggle('ok', shell === 'yes' && n > 0);
+  e.textContent = shell === 'never' || !saved.ready ? 'This browser can’t store the app for offline use.' : shell === 'busy' ? 'Saving the app to this device…' : shell === 'no' ? 'Couldn’t save the app yet. Stay on Wi-Fi and reload this page.' : n ? `Ready to play offline, with ${n === 1 ? '1 course' : `${n} courses`} saved` : '';
+}
+async function offline() {
+  if (!('serviceWorker' in navigator)) { shell = 'never'; return paintOffline(); }
+  try {
+    const had = !!navigator.serviceWorker.controller, reg = await navigator.serviceWorker.register('sw.js');
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && had) fresh(reg); }); });
+    if (reg.waiting && had) fresh(reg);
+    await navigator.serviceWorker.ready; shell = 'yes';
+  } catch { shell = navigator.serviceWorker.controller ? 'yes' : 'no'; }
+  paintOffline();
+}
+let prompt = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { document.documentElement.classList.add('app'); });
+$('installBtn').onclick = () => { if (prompt) prompt.prompt(); else $('installNote').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'In Safari, tap Share, then Add to Home Screen' : 'In your browser’s menu, choose Add to Home Screen'; };
+look(); document.fonts?.ready.then(() => { map.force = true; homeSig = ''; repaint(); render(); });
+const last = store.get('last', null), midRound = last && Date.now() - last.at < 6 * 3600e3;
+(async () => {
+  if (midRound || store.get('started') || account.me) { await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
+  await account.start(); account.arrive();
+})();
+offline();

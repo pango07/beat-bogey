@@ -1,0 +1,10 @@
+node_modules/
+public/library/
+.env*
+!.env.example
+.vercel/
+__pycache__/
+*.npy
+*.npz
+*.pkl
+*.so

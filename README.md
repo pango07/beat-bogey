@@ -1,0 +1,94 @@
+<p align="center">
+  <img src="public/brand/title.svg" alt="Beat Bogey" width="420">
+</p>
+
+<p align="center">
+  <b>Free golf GPS that plays like a game, and works with no signal.</b><br>
+  An open source, free to use alternative to 18Birdies.
+</p>
+
+<p align="center">
+  <a href="https://www.beatbogey.com"><b>Play it at beatbogey.com</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/app.webp" alt="Four screens: a hole in 3D, the view from behind the ball, a green's slopes, and the scorecard" width="840">
+</p>
+
+## What it does
+
+- **Yardages:** front, middle and back of the green, plus every bunker and pond.
+- **Works offline:** save a course on Wi-Fi, then play it with no signal.
+- **3D holes:** look down on the hole, stand behind the ball, or use a flat yardage book.
+- **Plays-like distance:** uphill, downhill and wind.
+- **Green slopes:** which way your putt falls, and by how much.
+- **Your clubs:** type in your yardages and it picks one for each shot.
+- **Scores:** one tap a hole, with a running match against Bogey.
+- **Handicap estimate:** unofficial, from your own rounds.
+- **Leaderboards:** for you and your friends, if you turn accounts on.
+- **Over 5,800 US courses.**
+
+## Try it
+
+Open [beatbogey.com](https://www.beatbogey.com) on your phone and tap **Just get playing**. You don't need an account. Add it to your home screen so your phone keeps your scores.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22.9 or newer, and Git.
+
+```
+git clone https://github.com/pango07/beat-bogey.git
+cd beat-bogey
+npm install
+npm run dev
+```
+
+Open http://localhost:4173. You get 26 courses in Orange County, California.
+
+**Add your state.** This downloads every course we have there, from [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses):
+
+```
+npm run courses -- NY
+```
+
+Use any two-letter state, or a few, like `CA NV AZ`. Then refresh the page.
+
+**Not on a golf course?** Tap **Get** on any course, go back, tap **More**, then **Practice round**. It walks the course for you.
+
+## Put up your own
+
+It runs on [Vercel](https://vercel.com) as it is, and the free plan is enough to start.
+
+1. Fork this repo.
+2. In Vercel, add a new project and pick your fork. Leave the settings alone.
+3. To include more courses, add an environment variable named `COURSES` with your states, like `CA,NV`.
+4. Deploy.
+
+That gives you the whole app, with scores kept on each phone. Accounts and leaderboards need a database. [docs/DEPLOY.md](docs/DEPLOY.md) has those steps, and what to change before other people use your copy.
+
+## Where the courses come from
+
+Holes, greens and pars come from [OpenStreetMap](https://www.openstreetmap.org), which volunteers draw. Heights come from the U.S. Geological Survey's laser surveys. No scorecard sites are used.
+
+So check the card on the first tee. About one course in eight has a wrong par, and you can fix a par on your own scorecard.
+
+Your course isn't there? Usually its greens or hole numbers aren't on the map yet. [Add them to OpenStreetMap](CONTRIBUTING.md#fix-or-add-a-course) and it can go in the next update.
+
+## Good to know
+
+- It's new. Live GPS, bright sun and battery life haven't been tested over a full round yet. [Tell us how yours went](https://github.com/pango07/beat-bogey/issues).
+- Wind comes from the National Weather Service, so it only works in the US. Anywhere else, set it by hand.
+- Playing a tournament? Turn on tournament mode. It hides slopes, wind and club picks.
+
+## Help out
+
+Play a round and [tell us what was off](https://github.com/pango07/beat-bogey/issues). Fix your course on the map. Or pick up some code. [CONTRIBUTING.md](CONTRIBUTING.md) shows you around.
+
+## Licenses
+
+- **Code:** [MIT](LICENSE). Use it for anything.
+- **Course data:** [Open Database License](DATA-LICENSE.md). Use it for anything, keep the credit, and share your changes to it the same way. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Heights: U.S. Geological Survey. Trees: Meta and World Resources Institute, CC BY 4.0.
+- **In the box:** [three.js](public/vendor/LICENSE-three.txt) (MIT). Kanit and Barlow [fonts](public/fonts) (SIL Open Font License).
+- **Name and logo:** not included. If you run your own version for other people, give it your own name and logo.
+
+Beat Bogey isn't connected with 18Birdies. That name belongs to its owner. The handicap here is an estimate, not an official one.

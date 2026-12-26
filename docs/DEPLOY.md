@@ -1,0 +1,42 @@
+# Putting up your own copy
+
+The [README](../README.md#put-up-your-own) gets the app online. This page adds the rest.
+
+## Settings
+
+Set these in your Vercel project under Settings, Environment Variables, then deploy again. All of them are optional.
+
+| Name | What it does |
+| --- | --- |
+| `COURSES` | States to include, like `CA,NV`, or `all`. All of them is about 730 MB to download at each build. Without it you get the 26 courses in the repo. |
+| `DATABASE_URL` | A Postgres database. Turns accounts on, together with the next one. |
+| `BETTER_AUTH_SECRET` | Long random text that signs people's sign-ins. Make one with `openssl rand -base64 32`, and keep it secret. |
+| `OPEN_SIGNUP` | `1` lets anyone make an account. Without it, new people need an invite. |
+| `RESEND_API_KEY`, `MAIL_FROM` | Lets people reset their own password by email, through [Resend](https://resend.com). |
+| `TRUSTED_HOSTS` | Other addresses of the same site, with commas, like `example.com,www.example.com`. Needed when people sign in at more than one. |
+| `BETTER_AUTH_URL` | The site's full address. Only needed when you host it somewhere other than Vercel. |
+
+## Accounts and leaderboards
+
+1. In your Vercel project, open **Storage** and add a Postgres database. Neon has a free plan. Vercel fills in `DATABASE_URL`.
+2. Add `BETTER_AUTH_SECRET`.
+3. Deploy. The build makes the tables.
+4. **Make your own account first, before you tell anyone.** The first account runs the group: it makes invites, removes people, and hands out password links.
+
+There's no way back into the owner's account without email set up, so keep that password safe.
+
+Preview copies use their own tables, which start empty at every build. Testing never touches real accounts.
+
+## Before other people use it
+
+- Give it your own name and logo. The MIT license doesn't cover ours.
+- Rewrite `public/privacy.html` and `public/terms.html`. They describe beatbogey.com, not your site.
+- Keep the map credits on the start screen and in About. The [course data's license](../DATA-LICENSE.md) needs them.
+- The handicap estimate is our own math, not the official formula. `METHOD` in `public/core/handicap.js` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
+- Search engines are told to stay away. To be found, take `X-Robots-Tag` out of `vercel.json` and the `robots` line out of `public/index.html`.
+
+## Somewhere other than Vercel
+
+Without accounts, it's a folder of plain files. Run `npm run build` and put `public/` on any web host. GPS and offline only work over https.
+
+With accounts, `api/index.js` is one function that takes a standard web `Request` and answers with a `Response`. `server/dev.js` shows it running on plain Node.

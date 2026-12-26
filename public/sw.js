@@ -1,0 +1,32 @@
+// The app itself is stored at install and always served from storage. Courses are stored one by one, by ui/saved.js, in
+// a store that updates never clear.
+// VERSION and FILES are filled in by tools/stamp.mjs.
+const VERSION = '21fa5bce64';
+const FILES = ["./","app.css","brand/ball.svg","brand/components.css","brand/hero.webp","brand/logo-line.svg","brand/title.svg","brand/tokens.css","core/autohole.js","core/bogey.js","core/clubs.js","core/geo.js","core/handicap.js","core/library.js","core/pack.js","core/rounds.js","core/scene.js","core/slope.js","core/wind.js","core/yardage.js","courses/index.json","favicon.ico","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/kanit-latin-800-italic.woff2","icons/favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-192.png","icons/icon-maskable-512.png","icons/icon-monochrome-512.png","manifest.webmanifest","privacy.html","retired.json","terms.html","ui/account.js","ui/app.js","ui/bits.js","ui/gps.js","ui/greenmap.js","ui/holemap.js","ui/move.js","ui/pointers.js","ui/rounds.js","ui/saved.js","ui/scene3d.js","ui/view.js","ui/weather.js","ui/world.js","vendor/three.min.js"];
+const NAME = 'golf-gps-' + VERSION, COURSES = 'golf-courses', isCourse = (p) => /\/(courses\/(?!index\.)|scenes\/|library\/(?!catalog\.|waiting\.))[^/]+\.json$/.test(p);
+
+self.addEventListener('install', (e) => e.waitUntil((async () => {
+  const c = await caches.open(NAME);
+  // A signed-out session answers with a redirect to a login page. Never store that in place of the app.
+  await Promise.all(FILES.map(async (f) => {
+    const r = await fetch(f, { cache: 'reload', credentials: 'same-origin' });
+    if (!r.ok || r.redirected || r.type !== 'basic') throw new Error('could not store ' + f);
+    await c.put(f, r);
+  }));
+  // Versions before December 26 stored every course with the app. Keep those, so nothing saved is lost.
+  const store = await caches.open(COURSES), have = new Set((await store.keys()).map((r) => new URL(r.url).pathname));
+  for (const k of await caches.keys()) if (k.startsWith('golf-gps-') && k !== NAME) { const old = await caches.open(k); for (const r of await old.keys()) { const p = new URL(r.url).pathname; if (isCourse(p) && !have.has(p)) { await store.put(p, await old.match(r)); have.add(p); } } }
+  if (!self.registration.active) self.skipWaiting();
+})()));
+self.addEventListener('message', (e) => { if (e.data === 'go') self.skipWaiting(); });
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('golf-gps-') && k !== NAME) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname)) return; // accounts and scores always come from the server
+  if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
+  if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
+  e.respondWith(caches.match(e.request, { cacheName: NAME, ignoreSearch: true }).then((r) => r || fetch(e.request)));
+});

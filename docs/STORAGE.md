@@ -1,0 +1,55 @@
+# What the app keeps on the device
+
+For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.js` sends for a signed-in player (rounds, clubs, a few settings).
+
+Storage belongs to one web address. The app's first address, `golf-gps-seven.vercel.app`, and `www.beatbogey.com` each have their own. `ui/move.js` offers to carry rounds, clubs and the list of saved courses over in a link, and asks on the new side before adding them.
+
+## localStorage
+
+Every key starts with `gg.` and holds JSON. `store` at the top of `ui/app.js` reads and writes them.
+
+| Key | What | Shape |
+|---|---|---|
+| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, view }`, `view` is `tabletop`, `behind` or `book` |
+| `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, edited, synced? }]`, see `core/rounds.js`. `edited` differing from `synced` means not sent yet |
+| `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.js` |
+| `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |
+| `gg.pins` | Today's pin positions | `{ day, "oak-creek\|7": ... }`, dropped the next day |
+| `gg.hand` | Wind set by hand, good for 4 hours | `{ speed, from, at }` |
+| `gg.wx`, `gg.wxgrid` | Saved forecasts | by place |
+| `gg.here` | Last known position, to sort courses | `{ lat, lon }` |
+| `gg.last` | The round to resume | `{ id, n, at }` |
+| `gg.known` | The list entry of every saved or played library course, so it opens and scores without the list | `{ id: course }` |
+| `gg.started` | The start screen has been passed. Without it, the app opens there | `1` |
+| `gg.tees` | Course rating the player typed in, and a slope from versions that asked for one. New rounds take a copy | `{ id: { rating, slope? } }` |
+| `gg.pars` | Pars the player corrected. New rounds take a copy, so an old round keeps its own | `{ id: [4, 3, ...] }` |
+| `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.js` |
+
+## Caches
+
+| Cache | What | Cleared by |
+|---|---|---|
+| `golf-gps-<version>` | The app itself, listed in `sw.js` by `tools/stamp.mjs` | the next version |
+| `golf-courses` | Courses the player saved. `ui/saved.js` | only the player |
+| `golf-library` | The library's two lists. `core/library.js` | replaced when a newer one is fetched |
+
+A new file under `public/` reaches offline players only after `node tools/stamp.mjs`. `public/library/` is left out on purpose, because players save courses one at a time.
+
+## Playing without an account
+
+Already how it works: rounds live in `gg.rounds` and stay until the player deletes them or clears the browser's data. iPhones can also clear a website's storage after about a week without a visit, unless it was added to the Home Screen. Signing in later sends every round on the device up.
+
+## What the handicap uses
+
+- It's our own math, `METHOD = 'own'` in `core/handicap.js`: strokes over the course rating, then the average of the better half of the last 20 rounds.
+- Ratings aren't in the course files, and there is no free, open source for them. The player types one from the card (`gg.tees`), and the round keeps a copy.
+- Without one, a round is measured against par, which is rougher.
+- Pars can be corrected on the scorecard (`gg.pars`), because about one library course in eight has a wrong one. `si` (stroke index) is missing on some; the estimate then spreads strokes evenly.
+
+## Courses that came off
+
+`public/retired.json` names courses that shipped once and don't anymore. Rounds played there still open, sync and show their total. They count for the handicap when the pars are known: from the round itself, or from a copy of the course still saved on the phone. Taking a course out of `courses/index.json` means adding a line here: id, name, city and hole count.
+
+## Where course files live
+
+`public/courses/` and `public/scenes/` hold the 26 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because the whole country is over 2 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses), one archive a state. `base` in `catalog.json` lets them live at another address later without a new app.

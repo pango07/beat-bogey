@@ -1,0 +1,61 @@
+# golfpack/1
+
+One JSON file per course. Everything the app needs for a round is in it.
+
+**Coordinates.** `[x, y]` in metres, x east, y north, from `origin`. To place a GPS fix:
+
+```
+x = (lon - origin.lon) * origin.mPerDegLon
+y = (lat - origin.lat) * origin.mPerDegLat
+```
+
+The two scales are WGS84 values at the course, stored so no projection library is needed. Checked against true geodesics from 1,339 spots (`test/vectors.json`): worst error 0.1 yards.
+
+**Height grids.** `{x0, y0, nx, ny, step, base, unit, enc, z}`. With `enc: "d"` (every library course) `z` is packed like the 3D grids below. Without it `z` is base64 of little-endian int16, `nx * ny` values, row 0 at the south edge, west to east. Height in metres is `base + value * unit`.
+
+| Field | What it holds |
+| --- | --- |
+| `format`, `id`, `name`, `city`, `built` | Identity |
+| `origin` | `lat`, `lon`, `mPerDegLat`, `mPerDegLon` |
+| `flight` | `start`, `end`, `source`, `density` of the elevation survey. Show it with every green |
+| `card` | `tees`, `sources`, `notes`. `from: "map"` means there was no scorecard: pars are OpenStreetMap's and the one tee, `Map`, is measured. Every course here is like that. Tell the player |
+| `holes` | 9 or 18, see below |
+| `access` | Only when it isn't open to everyone: `Private` or `Military` |
+| `treeSurvey` | Year of the survey the trees come from |
+| `features` | `fairways`, `bunkers`, `greens` (practice), `range`, `scrub`: outlines. `water`: `{poly, name}`. `streams`, `paths`: open lines. `trees`: points |
+| `elevation` | Height grid, 5 m cells (10 m in the library), 0.1 m units. Used for uphill and downhill yardage |
+| `attribution` | Must stay visible in the app |
+
+A hole: `n`, `par`, `si` (stroke index, missing when nobody mapped it), `yards` by tee, `line` (back tee to middle of green), `lineSource`, `tees` (`poly`, `c`, `colors`), and `green`: `poly`, `center`, `grid` (1 m cells, 1 cm units, 4 m of fringe).
+
+`tees` can be empty where the map has none drawn. Use the start of `line` then.
+
+Outlines are not closed: the last point joins the first.
+
+`scene` names the 3D files below.
+
+# golfscene/1
+
+`scenes/<name>.json`, in the same metres and origin as the courses that name it.
+
+| Field | What it holds |
+| --- | --- |
+| `ground` | Height grid, 2.5 m cells, 2 cm units, to 88 m around every hole. Ponds are levelled |
+| `around` | Height grid, 25 m cells, 10 cm units, 1.3 km further out |
+| `slabs` | Per course id, one outline a hole: the piece cut out for Tabletop |
+
+These grids are packed smaller than the course ones. Each cell is a whole number of `unit` above `base`, stored as its difference from `left + below - below left` (missing neighbours count as 0). One signed byte each, or `0x80` followed by a little-endian int16.
+
+`scenes/<name>-trees.json` (`golftrees/1`): `trees` is `[x, y, height, crown radius]` in metres.
+
+In the library the ground cells are 3 m with 5 cm units, the land around is 40 m, and past 125 m from any hole the ground is eased to a 40 m weave, because nobody stands there. `edge: 4` means the `slabs` outlines hold only their corners: add a point every 4 m before draping them on the ground.
+
+# golflibrary/1
+
+`library/catalog.json` lists every course that can be downloaded. `library/<id>.json` is one course: `{course, ground, trees}`, holding the three files above.
+
+`courses` rows, to keep a long list small: `[id, name, city, lat, lon, pars, yards, flight, kb, version, access?]`. `pars` is one digit a hole. `version` is the start of the file's SHA-256, so an app can tell its saved copy is old. `base` goes in front of `library/<id>.json`, so the files can move to other storage without a new app. An id never changes once it's published, because scores hang on it.
+
+`library/waiting.json` lists courses that aren't ready: `[name, city, lat, lon, reason]`. Reasons are `holes`, `numbers`, `greens`, `par`, `survey` and `check`; `core/library.js` has the words for each.
+
+Read both with `core/library.js`. It is plain logic with no browser parts except `Library`, so it moves to Kotlin with the rest of `core/`.
