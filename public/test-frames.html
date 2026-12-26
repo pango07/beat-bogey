@@ -4,13 +4,14 @@
 <script type="module">
 // For test copies only. Shows the app at real phone and tablet sizes at once and lists buttons and labels that cover each other,
 // tap targets under 44 px, and text that doesn't fit.
+// &u=one|two|three opens a different page in each.
 // &clear=1 starts with nothing on the device. &fresh=1 drops the saved copy of the app first, so the newest files are tested.
 // ?sizes=390x844,844x390,800x1280,1280x800&scale=.5&u=test-gps.html?course=...&do=#menuBtn,#x&wait=6
 const q = new URLSearchParams(location.search), scale = +(q.get('scale') || .5), sizes = (q.get('sizes') || '390x844,844x390,800x1280,1280x800').split(',').map((s) => s.split('x').map(Number)), out = document.getElementById('o'), frames = [];
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), u = location.search.includes('&u=') ? decodeURIComponent(location.search.split('&u=')[1]) : './';
 if (q.has('fresh')) { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) if (k.startsWith('golf-gps')) await caches.delete(k); }
 if (q.has('clear')) { localStorage.clear(); await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); } // the first screen, as a stranger sees it
-for (const [w, h] of sizes) { const b = document.createElement('div'), f = document.createElement('iframe'); b.className = 'w'; b.style.cssText = `width:${w * scale}px;height:${h * scale}px`; f.width = w; f.height = h; f.style.transform = `scale(${scale})`; f.src = u; b.append(f); document.getElementById('f').append(b); frames.push([f, w, h]); await new Promise((r) => { f.onload = r; }); await wait(+(q.get('gap') || 1)); }
+for (const [w, h] of sizes) { const b = document.createElement('div'), f = document.createElement('iframe'); b.className = 'w'; b.style.cssText = `width:${w * scale}px;height:${h * scale}px`; f.width = w; f.height = h; f.style.transform = `scale(${scale})`; f.src = u.split('|')[frames.length] || u.split('|')[0]; b.append(f); document.getElementById('f').append(b); frames.push([f, w, h]); await new Promise((r) => { f.onload = r; }); await wait(+(q.get('gap') || 1)); }
 await wait(+(q.get('wait') || 6));
 const plans = (q.get('do') || '').split('|').map((p) => p.split(',').filter(Boolean)); // one list of taps for all, or one per picture with | between
 for (let k = 0; k < Math.max(...plans.map((p) => p.length)); k++) { frames.forEach(([f], i) => { const step = (plans[i] || (plans.length === 1 ? plans[0] : []))[k], e = step && f.contentDocument.querySelector(step); if (e) e.click(); else if (step) console.warn('no ' + step); }); await wait(+(q.get('pause') || 1)); }
