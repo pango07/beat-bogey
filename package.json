@@ -12,7 +12,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run ready && node --env-file-if-exists=.env server/dev.js",
-    "test": "npm run ready && node --test test/*.test.js",
+    "test": "npm run ready && node --test --test-force-exit test/*.test.js",
     "courses": "node tools/courses.mjs",
     "db": "node --env-file-if-exists=.env server/migrate.js",
     "build": "node tools/courses.mjs && node tools/count.mjs --build && node tools/stamp.mjs && node server/migrate.js && node server/check.js",
