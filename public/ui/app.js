@@ -22,6 +22,7 @@ import { Library, find, order, miles as milesTo } from '../core/library.js';
 import { windOnShot, windAt, bearing, compassName } from '../core/wind.js';
 import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
 import * as move from './move.js';
+import { count, start as startCounting } from './count.js';
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -73,7 +74,8 @@ const SCREENS = ['start', 'home', 'library', 'play'], screen = (id) => { for (co
 /* ---------- first screen ---------- */
 const started = () => store.set('started', 1);
 function justPlay() { started(); if (mineIds().size) home(); else openLibrary(); }
-$('goPlay').onclick = $('goPlay2').onclick = justPlay; $('goUp').onclick = () => account.open('up'); $('goIn').onclick = () => account.open('in');
+const chose = (choice, then) => () => { count('start_chosen', { choice }); then(); };
+$('goPlay').onclick = $('goPlay2').onclick = chose('play', justPlay); $('goUp').onclick = chose('create_account', () => account.open('up')); $('goIn').onclick = chose('log_in', () => account.open('in'));
 /** Installed on the home screen, it's an app: no landing page under it. */
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.documentElement.classList.add('app');
 
@@ -148,7 +150,7 @@ function paintLibrary() {
   const text = $('find').value.trim(), hits = nearest(find(courses, text)), late = text ? find(library.wait, text) : [], list = [...hits, ...nearest(late)];
   $('found').replaceChildren(...list.slice(0, shown).map((c) => {
     if (c.why) return el('li', { className: 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: `${c.city}. ${c.why}` })));
-    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => keep([c]), 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
+    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { count('course_picked', { holes: c.pars.length, kind: c.lib ? 'library' : 'built_in' }); keep([c]); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
     return el('li', {}, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ') }), el('span', { className: 'end' }, b), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
   }));
   $('nothing').hidden = !!list.length; $('near').hidden = !!here || !navigator.geolocation;
@@ -193,7 +195,7 @@ async function open(id, sim, resume) {
   const next = round && !sim ? S.pack.holes.find((h) => !round.scores[h.n])?.n || 1 : 1; setHole(resume?.n || next, false);
   if (resume?.n) S.auto.choose(resume.n);
   if (sim) startSim(); else gps.start();
-  stayAwake(); render(); titleCard();
+  stayAwake(); render(); titleCard(); if (!resume) count('play_opened', { practice: !!sim });
 }
 
 /** Tree spots for the flat view. The page works without them, so nothing waits. */
@@ -442,6 +444,7 @@ async function saveScore(n, v) {
     r = current(rounds, S.pack.id, today()); if (!r) rounds.push(r = { id: newId(), course: S.pack.id, day: today(), at: Date.now(), scores: {}, ...(teeOk(tees[S.pack.id]) && { tee: tees[S.pack.id] }), ...(fixes[S.pack.id] && { pars: fixes[S.pack.id] }) }); track.joined(r);
     if (v) r.scores[n] = v; else delete r.scores[n]; r.edited = Date.now(); if (!Object.keys(r.scores).length) { rounds = rounds.filter((q) => q !== r); if (r.synced) account.dropped(r.id); } keepRounds(); account.soon();
   }
+  if (r && v && !before && Object.keys(r.scores).length === 1) count('round_started', { holes: S.pack.holes.length });
   if (S.ask === n) S.ask = null; render(); if (!v || v === before) return;
   const w = versus(v, h.par), name = called(v, h.par), full = Object.keys(scores()).length === S.pack.holes.length, pack = S.pack;
   if (w >= 0) await cheer($('cheer'), { word: w ? `${name}!` : 'Bogey', line: S.sim ? 'Practice, so it isn’t kept' : w ? `You beat Bogey on ${n}` : `Halved with Bogey on ${n}`, party: v < h.par }); else say(`Hole ${n}: ${v}. Bogey takes this one.`);
@@ -554,12 +557,15 @@ async function offline() {
   } catch { shell = navigator.serviceWorker.controller ? 'yes' : 'no'; }
   paintOffline();
 }
-let prompt = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { document.documentElement.classList.add('app'); });
+let prompt = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { document.documentElement.classList.add('app'); installed(); });
+/** Once per device. An iPhone never says it installed, so there it's the first time it opens from the home screen. */
+function installed() { if (!store.get('installed')) { store.set('installed', 1); count('app_installed'); } }
 $('installBtn').onclick = () => { if (prompt) prompt.prompt(); else $('installNote').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'In Safari, tap Share, then Add to Home Screen' : 'In your browser’s menu, choose Add to Home Screen'; };
 look(); document.fonts?.ready.then(() => { map.force = true; homeSig = ''; repaint(); render(); });
 const last = store.get('last', null), midRound = last && Date.now() - last.at < 6 * 3600e3;
+startCounting(); if (document.documentElement.classList.contains('app')) installed();
 (async () => {
-  if (midRound || store.get('started') || account.me) { await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
+  if (midRound || store.get('started') || account.me) { await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!document.documentElement.classList.contains('app')) count('landing_viewed'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
   await account.start(); account.arrive();
 })();
 offline();

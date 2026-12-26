@@ -1,0 +1,14 @@
+// Turns on the counting in public/ui/count.js, for a build that was given IDs. Writes public/count.json, which git ignores.
+// Only a real build gets them: npm run dev, the tests and Vercel's preview copies always get an empty file, so trying things out never lands in the numbers.
+import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
+const E = process.env, pub = new URL('../public/', import.meta.url), lib = new URL('vendor/posthog.js', pub), from = new URL('../node_modules/posthog-js/dist/module.slim.no-external.js', import.meta.url);
+const build = process.argv.includes('--build'), real = build && (!E.VERCEL_ENV || E.VERCEL_ENV === 'production'), odd = (name, want) => { console.warn(`${name} doesn't look right, so it's off. It should be ${want}.`); };
+const token = (E.POSTHOG_TOKEN || '').trim(), host = (E.POSTHOG_HOST || '').trim().replace(/\/+$/, ''), pixel = (E.META_PIXEL_ID || '').trim(), ids = {};
+if (real) {
+  if (token) { if (!/^phc_\w+$/.test(token)) odd('POSTHOG_TOKEN', 'the project token that starts with phc_'); else if (!/^https:\/\/[\w.-]+$/.test(host)) odd('POSTHOG_HOST', 'like https://us.i.posthog.com'); else ids.posthog = { token, host }; }
+  if (pixel) { if (/^\d{8,20}$/.test(pixel)) ids.meta = pixel; else odd('META_PIXEL_ID', 'the number Meta gave the pixel'); }
+}
+if (existsSync(from)) copyFileSync(from, lib); // nothing loads it unless there's an ID, or on test-count.html
+writeFileSync(new URL('count.json', pub), JSON.stringify(ids) + '\n');
+if (ids.posthog && !existsSync(lib)) console.warn('posthog-js isn’t installed, so PostHog won’t run. Run npm install and build again.');
+if (build) console.log(`Counting: PostHog ${ids.posthog ? 'on' : 'off'}, Meta Pixel ${ids.meta ? 'on' : 'off'}${real ? '' : ' (this is a preview copy)'}`);

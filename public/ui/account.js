@@ -3,6 +3,7 @@
 import { merge, unsaved } from '../core/rounds.js';
 
 import { $, el, btn, over, dayName } from './bits.js';
+import { count } from './count.js';
 
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 class NoSignal extends Error {}
@@ -67,7 +68,7 @@ export class Account {
     else if (this.mode === 'up' || this.first) {
       if (this.first) out.push(fine('You’re the first one here, so this account runs Beat Bogey: it can invite players and remove them.'));
       out.push(this.form([['name', 'Name on the leaderboard', { type: 'text', autocomplete: 'name', maxLength: 30 }], email, pass('Password, 8 characters or more', true), ...(this.first || this.open4all ? [] : [['invite', 'Invite code', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', start: this.invite }]]), ['listed', 'Show my name and scores on leaderboards. Everyone with an account can see them.', { type: 'checkbox', required: false, checked: !this.open4all }]], 'Create account',
-        async (v) => this.signedInAs(await this.api('/auth/sign-up/email', { name: v.name.trim(), email: v.email.trim(), password: v.password, listed: !!v.listed }, { 'x-invite': (v.invite || '').trim() }))));
+        async (v) => { await this.api('/auth/sign-up/email', { name: v.name.trim(), email: v.email.trim(), password: v.password, listed: !!v.listed }, { 'x-invite': (v.invite || '').trim() }); count('account_created'); await this.signedInAs(); }));
       if (this.io.rounds().length) out.push(fine(`Your ${this.io.rounds().length === 1 ? 'round' : `${this.io.rounds().length} rounds`} on this device will come along.`));
       out.push(el('p', { className: 'fine' }, 'What’s kept and who sees it: ', el('a', { href: 'privacy.html', textContent: 'Privacy' }), ', ', el('a', { href: 'terms.html', textContent: 'Terms' })));
       if (!this.first) out.push(btn('I have an account', () => { this.mode = 'in'; this.note = ''; this.paintAccount(); }, 'bb-btn wide'));

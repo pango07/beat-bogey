@@ -44,6 +44,8 @@ More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](d
 
 **See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second.
 
+**See what gets counted:** `http://localhost:4173/test-count.html` runs the app and shows each thing PostHog and Meta would get, without sending it. The rules are in [docs/TRACKING.md](docs/TRACKING.md).
+
 **Working on accounts:** copy `.env.example` to `.env`, point it at an empty Postgres database, then run `npm run db` and `npm run dev`. To test them, run `TEST_DATABASE_URL=postgres://... npm test`. Give the tests a database of their own, because they clear it.
 
 ### Before you send a pull request

@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0b1f17">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="brand/tokens.css">
+<link rel="stylesheet" href="brand/components.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body class="doc">
@@ -15,12 +16,13 @@
 <main>
 <h1>Privacy</h1>
 <p class="fine">In effect from December 26, 2026</p>
-<p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. No ads, no trackers, and we don’t sell anything about you.</p>
+<p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you pick <a href="#choices">Only necessary</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
 <h2>Without an account</h2>
 <p>Your scores, shots, clubs, settings and saved courses stay in your browser, on your device. We can’t see them. Clear the browser’s data and they’re gone.</p>
 <h2>Your location</h2>
 <p>Your device works out the yardages itself. Your GPS position is never sent to us, with or without an account. The app remembers roughly where you last were, only on your device, so it can list nearby courses first.</p>
 <p>If you let it measure your shots, it also remembers the spots you hit from on each hole. Those stay on your device too, and an account doesn’t send them. They go when you delete the round or sign out, and you can switch it off in Settings.</p>
+<p>Two of the companies below, PostHog and Meta, can guess the city you’re in from your internet address, like any website can. They never get your GPS position, your shots or the course you’re playing.</p>
 <h2>With an account</h2>
 <p>We keep:</p>
 <ul>
@@ -29,7 +31,7 @@
 <li>Your club yardages, and whether you’re on the leaderboard.</li>
 <li>For each login, the internet address and the kind of browser. We also count tries from an internet address, to stop password guessing.</li>
 </ul>
-<p>That’s for running your account and the leaderboard, and nothing else.</p>
+<p>That’s for running your account and the leaderboard, and nothing else. Your name, email, password, scores and clubs don’t go to PostHog or Meta.</p>
 <h2>Who can see it</h2>
 <p><b>Other players:</b> if you’re on the leaderboard, everyone with an account can see your name and scores. It’s a box on the sign-up form, and it’s already ticked when you join with an invite. You can turn it off any time under You, then your account. Your email never shows.</p>
 <p><b>The person who runs Beat Bogey:</b> they can see names, email addresses and how many rounds each person has saved, and they look after the database. They can remove an account, or make a link for a new password when someone forgets theirs. They can’t see your password.</p>
@@ -38,10 +40,33 @@
 <li><b>Vercel</b> runs the website. Like any web host, it sees your internet address and what your browser asks for, including the courses you download.</li>
 <li><b>Neon</b> stores the account database.</li>
 <li><b>The National Weather Service</b> gives us the wind. Your browser asks it about the courses you play or save, so it sees your internet address and where those courses are. It isn’t told where you are.</li>
+<li><b>PostHog</b> and <b>Meta</b> count how the app gets used. <a href="#count">What they get</a> is below.</li>
 </ul>
 <p>We’d also hand over what the law makes us hand over.</p>
-<h2>Cookies and tracking</h2>
-<p>There’s one cookie, and only once you log in. It keeps you logged in until you’ve been away for 90 days. There are no analytics and no ad trackers, so a “Do Not Track” setting has nothing to switch off.</p>
+<h2 id="count">What we count</h2>
+<p>We’d like to know if people get from the first screen to a finished round. So the app notes when someone:</p>
+<ul>
+<li>opens the app or leaves it, or sees the first screen, and which button they pick there</li>
+<li>makes an account</li>
+<li>gets a course, opens one, or starts practice</li>
+<li>starts a round or finishes one, with how many holes</li>
+<li>puts the app on their home screen</li>
+</ul>
+<p>It doesn’t note which course, your scores, your shots, your GPS position, your name or your email. If you have no signal, the note waits on your device and goes later.</p>
+<ul>
+<li><b>PostHog</b> gets all of those, to show us how the app is used. It also gets the kind of browser, device and screen, the site or ad that sent you here, your internet address, and a random number that stands for your browser. That number isn’t tied to your account.</li>
+<li><b>Meta</b>, the company behind Facebook and Instagram, gets four of them, to show us if our ads work: you saw the first screen, picked “Just get playing”, made an account, or started a round. It also gets your internet address, your kind of browser and screen, and the ad you tapped. Meta can match that to your Facebook or Instagram account and use it for ads, as its <a href="https://www.facebook.com/privacy/policy/" rel="noopener">own policy</a> says. California law calls that “sharing”.</li>
+</ul>
+<p>Outside the US, Meta gets nothing, and PostHog keeps nothing on your device. We go by your device’s time zone. A visit that starts from an invite or a password link isn’t counted at all.</p>
+<h2 id="choices">Your privacy choices</h2>
+<p id="choiceNote" role="status">Turn on JavaScript to change this here.</p>
+<p><button id="choiceBtn" class="bb-btn" hidden></button></p>
+<p>PostHog and Meta are on when you first open the app, and a banner asks if that’s OK. “Only necessary” turns both off in this browser, there or here, and clears what they kept on your device. Everything else works the same. You can change it here any time.</p>
+<p>It can’t take back what was counted before you picked it. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
+<p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no. Neither one loads.</p>
+<h2>Cookies</h2>
+<p>The necessary one is ours, and it’s only there once you log in. It keeps you logged in until you’ve been away for 90 days.</p>
+<p>Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped. PostHog uses no cookies. It keeps its random number in your browser’s storage. “Only necessary” removes all of those. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>
 <h2>Deleting it</h2>
 <p>You can delete your account yourself, under You, then your account. Your name, email, rounds, clubs and logins come out of our database right away. Backups can hold them a little longer. Another device you logged in on keeps its own copy until you sign out there.</p>
 <p>If you delete just one round, it leaves your history and the leaderboard right away. It stays in our database, marked as deleted, until you delete your account.</p>
@@ -52,5 +77,6 @@
 <h2>Questions</h2>
 <p>Write to <a href="mailto:hello@beatbogey.com">hello@beatbogey.com</a>.</p>
 </main>
+<script type="module" src="ui/choice.js"></script>
 </body>
 </html>
