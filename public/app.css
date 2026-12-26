@@ -147,7 +147,7 @@ h1,h2,h3,p,ul,dl{margin:0;padding:0}ul{list-style:none}a{color:var(--bb-link)}
 }
 @media (orientation:landscape) and (max-height:480px){
   #panel{padding-block:8px}#nums .mid b{font-size:min(17vw,33dvh)}#nums .side{margin-top:4px}#nums .side b{font-size:min(8vw,15dvh)}#line{margin-top:2px;min-height:32px}#plays{font-size:25px}#playNav{margin-top:4px}#playNav .bb-btn{min-height:52px;font-size:19px}#nums i{font-size:15px}
-  #shotRow{padding-bottom:4px;margin-bottom:4px}#shotsBtn{min-height:48px}#shotsBtn b{font-size:36px}#ballBtn{min-height:48px;font-size:18px;padding:0 12px}#shotRow:not([hidden])~#shotBtn .mid b{font-size:min(14vw,25dvh)}
+  #shotRow{padding-bottom:4px;margin-bottom:4px}#shotsBtn{min-height:48px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:0}#shotsBtn b{font-size:29px}#shotsBtn span{font-size:14px;line-height:1;max-width:none;white-space:nowrap}#shotRow{gap:6px}#shotRow.again span{font-size:17px}#ballBtn{min-height:48px;font-size:16px;padding:0 9px}#shotRow:not([hidden])~#shotBtn .mid b{font-size:min(14vw,25dvh)}
   #putt b{font-size:28px}#play.green.ongreen #putt b{font-size:44px}#play.green #nums .mid b{font-size:44px}#play.green #nums .side b{font-size:32px}#stage #mini{display:none}#ask p{font-size:19px;margin-bottom:5px}
 }
 
