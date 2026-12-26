@@ -1,8 +1,8 @@
 // The guide that puts the app on a phone's home screen. On Android it's one button. An iPhone only lets you do it by hand, so there the
-// taps are listed big, at the top, where Safari's own menus don't cover them, with an arrow at the button to start from.
+// taps are listed big, at the top, where Safari's own menus don't cover them, with a clip that shows them and an arrow at the button to start from.
 // Which taps: core/phone.js. Why it works this way: docs/HOME_SCREEN.md.
-import { phone, another, WAYS } from '../core/phone.js';
-import { $, el } from './bits.js';
+import { phone, bars, another, WAYS } from '../core/phone.js';
+import { $, el, still } from './bits.js';
 
 // Our own drawings, close enough to recognise.
 const ICONS = {
@@ -15,25 +15,41 @@ const icon = (k, word) => { const e = el('span', { className: `sign ${k}` }); e.
 /* The pictures: the part of the screen that matters, with everything else left gray and a ring round the one thing to tap. */
 const at = (k, x, y, size = 24) => `<svg x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" viewBox="0 0 24 24">${ICONS[k]}</svg>`, gray = (x, y, w, h = 9) => `<rect class="gray" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>`, word = (t, x, y, c = '') => `<text x="${x}" y="${y}" class="${c}">${t}</text>`;
 const ring = (x, y, w, h = w) => `<rect class="ring" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}"/>`, page = '<rect class="page" x="0" y="0" width="320" height="260"/>';
-const bar = (left, right) => `${page}<rect class="up" x="66" y="190" width="188" height="44" rx="22"/><circle class="up" cx="36" cy="212" r="22"/><circle class="up" cx="284" cy="212" r="22"/><path d="M40 204l-8 8 8 8"/>${word('beatbogey.com', 172, 218, 'mid site')}${left}${right}`;
+const pill = (x, y, w, h = 44) => `<rect class="up" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>`, site = (x, y) => word('beatbogey.com', x, y + 6, 'mid site');
+const bar = (left, right, y = 212) => `${pill(66, y - 22, 188)}<circle class="up" cx="36" cy="${y}" r="22"/><circle class="up" cx="284" cy="${y}" r="22"/><path d="M40 ${y - 8}l-8 8 8 8"/>${site(172, y)}${left}${right}`;
+// Safari's row of five, with Share in the middle.
+const five = (y) => `${pill(16, y - 22, 288)}<path class="off" d="M50 ${y - 8}l-8 8 8 8M100 ${y - 8}l8 8-8 8"/>${at('share', 160, y - 1, 26)}<path d="M216 ${y - 6}c-4-3-8-3-11-2v13c3-1 7-1 11 2 4-3 8-3 11-2v-13c-3-1-7-1-11 2zv13M266 ${y - 9}h13v13h-13zM272 ${y + 9}h12V${y - 4}"/>`;
+const lines = (y) => bar(at('lines', 90, y), `<rect x="277" y="${y - 10}" width="13" height="13" rx="3"/><path d="M281 ${y + 7}h9v-9"/>`, y), dots = (y) => bar('', at('dots', 284, y), y);
 const row = (k, t, y) => `${at(k, 72, y)}${word(t, 98, y + 6)}`, blank = (y, w) => `<rect class="gray" x="62" y="${y - 9}" width="18" height="18" rx="5"/>${gray(98, y - 5, w)}`;
 const rounds = (y, last) => [52, 124, 196].map((x) => `<circle class="gray" cx="${x}" cy="${y}" r="24"/>${gray(x - 20, y + 34, 40, 7)}`).join('') + `<circle class="btn" cx="268" cy="${y}" r="24"/>${at('down', 268, y)}${word(last, 268, y + 44, 'mid small')}`;
+const sheet = (inside) => `${page}<g class="panel">${inside}</g>`, apps = (y, n) => [52, 124, 196, 268].slice(0, n).map((x) => `<rect class="gray" x="${x - 25}" y="${y}" width="50" height="50" rx="13"/>${gray(x - 18, y + 57, 36, 6)}`).join('');
 const PICTURES = {
-  lines: bar(`${at('lines', 90, 212)}${ring(90, 212, 46)}`, '<rect x="277" y="202" width="13" height="13" rx="3"/><path d="M281 219h9v-9"/>'),
-  dots: bar('', `${at('dots', 284, 212)}${ring(284, 212, 56)}`),
-  middle: `${page}<rect class="up" x="0" y="196" width="320" height="64"/><path d="M34 217l-9 9 9 9M88 217l9 9-9 9"/>${at('share', 160, 225, 28)}<path d="M214 217h22v18h-22zM225 217v18M280 217h14v14h-14z"/>${ring(160, 226, 56)}`,
-  menu: `${page}<rect class="up" x="42" y="22" width="236" height="250" rx="24"/>${row('share', 'Share', 56)}${blank(98, 120)}${blank(136, 96)}${blank(174, 130)}${blank(212, 88)}${ring(160, 56, 220, 44)}`,
-  sheet: `${page}<rect class="up" x="6" y="26" width="308" height="250" rx="28"/>${[52, 124, 196, 268].map((x) => `<rect class="gray" x="${x - 23}" y="50" width="46" height="46" rx="12"/>`).join('')}<path class="thin" d="M24 118h272"/>${rounds(160, 'View More')}${ring(268, 160, 64)}`,
-  list: `${page}<rect class="up" x="6" y="-30" width="308" height="320" rx="28"/><rect class="btn" x="22" y="14" width="276" height="216" rx="22"/>${blank(44, 130)}${blank(88, 110)}${blank(132, 90)}${row('plus', 'Add to Home Screen', 190)}${ring(160, 190, 264, 52)}`,
-  add: `${page}<rect class="up" x="0" y="22" width="320" height="250" rx="28"/><circle class="btn" cx="36" cy="60" r="20"/><path d="M30 54l12 12M42 54L30 66"/>${word('Add to Home Screen', 146, 65, 'mid site')}<rect class="blue" x="246" y="40" width="62" height="40" rx="20"/>${word('Add', 277, 66, 'mid white')}<rect class="btn" x="16" y="104" width="288" height="66" rx="18"/><image href="icons/icon-180.png" x="28" y="114" width="46" height="46"/>${word('Beat Bogey', 88, 142)}<rect class="btn" x="16" y="184" width="288" height="46" rx="18"/>${gray(30, 203, 120)}<rect class="green" x="244" y="194" width="46" height="26" rx="13"/><circle class="up" cx="277" cy="207" r="11"/>${ring(277, 60, 78, 54)}`,
+  lines: `${page}${lines(212)}${ring(90, 212, 46)}`,
+  dots: `${page}${dots(212)}${ring(284, 212, 56)}`,
+  top: `${page}${pill(16, 14, 288)}${site(160, 36)}${five(222)}${ring(160, 222, 58)}`,
+  bottom: `${page}${pill(16, 154, 288)}${site(160, 176)}${five(222)}${ring(160, 222, 54)}`,
+  row: `${page}${five(222)}${ring(160, 222, 58)}`,
+  menu: sheet(`<rect class="up" x="42" y="22" width="236" height="250" rx="24"/>${row('share', 'Share', 56)}${blank(98, 120)}${blank(136, 96)}${blank(174, 130)}${blank(212, 88)}${ring(160, 56, 220, 44)}`),
+  sheet: sheet(`<rect class="up" x="6" y="26" width="308" height="250" rx="28"/>${[52, 124, 196, 268].map((x) => `<rect class="gray" x="${x - 23}" y="50" width="46" height="46" rx="12"/>`).join('')}<path class="thin" d="M24 118h272"/>${rounds(160, 'View More')}${ring(268, 160, 64)}`),
+  list: sheet(`<rect class="up" x="6" y="-30" width="308" height="320" rx="28"/><rect class="btn" x="22" y="14" width="276" height="216" rx="22"/>${blank(44, 130)}${blank(88, 110)}${blank(132, 90)}${row('plus', 'Add to Home Screen', 190)}${ring(160, 190, 264, 52)}`),
+  add: sheet(`<rect class="up" x="0" y="22" width="320" height="250" rx="28"/><circle class="btn" cx="36" cy="60" r="20"/><path d="M30 54l12 12M42 54L30 66"/>${word('Add to Home Screen', 146, 65, 'mid site')}<rect class="blue" x="246" y="40" width="62" height="40" rx="20"/>${word('Add', 277, 66, 'mid white')}<rect class="btn" x="16" y="104" width="288" height="66" rx="18"/><image href="icons/icon-180.png" x="28" y="114" width="46" height="46"/>${word('Beat Bogey', 88, 142)}<rect class="btn" x="16" y="184" width="288" height="46" rx="18"/>${gray(30, 203, 120)}<rect class="green" x="244" y="194" width="46" height="26" rx="13"/><circle class="up" cx="277" cy="207" r="11"/>${ring(277, 60, 78, 54)}`),
+  // Where it ends up: our icon lands among the others.
+  home: `<rect class="wall" x="0" y="0" width="320" height="260"/>${apps(22, 4)}${apps(112, 1)}<g class="land"><clipPath id="iconShape"><rect x="88" y="100" width="72" height="72" rx="17"/></clipPath><image href="icons/icon-180.png" x="88" y="100" width="72" height="72" clip-path="url(#iconShape)"/></g>${word('Beat Bogey', 124, 193, 'mid site')}${ring(124, 136, 92)}`,
 };
+const draw = (pic, tip = '') => `<svg viewBox="0 0 320 260">${PICTURES[pic]}${tip}</svg>`;
+/** The fingertip for the clip: it slides in to the middle of the ring and presses. */
+const finger = (pic) => { const [, x, y, w, h] = /class="ring" x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/.exec(PICTURES[pic]).map(Number), X = x + w / 2, Y = y + h / 2; return `<circle class="wave" cx="${X}" cy="${Y}" r="20"/><g class="finger"><circle cx="${X}" cy="${Y}" r="17"/></g>`; };
+/** What the bottom of an iPhone's screen can look like in Safari, and the way that goes with it. */
+const LOOKS = [[(v) => (v > 26 ? 'menu' : 'dots'), 64, (v) => (v > 26 ? lines : dots)(32), (v) => `The web address, with ${v > 26 ? '3 lines' : '3 dots'} next to it`], [() => 'top', 64, () => five(32), () => 'Only a row of buttons, no web address'], [() => 'bottom', 114, () => `${pill(16, 10, 288)}${site(160, 32)}${five(82)}`, () => 'The web address, with a row of buttons under it']];
 
 export class PhoneGuide {
   /** io: { show(), rounds(), me(), leave() } where show() puts the guide on screen and leave() keeps a copy for the home screen app. */
   constructor(store, io) {
     this.store = store; this.io = io; this.p = phone(navigator.userAgent, navigator.maxTouchPoints); this.prompt = null; this.then = () => {};
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.prompt = e; if (this.p && !$('phone').hidden && !$('phoneOffer').hidden) this.paintOffer(); });
-    $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1); $('phoneBack').onclick = () => this.steps(this.first);
+    $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1); $('phoneBack').onclick = () => this.begin();
+    $('phoneClip').onclick = () => { this.held = !this.held; $('phoneClip').classList.toggle('held', this.held); $('phoneClip').setAttribute('aria-label', this.held ? 'Play the clip' : 'Pause the clip'); if (!this.held) this.clip(this.scene); };
+    this.flat = matchMedia('(orientation:landscape) and (max-height:480px)'); this.flat.onchange = () => { if (!$('phone').hidden && this.turned !== undefined && this.p?.safari) setTimeout(() => this.begin(), 400); };
     $('phoneOut').onclick = () => { $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
   }
   /** On a phone or tablet, in a browser. Once it's on the home screen nobody sees any of this. */
@@ -42,9 +58,9 @@ export class PhoneGuide {
   get due() { return this.can && !this.store.get('phone'); }
   get card() { return this.can && this.store.get('phone') !== 'hide'; }
   hide() { this.store.set('phone', 'hide'); }
-  part(id) { for (const s of $('phoneIn').children) s.hidden = s.id !== id; $('phoneIn').scrollTop = 0; this.pic = 0; const h = $(id).querySelector('h1'); h.focus({ preventScroll: true }); return h; }
+  part(id) { for (const s of $('phoneIn').children) s.hidden = s.id !== id; $('phoneIn').scrollTop = 0; this.pic = 0; clearTimeout(this.timer); this.turned = undefined; const h = $(id).querySelector('h1'); h.focus({ preventScroll: true }); return h; }
   buttons(go, skip, act) { $('phoneBar').hidden = !go; $('phoneOut').hidden = true; $('phoneGo').hidden = !go; $('phoneGo').textContent = go || ''; $('phoneGo').onclick = act; $('phoneSkip').hidden = !skip; $('phoneSkip').textContent = skip || ''; $('phoneArrow').hidden = true; }
-  quit() { if (this.stuck) { this.stuck = false; return this.steps(this.first); } if (!this.store.get('phone')) this.store.set('phone', 'asked'); this.then(); }
+  quit() { if (this.stuck) { this.stuck = false; return this.begin(); } if (!this.store.get('phone')) this.store.set('phone', 'asked'); clearTimeout(this.timer); this.then(); }
 
   /** Why, and one button. `then` is where they were headed. */
   offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.paintOffer(); this.part('phoneOffer'); }
@@ -56,23 +72,45 @@ export class PhoneGuide {
     if (out) { $('phoneGo').hidden = true; $('phoneOut').hidden = false; [$('phoneOut').textContent, $('phoneOut').href] = out; }
   }
   async go() {
-    if (!this.prompt) return this.steps(this.first); const p = this.prompt; this.prompt = null; p.prompt(); // a prompt works once
+    if (!this.prompt) return this.begin(); const p = this.prompt; this.prompt = null; p.prompt(); // a prompt works once
     if ((await p.userChoice).outcome !== 'accepted') this.paintOffer();
   }
   /** Android says when it's done. An iPhone never does. */
   done() { if ($('phone').hidden) return; this.part('phoneDone'); this.buttons('Keep going', '', () => this.then()); }
 
+  /** The steps for this phone. Safari's buttons depend on where it has its address bar, so on an iPhone that's measured first, and asked when it isn't clear. */
+  begin() {
+    const p = this.p; if (!p.safari) return this.steps(p.way);
+    if (this.flat.matches) { this.part('phoneTurn'); this.buttons('', 'Not now, just play'); $('phoneBar').hidden = false; this.turned = true; return; } // sideways, Safari moves everything
+    if (p.way === 'share') return this.steps('share');
+    const b = bars({ screen: [screen.width, screen.height], width: innerWidth, inner: innerHeight, tall: $('phoneTall').offsetHeight, text: parseFloat(getComputedStyle($('phone')).fontSize) }, p.version);
+    this.steps(!b ? 'ask' : b === 'compact' ? p.way : b);
+  }
+  ask() {
+    const v = this.p.version; this.part('phoneAsk'); this.buttons(''); this.turned = false;
+    $('phoneLooks').replaceChildren(...LOOKS.map(([way, h, art, say]) => { const b = el('button', { type: 'button', innerHTML: `<svg viewBox="0 0 320 ${h}">${art(v)}</svg>`, onclick: () => this.steps(way(v)) }); b.setAttribute('aria-label', say(v)); return b; }));
+    $('phoneNone').onclick = () => this.steps('hidden');
+  }
   steps(way) {
-    this.way = way; const w = WAYS[way], list = w.steps, h = this.part('phoneSteps'), last = w.else === 'first' && way !== this.first; h.textContent = w.fix || `${list.length} taps and it’s done`; this.buttons('');
+    this.way = way; if (way === 'ask') return this.ask();
+    const w = WAYS[way], list = w.steps, h = this.part('phoneSteps'), last = w.else === 'first' && way !== this.first, seen = list.every((s) => s.pic); h.textContent = w.fix || `${list.length} taps and it’s done`; this.buttons(''); this.turned = false;
     $('phoneList').replaceChildren(...list.map((s) => el('li', {}, icon(s.icon, s.say[1]), el('span', {}, `${s.say[0]} `, el('b', { textContent: s.say[1] }), s.note && el('small', { textContent: s.note })))));
-    $('phoneThen').hidden = !!w.fix; $('phonePics').hidden = !list.every((s) => s.pic); $('phoneBack').hidden = way === this.first || !(w.fix || last); $('phoneBack').textContent = way === 'hidden' ? 'OK, they’re back' : 'Show the first steps again';
+    $('phoneThen').hidden = !!w.fix; $('phonePics').hidden = !seen; $('phoneBack').hidden = !(way === 'hidden' || (way !== this.first && (w.fix || last))); $('phoneBack').textContent = way === 'hidden' ? 'OK, they’re back' : 'Show the first steps again';
     $('phoneOther').hidden = w.else === 'first'; $('phoneOther').textContent = way === 'hidden' ? 'They didn’t come back' : `I don’t see ${/^\d/.test(list[0].say[1]) ? 'the ' : ''}${list[0].say[1]}`;
-    const a = $('phoneArrow'); a.hidden = !w.at; if (w.at) { a.dataset.edge = w.at[0]; a.style.setProperty('--x', `${w.at[1]}%`); a.classList.toggle('right', w.at[1] > 45); }
+    const a = $('phoneArrow'); a.hidden = !w.at; if (w.at) { a.style.setProperty('--x', `${w.at}%`); a.classList.toggle('right', w.at > 60); }
+    // The clip, or the same pictures standing still for anyone who has motion turned off.
+    this.reel = seen ? [...list.map((s) => s.pic), 'home'] : []; $('phoneClip').hidden = !seen || still; $('phoneStills').hidden = !seen || !still;
+    if (seen && still) $('phoneStills').replaceChildren(...this.reel.map((pic, i) => el('figure', { innerHTML: draw(pic) }, el('b', { textContent: i < list.length ? i + 1 : '✓' })))); else if (seen) this.clip(0);
+  }
+  /** One tap of the clip, then the next. It's drawn, not a video, so it's tiny, sharp, always matches the steps above it, and plays without being asked. */
+  clip(n) {
+    clearTimeout(this.timer); this.scene = n; const end = n === this.reel.length - 1; $('phoneTap').textContent = end ? '✓' : n + 1; $('phoneFilm').innerHTML = draw(this.reel[n], finger(this.reel[n]));
+    if (!this.held) this.timer = setTimeout(() => this.clip(end ? 0 : n + 1), end ? 4600 : 3400);
   }
   /** One step at a time, for anyone who'd like to see it first. */
   picture(n) {
     const list = WAYS[this.way].steps; if (n < 1 || n > list.length) return this.steps(this.way); const s = list[n - 1], h = this.part('phonePic'); this.pic = n;
-    h.textContent = `Tap ${n} of ${list.length}`; $('phoneArt').innerHTML = `<svg viewBox="0 0 320 260">${PICTURES[s.pic]}</svg>`; $('phoneSay').replaceChildren(`${s.say[0]} `, el('b', { textContent: s.say[1] }), ...(s.note ? [el('small', { textContent: s.note })] : []));
+    h.textContent = `Tap ${n} of ${list.length}`; $('phoneArt').innerHTML = draw(s.pic); $('phoneSay').replaceChildren(`${s.say[0]} `, el('b', { textContent: s.say[1] }), ...(s.note ? [el('small', { textContent: s.note })] : []));
     this.buttons(n === list.length ? 'Now do it yourself' : 'Next', 'Back', () => this.picture(n + 1));
   }
 }

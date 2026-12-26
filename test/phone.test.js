@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { phone, WAYS, another } from '../public/core/phone.js';
+import { phone, bars, WAYS, another } from '../public/core/phone.js';
 import { cut, fit, left } from '../public/ui/carry.js';
 import { unzip } from '../public/ui/move.js';
 const root = new URL('../public/', import.meta.url).pathname, read = (f) => readFileSync(root + f, 'utf8');
@@ -21,13 +21,23 @@ test('the right steps for each phone and browser', () => {
   const has = (v, os = '18_6') => phone(IOS(os, `Version/${v} Mobile/15E148 Safari/604.1`)).carries; assert.ok(has('27.0') && has('26.0') && has('17.2')); assert.ok(!has('17.1') && !has('16.6'), 'older iPhones don’t copy anything over');
 });
 
+test('where Safari has its bars, from the room they take', () => {
+  const is = (w, h, inner, tall, more = {}, version = 26) => bars({ screen: [w, h], width: w, inner, tall, ...more }, version);
+  assert.equal(is(393, 852, 641, 793), 'top', 'the iPhone in Julio’s picture: 119 above the page and 92 below'); // 1179 x 2556 at 3x
+  assert.equal(is(402, 874, 714, 754), 'compact'); assert.equal(is(402, 874, 654, 754), 'bottom'); assert.equal(is(402, 874, 660, 812), 'top'); assert.equal(is(402, 874, 660, 874), 'top'); // iPhone 17 Pro, simulator
+  assert.equal(is(402, 874, 714, 754, {}, 27), 'compact');
+  for (const [why, got] of [['folded away', is(402, 874, 754, 754)], ['in between', is(402, 874, 694, 754)], ['a home button', is(375, 667, 553, 600)], ['a zoomed page', is(402, 874, 714, 754, { width: 350 })], ['very large text', is(402, 874, 714, 754, { text: 28 })], ['a fold', is(466, 678, 580, 618)], ['not seen on iOS 27', is(402, 874, 660, 812, {}, 27)]]) assert.equal(got, null, `${why}: ask, don’t guess`);
+});
+
 test('every way has steps, a picture we can draw, and a way on when the button isn’t there', () => {
   const ui = read('ui/phone.js');
   for (const [first, w] of Object.entries(WAYS)) {
-    assert.ok(w.steps.length); for (const s of w.steps) { assert.ok(s.icon === 'add' || ui.includes(`  ${s.icon}: '<`) || ui.includes(` ${s.icon}: '<`), s.icon); if (s.pic) assert.match(ui, new RegExp(`^  ${s.pic}: (bar\\(|\`)`, 'm'), s.pic); }
+    for (const s of w.steps || []) { assert.ok(s.icon === 'add' || ui.includes(`  ${s.icon}: '<`) || ui.includes(` ${s.icon}: '<`), s.icon); if (s.pic) assert.match(ui, new RegExp(`^  ${s.pic}: (sheet\\(|\`)`, 'm'), s.pic); } assert.ok(w.steps?.length || first === 'ask');
     const seen = new Set([first]); let way = first; while ((way = another(way, first)) !== first) { assert.ok(WAYS[way] && !seen.has(way), `${first} goes round in circles at ${way}`); seen.add(way); }
   }
-  assert.deepEqual(WAYS.menu.steps.map((s) => s.say[1]), ['3 lines', 'Share', 'View More', 'Add to Home Screen', 'Add']);
+  const taps = (way) => WAYS[way].steps.map((s) => s.say[1]); assert.deepEqual(taps('menu'), ['3 lines', 'Share', 'View More', 'Add to Home Screen', 'Add']);
+  for (const way of ['top', 'bottom']) { assert.deepEqual(taps(way), ['Share', 'View More', 'Add to Home Screen', 'Add']); assert.equal(WAYS[way].at, 50); }
+  assert.deepEqual(Object.keys(WAYS).filter((k) => WAYS[k].at), ['menu', 'dots', 'top', 'bottom', 'hidden', 'share'], 'the arrow only shows in Safari on an iPhone');
 });
 
 const course = (i) => ({ id: `course-${i}`, name: `Course number ${i}`, city: 'Irvine, CA', pars: Array(18).fill(4), lib: true }), round = (i) => ({ id: crypto.randomUUID(), course: `course-${i % 9}`, day: `2026-12-${(i % 28) + 1}`, at: 1.79e12 + i * 9e7, edited: 1.79e12 + i * 9e7 + 5, scores: Object.fromEntries(Array.from({ length: 18 }, (_, h) => [h + 1, 3 + ((i * 7 + h * 5) % 5)])) });
