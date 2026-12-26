@@ -28,6 +28,7 @@ import { count, start as startCounting } from './count.js';
 import { Players } from './players.js';
 import { Push } from './push.js';
 import { Growth, joined } from './growth.js';
+import { News, Writer } from './news.js';
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -48,7 +49,7 @@ const keepRounds = () => { store.set('rounds', rounds); }, changed = (r) => { r.
 const gps = new Gps(() => { onPosition(); });
 const weather = new Weather(store, () => { render(); if ($('windBox').open) paintWindBox(); });
 const account = new Account(store, {
-  rounds: () => rounds, cleared: () => { track.wipe(); carry.clear(); store.set('growth', null); push.drop('player', 'account'); }, setRounds(list) { rounds = list; track.match(list); for (const r of rounds) if (r.tee && !tees[r.course]) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
+  rounds: () => rounds, cleared: () => { track.wipe(); carry.clear(); store.set('growth', null); store.set('draft', null); push.drop('player', 'account'); }, setRounds(list) { rounds = list; track.match(list); for (const r of rounds) if (r.tee && !tees[r.course]) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
   boards: () => { const near = nearest(courses).slice(0, 30); return [...new Set([...courses.filter((c) => mineIds().has(c.id)), ...near])]; }, mine: () => mineIds(),
   clubs: () => (Object.keys(store.get('clubs', {})).length || store.get('bagAt', 0) ? { clubs: store.get('clubs', {}), edited: store.get('bagAt', 0) || 1 } : undefined),
   setClubs(b) { store.set('clubs', b?.clubs || {}); store.set('bagAt', b?.edited || 0); clubs = bag(b?.clubs || {}); S.club = null; render(); },
@@ -153,7 +154,7 @@ async function picture(canvas, c) { try { packs[c.id] ||= readPart(c, 'course').
 let homeSig = '';
 function paintHome() {
   const mine = saved.ready ? nearest(courses.filter((c) => saved.has(c.id))) : [], top = choose(mine), live = lately(), rest = mine.filter((c) => c !== top);
-  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
+  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); news.paintCard(); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
   if (!top) $('top1').replaceChildren(el('div', { className: 'hero' }, el('div', { className: 'empty' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { textContent: 'Where are you playing?' }), el('p', { textContent: 'Pick a course on Wi-Fi. After that it works with no signal.' }), btn('Find a course', openLibrary, 'bb-btn bb-btn-primary wide'))));
   else {
     const cv = el('canvas', { width: 640, height: 200 }), on = live?.course === top.id, m = on && match(live.scores, courseOf(top.id, live).pars); cv.setAttribute('aria-hidden', 'true');
@@ -195,20 +196,22 @@ $('find').oninput = () => { shown = 20; paintLibrary(); }; $('showMore').onclick
 /* ---------- you ---------- */
 function paintMe() {
   $('meName').textContent = account.me ? (account.expired ? 'Log in again' : account.me.name) : 'Create an account'; $('meNote').textContent = account.me ? account.state() : 'Keeps your scores safe, and puts you on the leaderboard';
-  paintJoined(); $('clubsNote').textContent = clubs.length ? `${clubs.length} clubs, ${clubs[0].name} ${clubs[0].yards}` : 'Type in your yardages to get a club for each shot'; $('installRow').hidden = document.documentElement.classList.contains('app');
+  paintJoined(); news.paintCard(); $('clubsNote').textContent = clubs.length ? `${clubs.length} clubs, ${clubs[0].name} ${clubs[0].yards}` : 'Type in your yardages to get a club for each shot'; $('installRow').hidden = document.documentElement.classList.contains('app');
 }
 $('accountBtn').onclick = () => account.open(account.me ? 'in' : 'up'); $('clubsBtn').onclick = () => openClubs(); $('settingsBtn').onclick = () => openSettings(); $('aboutBtn').onclick = () => $('aboutBox').showModal(); $('aboutClose').onclick = () => $('aboutBox').close();
 
 /* ---------- the owner's page ---------- */
 const push = new Push({ store, api: (...a) => account.api(...a), app }), growth = new Growth({ store, api: (...a) => account.api(...a), today, push, seen: () => { account.joined = null; navigator.clearAppBadge?.().catch(() => {}); paintJoined(); } });
+const news = new News({ store, api: (...a) => account.api(...a), push, saw: (id) => players.saw(id) }), writer = new Writer({ store, api: (...a) => account.api(...a), push, newId, sent: () => news.start() });
+$('newsBtn').onclick = () => news.open(); $('writeBtn').onclick = () => writer.open();
 const owner = () => account.me?.role === 'owner' && !account.expired;
 function paintJoined() {
-  const who = owner() ? joined(account.joined) : ''; $('joined').hidden = !who; $('joinedWho').textContent = who; $('growthRow').hidden = !owner(); $('growthNote').textContent = who || 'New players, rounds and alerts';
+  const who = owner() ? joined(account.joined) : ''; $('joined').hidden = !who; $('joinedWho').textContent = who; $('growthRow').hidden = $('writeRow').hidden = !owner(); $('growthNote').textContent = who || 'New players, rounds and alerts';
   document.querySelector('[data-tab=tabMe]').classList.toggle('dot', !!who);
 }
 $('joined').onclick = $('growthBtn').onclick = () => growth.open();
 /** From a tapped notification. */
-function openFrom(what) { if (what === 'growth' && owner()) growth.open(); }
+function openFrom(what) { if (what === 'growth' && owner()) growth.open(); else if (what === 'news') news.open(); }
 navigator.serviceWorker?.addEventListener('message', (e) => openFrom(e.data?.open));
 
 /** From the app's first address to beatbogey.com. The scores stay here too: this makes a copy. */
@@ -609,6 +612,6 @@ startCounting(); if (app) installed();
 (async () => {
   const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
   if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
-  if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check();
+  if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); if (store.get('started') && account.on !== false) news.start();
 })();
 offline(); brought = bring(); players.hello();

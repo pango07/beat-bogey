@@ -38,7 +38,13 @@ create table if not exists looked (user_id text primary key references "user"(id
 create table if not exists push (
   endpoint text primary key, p256dh text not null, auth text not null, kinds text[] not null,
   user_id text references "user"(id) on delete cascade, home text not null, made timestamptz not null default now());
+-- What the owner sent to everyone, and which browsers showed it.
+create table if not exists news (
+  id text primary key, title text not null, body text not null, link text, at timestamptz not null default now(),
+  phones int not null default 0, took int not null default 0, gone boolean not null default false);
+create table if not exists news_seen (
+  news text not null references news(id) on delete cascade, player text not null references player(id) on delete cascade, primary key (news, player));
 create table if not exists secret (name text primary key, value text not null);
 create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');

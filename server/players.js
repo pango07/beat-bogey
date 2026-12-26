@@ -81,7 +81,7 @@ async function tell(kind, message) {
 
 /* ---------- phones ---------- */
 /** What can be switched on for a phone, and who may. */
-const KINDS = { player: 'owner', account: 'owner' };
+const KINDS = { player: 'owner', account: 'owner', news: 'anyone' };
 /** This copy's own pair of keys, made the first time they're needed. */
 let mine; const keys = () => (mine ||= (async () => { const k = newKeys(); await q(`insert into secret values ('push', $1) on conflict do nothing`, [JSON.stringify(k)]); return JSON.parse((await q(`select value from secret where name = 'push'`))[0].value); })().catch((e) => { mine = null; throw e; }));
 export const pushKey = async () => (await keys()).pub;

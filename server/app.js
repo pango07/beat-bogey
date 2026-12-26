@@ -10,6 +10,7 @@ import retired from '../public/retired.json' with { type: 'json' };
 import library from '../public/library/catalog.json' with { type: 'json' };
 import { expand } from '../public/core/library.js';
 import { growth, hello, isDay, looked, pushKey, setPush, unseen } from './players.js';
+import { check, news, publish, seen, sent, takeDown, trial } from './news.js';
 
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -42,11 +43,18 @@ const routes = {
   },
 
   // Counting players and sending notifications: players.js
-  'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); return r ? json(r) : fail(400, 'Not counted.'); },
+  'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); if (r?.ok && Array.isArray(body.seen)) await seen(body.id, body.seen.filter((x) => typeof x === 'string').slice(0, 10)); return r ? json(r) : fail(400, 'Not counted.'); },
   'GET /push': async () => json({ key: await pushKey() }),
   'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
   'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await growth(u, day)) : fail(400, 'Which day?'); }),
   'POST /growth/seen': owner(async (u, { body }) => { await looked(u, body.at); return json({ ok: true }); }),
+
+  // Messages to everyone: news.js. Anyone may read them, so they can come from the nearest copy for a minute.
+  'GET /news': async () => Response.json({ news: await news() }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=60' } }),
+  'GET /news/sent': owner(async () => json(await sent())),
+  'POST /news/test': owner(async (u, { body }) => { const m = check(body); return m.wrong ? fail(400, m.wrong) : json(await trial(u, m)); }),
+  'POST /news': owner(async (u, { body }) => { const m = check(body), r = !m.wrong && await publish(String(body.id), m); return r ? json(r) : fail(400, m.wrong || 'That didn’t work. Try again.'); }),
+  'POST /news/gone': owner(async (u, { body }) => (await takeDown(body.id) ? json({ ok: true }) : fail(404, 'No such message.'))),
 
   'POST /invite': owner(async (u) => {
     const code = Array.from({ length: 10 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
@@ -59,7 +67,7 @@ const routes = {
   'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
 };
 /** What works without logging in. */
-const ANYONE = ['/me', '/hello', '/push'];
+const ANYONE = ['GET /me', 'POST /hello', 'GET /push', 'POST /push', 'GET /news'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
 
 export default async function handle(request) {
@@ -68,7 +76,7 @@ export default async function handle(request) {
   if (path.startsWith('/auth/')) return auth.handler(request);
   const route = routes[`${request.method} ${path}`]; if (!route) return fail(404, 'Nothing here.');
   try {
-    const session = await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && !ANYONE.includes(path)) return fail(401, 'Sign in first.');
+    const session = await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && !ANYONE.includes(`${request.method} ${path}`)) return fail(401, 'Sign in first.');
     let body = {};
     if (request.method === 'POST') {
       if (!(request.headers.get('content-type') || '').startsWith('application/json') || new URL(request.headers.get('origin') || 'x:').host !== url.host) return fail(403, 'That didn’t come from the app.');

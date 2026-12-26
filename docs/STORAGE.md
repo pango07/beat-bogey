@@ -28,7 +28,9 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.installed` | It has been opened from the home screen, so that's only counted once | `1` |
 | `gg.nocount` | What they picked in the cookie settings: `0` is everything on, `1` is only necessary, `analytics` or `ads` is just that one off. Never clear it | `1` |
 | `gg.player`, `gg.began` | [Our own count](TRACKING.md#our-own-count): this browser's random number and days not sent yet, and the day they started. Gone when Analytics is switched off | `{ id, from, days: { "2026-12-26": [1, 0] }, sent }`, `"2026-12-26"` |
-| `gg.push` | Notifications switched on for this phone | `{ kinds: ["player"], endpoint, at }` |
+| `gg.push` | Notifications switched on for this phone | `{ kinds: ["news"], endpoint, at }` |
+| `gg.news` | Messages from the owner, when the newest one closed was sent, and `off` when they don't want them on the Play screen | `{ list, seen, off? }` |
+| `gg.draft` | The owner's unsent message. Gone on sign-out | `{ title, body, link }` |
 | `gg.growth` | The owner's growth page as last seen. Gone on sign-out | see `ui/growth.js` |
 | `gg.later` | Things to count once there's a signal, the last 50. [TRACKING.md](TRACKING.md) | `[{ name, details, at }]` |
 | `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.js` |

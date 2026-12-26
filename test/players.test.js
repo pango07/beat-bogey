@@ -18,6 +18,9 @@ test('a new player says hello once, and again when they play', async () => {
   b.count.count('round_started', { holes: 18 }); b.count.count('course_picked', {}); await b.p.hello(); b.count.count('round_finished', {}); await b.p.hello(); assert.deepEqual(b.sent.slice(1).map((x) => x.days['2026-12-26']), [[1, 0], [1, 1]]);
   b.day('2026-12-27'); await b.p.hello(); await b.p.hello(); assert.equal(b.sent.length, 4); assert.equal(b.sent[3].from, '2026-12-26'); assert.deepEqual(Object.keys(b.s.get('player').days), ['2026-12-27'], 'yesterday is done with');
 });
+test('a message that was on the screen is counted once', async () => {
+  const b = await browser(); b.p.began(); await b.p.hello(); b.p.saw('message-one'); b.p.saw('message-one'); await b.p.hello(); b.p.saw('message-one'); await b.p.hello(); assert.equal(b.sent.length, 2); assert.deepEqual(b.sent[1].seen, ['message-one']); b.p.saw('message-two'); await b.p.hello(); assert.deepEqual(b.sent[2].seen, ['message-two']);
+});
 test('with no signal, days wait on the phone', async () => {
   const b = await browser(); b.p.began(); b.signal(false); b.count.count('round_started', {}); await b.p.hello(); b.day('2026-12-28'); await b.p.hello(); assert.equal(b.sent.length, 0); b.signal(true); await b.p.hello(); assert.deepEqual(b.sent[0].days, { '2026-12-26': [1, 0], '2026-12-28': [0, 0] });
 });

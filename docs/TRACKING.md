@@ -46,6 +46,7 @@ The owner's growth page needs to know about players who never make an account, s
 | The day they started, where they are. Left out if they played before this existed | `2026-12-26` |
 | Each day the app was open, with rounds started and finished | `{ "2026-12-26": [1, 1] }` |
 | Whether it's on the home screen | `true` |
+| Which of the owner's messages it showed, once each | `["5b1c..."]` |
 
 No course, score, position, name or email, and the server doesn't note which account it came with. Switching Analytics off throws the number away. On an iPhone it comes along to the home screen, so one phone isn't two players.
 

@@ -36,6 +36,10 @@ The owner has a **Growth** row under You: how many people play, how many are new
 
 From there the owner can turn on alerts for a phone, which arrive even with the app closed. There's nothing to set up: the server makes its own pair of keys the first time and keeps them in the database. On an iPhone the app has to be on the home screen first (iOS 16.4 or newer), because Apple only allows it there. After five new players in an hour, only round numbers send an alert.
 
+## Messages to players
+
+**Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. `server/news.js`.
+
 Notifications go through the push service of whoever made the browser (Apple, Google, Mozilla or Microsoft), scrambled so only that phone can read them. `server/webpush.js` does it, and only ever sends to those four.
 
 ## Before other people use it
