@@ -114,7 +114,7 @@ body:has(:is(#play,#phone):not([hidden])) #cookies{display:none} /* never over t
 .links b,.links small{grid-column:1/3!important}.links li>button::after{content:"";width:11px;height:11px;border:solid var(--soft);border-width:3px 3px 0 0;transform:rotate(45deg);margin-right:6px;grid-column:3;grid-row:1/3}
 #findBtn{margin-top:22px}#offline{margin-top:16px;text-align:center}#offline.ok::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--bb-fairway);margin-right:7px}
 #moved .bb-card,#update{margin-bottom:14px}#moved p{margin-bottom:12px;font-weight:600}
-#joined{display:block;width:100%;text-align:left;margin-bottom:14px;background:var(--bb-orange);color:var(--bb-ink);padding:14px 16px}#joined b{display:block;font:var(--bb-display);font-size:24px;line-height:1.05}#joined small{display:block;margin-top:5px;font:600 16px/1.25 var(--bb-font-text)}
+#joined{display:block;width:100%;text-align:left;margin-bottom:14px;background:var(--bb-ink);color:#fff;padding:14px 16px}#joined::before{content:"";float:right;width:12px;height:12px;margin:6px 2px;border-radius:50%;background:var(--bb-orange)}#joined b{display:block;font:var(--bb-display);font-size:24px;line-height:1.05}#joined small{display:block;margin-top:5px;font:600 16px/1.25 var(--bb-font-text)}
 #finder{display:flex;gap:10px;align-items:flex-start}#find{flex:1;min-width:0}#finder .bb-btn{padding:0 16px;font-size:19px}#restNote{margin:10px 0 4px}#showMore{margin-top:18px}
 #found .later b{color:var(--soft)}#found .bb-btn{min-height:48px;padding:0 14px;min-width:78px;font-size:19px}#found .bad{grid-column:1/-1}#found b,#found small{grid-column:1/3}
 

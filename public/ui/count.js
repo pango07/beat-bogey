@@ -4,7 +4,7 @@
 const OFF = 'gg.nocount', LATER = 'gg.later', arrived = Date.now(), test = /\/test-/.test(location.pathname);
 /** An invite, a password link, or someone's rounds from the old address. A visit that starts with one isn't counted at all. */
 const secret = /[?&](invite|reset)=/.test(location.search) || /^#bring=/.test(location.hash);
-/** Outside the US, the Meta Pixel stays off and PostHog keeps nothing on the device. The courses are all in the US. */
+/** Outside the US, the Meta Pixel and our own count stay off, and PostHog keeps nothing on the device. The courses are all in the US. */
 const US = /^(US\/|Pacific\/Honolulu|America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Yakutat|Metlakatla|Menominee|Adak|Indianapolis|Indiana\/|Fort_Wayne|Louisville|Kentucky\/|North_Dakota\/))/;
 const inUS = () => { try { return US.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return false; } };
 
@@ -40,9 +40,9 @@ const picked = () => unsaved ?? read(OFF);
 export const left = (kind) => { const p = picked(); return p !== '1' && p !== kind; };
 const allowed = () => !secret && !signal(), on = (kind) => allowed() && left(kind);
 /** Whether our own count of players (ui/players.js) may run. Until count.json is here it's only a maybe, and nothing is sent. */
-export const counting = (sure) => on('analytics') && !!(ids ? ids.players : !sure);
+export const counting = (sure) => on('analytics') && inUS() && !!(ids ? ids.players : !sure);
 /** The kinds this visit could use. With no advertising outside the US, there's no switch for it either. */
-const kinds = () => [(ids?.posthog || ids?.players) && 'analytics', ids?.meta && inUS() && 'ads'].filter(Boolean);
+const kinds = () => [(ids?.posthog || (ids?.players && inUS())) && 'analytics', ids?.meta && inUS() && 'ads'].filter(Boolean);
 
 /** The switches, here and on the privacy page. False means the browser wouldn't save it. */
 export function choose({ analytics, ads }) {

@@ -18,9 +18,9 @@ export class Push {
   };
   /** Gets ready ahead of the tap, because an iPhone only asks if nothing slow comes between the tap and the question. */
   async warm() { if (this.block) return; this.reg ||= await navigator.serviceWorker.ready; this.key ||= un((await this.io.api('/push')).key); }
-  /** Switches one kind on or off. Answers what the server said, or throws with a line to show. Call it straight from a tap. */
-  async set(kind, on) {
-    const kinds = [...this.kinds.filter((k) => k !== kind), ...(on ? [kind] : [])];
+  /** Switches kinds on or off. Answers what the server said, or throws with a line to show. Call it straight from a tap. */
+  async set(some, on) {
+    const kinds = [...this.kinds.filter((k) => !some.includes(k)), ...(on ? some : [])];
     if (on) { const p = await Notification.requestPermission(); if (p !== 'granted') throw new Error(p === 'denied' ? Push.why.no : 'Your phone didn’t say yes yet. Tap it again to be asked.'); }
     await this.warm(); return this.save(kinds, on);
   }

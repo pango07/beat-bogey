@@ -27,6 +27,7 @@
 - **Scores:** one tap a hole, with a running match against Bogey.
 - **Handicap estimate:** unofficial, from your own rounds.
 - **Leaderboards:** for you and your friends, if you turn accounts on.
+- **Growth page:** for whoever runs it, with an alert when someone new starts playing.
 - **Over 5,800 US courses.**
 
 ## Try it
@@ -84,7 +85,7 @@ Your course isn't there? Usually its greens or hole numbers aren't on the map ye
 
 ## What it counts
 
-beatbogey.com counts a few things with PostHog and the Meta Pixel, like how many people finish a round. It never sends your position, your course or your scores, and you can [turn it off](https://www.beatbogey.com/privacy.html#choices). A copy you run yourself counts nothing unless you add your own IDs. [The full list](docs/TRACKING.md).
+beatbogey.com counts a few things, by itself and with PostHog and the Meta Pixel, like how many people finish a round. It never sends your position, your course or your scores, and you can [turn it off](https://www.beatbogey.com/privacy.html#choices). A copy you run yourself counts nothing unless you add your own IDs. [The full list](docs/TRACKING.md).
 
 ## Help out
 

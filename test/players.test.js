@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-let nth = 0;
+let nth = 0; const real = Intl.DateTimeFormat.prototype.resolvedOptions, zone = (timeZone) => { Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...real.call(this), timeZone }; }; }; zone('America/Los_Angeles');
 async function browser({ kept = {}, nav = {}, ids = { players: true }, app = false, ready = true } = {}) {
   const store = Object.assign(Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } }), kept), sent = []; let day = '2026-12-26', up = true;
   for (const [k, value] of Object.entries({ location: { origin: 'https://golf.test', pathname: '/', search: '', hash: '', hostname: 'golf.test' }, navigator: { onLine: true, ...nav }, localStorage: store, sessionStorage: store, addEventListener() {}, document: { cookie: '', addEventListener() {} }, fetch: async () => new Response(JSON.stringify(ids)) })) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
@@ -24,6 +24,7 @@ test('with no signal, days wait on the phone', async () => {
 test('someone who played before we counted isn’t new', async () => { const b = await browser({ kept: { 'gg.started': '1' } }); b.p.began(); await b.p.hello(); assert.ok(!('from' in b.sent[0])); });
 test('nothing goes when they said no, or when a copy doesn’t count', async () => {
   for (const [why, more] of [['analytics off', { kept: { 'gg.nocount': 'analytics' } }], ['only necessary', { kept: { 'gg.nocount': '1' } }], ['Global Privacy Control', { nav: { globalPrivacyControl: true } }], ['Do Not Track', { nav: { doNotTrack: '1' } }], ['not switched on', { ids: {} }]]) { const b = await browser(more); b.p.began(); b.count.count('round_started', {}); await b.p.hello(); assert.equal(b.sent.length, 0, why); assert.ok(why === 'not switched on' || !b.store['gg.player'], why); }
+  zone('Europe/Paris'); const far = await browser(); far.p.began(); await far.p.hello(); assert.equal(far.sent.length, 0, 'outside the US'); assert.ok(!far.store['gg.player']); zone('America/Los_Angeles');
   const b = await browser(); b.p.began(); await b.p.hello(); assert.ok(b.store['gg.player']); b.count.choose({ analytics: false, ads: true }); assert.ok(!b.store['gg.player'] && !b.store['gg.began'], 'and saying no later throws the number away'); b.count.choose({ analytics: true, ads: true }); await b.p.hello(); assert.ok(!('from' in b.sent.at(-1)), 'changing your mind doesn’t make you new'); assert.notEqual(b.sent.length, 1);
 });
 test('the browser’s number comes along to the home screen', async () => {
