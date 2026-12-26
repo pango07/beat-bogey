@@ -27,8 +27,8 @@ const DOTS = { icon: 'dots3', say: ['Tap the', '3 dots'], note: 'Top right corne
 /** Every way there is. `at` is where the first button sits: which edge, and how far across in percent. `else` is what to try next when the first button
     isn't there: people can move Safari's buttons, and a page can't see where they are. `fix` titles a way that only gets you to the right place. */
 export const WAYS = {
-  menu: { at: ['bottom', 25], steps: [{ icon: 'lines', say: ['Tap the', '3 lines'], note: 'At the very bottom, left of the web address', pic: 'lines' }, SHARE('Near the top of the list', 'menu'), MORE, HOME, ADD], else: 'middle' }, // iOS 27
-  dots: { at: ['bottom', 90], steps: [{ icon: 'dots', say: ['Tap the', '3 dots'], note: 'At the very bottom, right of the web address', pic: 'dots' }, SHARE('In the list', 'menu'), MORE, HOME, ADD], else: 'middle' }, // iOS 26
+  menu: { at: ['bottom', 25], steps: [{ icon: 'lines', say: ['Tap the', '3 lines'], note: 'At the bottom, by the web address', pic: 'lines' }, SHARE('Near the top of the list', 'menu'), MORE, HOME, ADD], else: 'middle' }, // iOS 27
+  dots: { at: ['bottom', 90], steps: [{ icon: 'dots', say: ['Tap the', '3 dots'], note: 'At the bottom, by the web address', pic: 'dots' }, SHARE('In the list', 'menu'), MORE, HOME, ADD], else: 'middle' }, // iOS 26
   middle: { at: ['bottom', 50], steps: [SHARE('At the bottom, in the middle', 'middle'), MORE, HOME, ADD], else: 'hidden' }, // 26 and 27 with the other toolbar
   hidden: { at: ['bottom', 50], steps: [{ icon: 'web', say: ['Tap the', 'web address'], note: 'It’s tiny, at the very bottom. The buttons come back.' }], fix: 'Bring the buttons back', else: 'inside' },
   share: { at: ['bottom', 50], steps: [SHARE('At the bottom, in the middle', 'middle'), { ...HOME, note: 'Slide the list up to find it' }, ADD], else: 'hidden' }, // iOS 18 and older

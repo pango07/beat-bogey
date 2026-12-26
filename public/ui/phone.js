@@ -15,7 +15,7 @@ const icon = (k, word) => { const e = el('span', { className: `sign ${k}` }); e.
 /* The pictures: the part of the screen that matters, with everything else left gray and a ring round the one thing to tap. */
 const at = (k, x, y, size = 24) => `<svg x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" viewBox="0 0 24 24">${ICONS[k]}</svg>`, gray = (x, y, w, h = 9) => `<rect class="gray" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>`, word = (t, x, y, c = '') => `<text x="${x}" y="${y}" class="${c}">${t}</text>`;
 const ring = (x, y, w, h = w) => `<rect class="ring" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}"/>`, page = '<rect class="page" x="0" y="0" width="320" height="260"/>';
-const bar = (left, right) => `${page}<rect class="up" x="66" y="190" width="188" height="44" rx="22"/><circle class="up" cx="36" cy="212" r="22"/><circle class="up" cx="284" cy="212" r="22"/><path d="M40 204l-8 8 8 8"/>${word('beatbogey.com', 160, 217, 'mid')}${left}${right}`;
+const bar = (left, right) => `${page}<rect class="up" x="66" y="190" width="188" height="44" rx="22"/><circle class="up" cx="36" cy="212" r="22"/><circle class="up" cx="284" cy="212" r="22"/><path d="M40 204l-8 8 8 8"/>${word('beatbogey.com', 172, 218, 'mid site')}${left}${right}`;
 const row = (k, t, y) => `${at(k, 72, y)}${word(t, 98, y + 6)}`, blank = (y, w) => `<rect class="gray" x="62" y="${y - 9}" width="18" height="18" rx="5"/>${gray(98, y - 5, w)}`;
 const rounds = (y, last) => [52, 124, 196].map((x) => `<circle class="gray" cx="${x}" cy="${y}" r="24"/>${gray(x - 20, y + 34, 40, 7)}`).join('') + `<circle class="btn" cx="268" cy="${y}" r="24"/>${at('down', 268, y)}${word(last, 268, y + 44, 'mid small')}`;
 const PICTURES = {
@@ -50,8 +50,8 @@ export class PhoneGuide {
   offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.paintOffer(); this.part('phoneOffer'); }
   paintOffer() {
     const ios = this.p.os === 'ios', n = this.io.rounds(), me = this.io.me(), out = { inside: ['Open in Safari', `x-safari-${location.origin}/?phone`], chrome: ['Open in Chrome', `intent://${location.host}/?phone#Intent;scheme=https;package=com.android.chrome;end`] }[this.p.way];
-    $('phoneWhy').replaceChildren(...['Opens with one tap, like your other apps', 'Fills the whole screen', ios ? 'Keeps your scores. iPhones can erase a website’s after a week away.' : 'Nothing to buy, and no app store'].map((t) => el('li', { textContent: t })));
-    $('phoneNote').textContent = out ? `You’re inside another app right now, and it can’t do this. ${ios ? 'Safari' : 'Chrome'} can.` : ios && n && !me ? (this.p.carries ? `Your ${n === 1 ? 'round comes' : `${n} rounds come`} along too.` : `Your ${n === 1 ? 'round stays' : `${n} rounds stay`} here in the browser. The app starts fresh.`) : ios ? 'It’s free, and there’s no app store.' : '';
+    $('phoneWhy').replaceChildren(...['Opens with one tap, like your other apps', 'Fills the whole screen', ios && 'Keeps your scores. The browser can erase them after a week away.', 'Free, with no app store'].filter(Boolean).map((t) => el('li', { textContent: t })));
+    $('phoneNote').textContent = out ? `You’re inside another app right now, and it can’t do this. ${ios ? 'Safari' : 'Chrome'} can.` : ios && n && !me ? (this.p.carries ? `Your ${n === 1 ? 'round comes' : `${n} rounds come`} along too.` : `Your ${n === 1 ? 'round stays' : `${n} rounds stay`} here in the browser. The app starts fresh.`) : '';
     this.buttons(this.prompt ? 'Put it on my phone' : 'Show me how', 'Not now, just play', () => this.go());
     if (out) { $('phoneGo').hidden = true; $('phoneOut').hidden = false; [$('phoneOut').textContent, $('phoneOut').href] = out; }
   }
