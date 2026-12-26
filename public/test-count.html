@@ -14,6 +14,7 @@ async function hog(body) {
 }
 for (const t of ['error', 'unhandledrejection']) addEventListener(t, (e) => show('Error', String(e.message || e.reason?.stack || e.reason), ''));
 if (q.has('debug')) { localStorage.setItem('ph_debug', 'true'); for (const k of ['log', 'warn', 'error']) { const was = console[k]; console[k] = (...a) => { was(...a); if (/PostHog/.test(a[0])) show('Log', a.map((x) => { try { return typeof x === 'string' ? x : JSON.stringify(x); } catch { return String(x); } }).join(' ').slice(0, 400), ''); }; } show('Browser', `${navigator.userAgent} ${navigator.webdriver} ${JSON.stringify(navigator.userAgentData)} ${document.visibilityState}`, ''); }
+if (q.get('accounts')) (await import('./test-accounts.js')).install(q.get('accounts'));
 const isHog = (u) => String(u).startsWith('https://posthog.invalid'), real = fetch; window.fetch = (u, o = {}) => { const a = u?.url || u; if (!isHog(a)) return real(u, o); hog(o.body); return Promise.resolve(new Response('{"status":1}')); };
 const beacon = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, b) => (isHog(u) ? (hog(b), true) : beacon(u, b));
 /** Meta's page: whatever its code asks facebook.com for, by any road, ends here. */
@@ -32,7 +33,6 @@ const doc = new DOMParser().parseFromString(await (await real('./')).text(), 'te
 document.head.append(...[...doc.head.children].filter((e) => e.tagName !== 'TITLE').map((e) => document.importNode(e, true)));
 document.body.append(...[...doc.body.children].filter((e) => e.tagName !== 'SCRIPT').map((e) => document.importNode(e, true)), out);
 new MutationObserver(() => { const d = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body; if (out.parentNode !== d) d.append(out); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-if (q.get('accounts')) (await import('./test-accounts.js')).install(q.get('accounts'));
 (await import('./ui/count.js')).start({ posthog: { token: 'phc_madeup', host: 'https://posthog.invalid' }, meta: q.get('pixel') || '1234567890123456' });
 document.body.append(Object.assign(document.createElement('script'), { type: 'module', src: 'ui/app.js' }));
 </script>
