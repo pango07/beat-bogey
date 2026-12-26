@@ -104,7 +104,7 @@ export class Account {
     return out;
   }
   async signOut() { try { await this.api('/auth/sign-out', {}); } catch { /* the device is cleared either way */ } this.clear(); this.paint(); this.paintAccount(); }
-  clear() { this.me = null; this.expired = this.leaving = false; this.members = this.link = null; this.mode = 'in'; this.gone = []; this.store.set('me', null); this.store.set('gone', []); this.store.set('boards', {}); this.io.setRounds([]); this.io.setClubs(null); }
+  clear() { this.me = null; this.expired = this.leaving = false; this.members = this.link = null; this.mode = 'in'; this.gone = []; this.store.set('me', null); this.store.set('gone', []); this.store.set('boards', {}); this.io.setRounds([]); this.io.setClubs(null); this.io.cleared?.(); }
 
   /* ---------- leaderboard ---------- */
   openBoard() {

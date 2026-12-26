@@ -26,22 +26,22 @@ export class HoleMap {
     this.own = pack.holes.map((h) => ownFairways(h, pack.features.fairways)); this.trees = null;
   }
 
-  frame(hole, me, onHole) {
+  frame(hole, me, onHole, extra = []) {
     // Hold the picture still until you've moved a real distance, so it doesn't swim with GPS noise.
     const size = `${hole.n}|${this.v.w}x${this.v.h}|${this.strip}`; if (this.v.user && this.sizeKey === size) return; // zoomed in by hand: leave it alone
     const start = onHole ? me : hole.line[0], key = `${size}|${onHole}`;
     if (this.frameKey === key && this.frameAt && dist(this.frameAt, start) < 12 && !this.force) return;
     if (this.dragging && this.frameKey === key) return;
     this.frameKey = key; this.sizeKey = size; this.frameAt = start; this.force = false;
-    const l = locateOnLine(start, hole.line), pts = [start, ...hole.green.poly, hole.green.center];
+    const l = locateOnLine(start, hole.line), pts = [start, ...hole.green.poly, hole.green.center, ...extra];
     for (let s = l.along; s < hole.length; s += 20) pts.push(pointAlong(hole.line, s));
     const up = [hole.green.center[0] - start[0], hole.green.center[1] - start[1]];
     this.v.fit(pts, this.v.user || dist(start, hole.green.center) < 20 ? this.v.up : up, { t: 46, r: this.strip ? 104 : 64, b: 46, l: 64 }, 70);
   }
 
-  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain }) {
+  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball }) {
     const v = this.v, c = v.ctx, P = dark ? NIGHT : DAY, F = this.pack.features; v.resize(); if (!v.w) return;
-    this.strip = !!strip; this.frame(hole, me, onHole);
+    this.strip = !!strip; this.frame(hole, me, onHole, extra);
     c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h);
     c.lineJoin = 'round'; c.lineCap = 'round';
     const fill = (list, color, edge, lw) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };
@@ -64,7 +64,7 @@ export class HoleMap {
 
     // 100, 150 and 200 yards from the middle of the green
     const g = v.to(hole.green.center); c.setLineDash([7, 7]); c.lineWidth = 2; c.strokeStyle = P.arc;
-    for (const y of [100, 150, 200]) {
+    for (const y of solo ? [] : [100, 150, 200]) {
       if (dist(me, hole.green.center) < y * .9144 + 8 && onHole) continue;
       if (hole.length < y * .9144 + 25) continue;
       const q = v.to(pointAlong(hole.line, Math.max(0, hole.length - y * .9144))), a = Math.atan2(q[1] - g[1], q[0] - g[0]), r = y * .9144 * v.k, w = Math.min(.5, 60 / r);
@@ -78,12 +78,15 @@ export class HoleMap {
       const t = v.to(club.at), a = Math.atan2(t[1] - m[1], t[0] - m[0]), r = Math.hypot(t[0] - m[0], t[1] - m[1]), e = .085;
       c.beginPath(); c.arc(m[0], m[1], r * 1.05, a - e, a + e); c.arc(m[0], m[1], r * .95, a + e, a - e, true); c.closePath(); c.fillStyle = '#ff7a1a99'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2; c.stroke();
     }
+    if (shots && !solo) this.trail(shots, P);
     const aim = target ? v.to(target) : null, line = [m, ...(aim ? [aim] : []), v.to(pin || hole.green.center)];
-    for (const [w, s] of [[5.5, '#fff'], [2.5, '#000']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); line.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); }
+    if (!solo) for (const [w, s] of [[5.5, '#fff'], [2.5, '#000']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); line.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); }
 
     // flag
     const f = v.to(pin || hole.green.center); c.strokeStyle = '#000'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(...f); c.lineTo(f[0], f[1] - 26); c.stroke();
     c.fillStyle = '#c4161c'; c.beginPath(); c.moveTo(f[0], f[1] - 27); c.lineTo(f[0] + 17, f[1] - 20.5); c.lineTo(f[0], f[1] - 14); c.fill();
+
+    if (solo) { this.trail(shots, P); return; }
 
     // hazard numbers, nearest first, skipping any that would cover another
     const boxes = [[f[0] - 14, f[1] - 34, f[0] + 24, f[1] + 8], [m[0] - 22, m[1] - 22, m[0] + 22, m[1] + 22]];
@@ -114,10 +117,19 @@ export class HoleMap {
     }
     if (club && !(aim && dist(club.at, target) * v.k < 60)) { const t = v.to(club.at); pill(c, `${club.name} ${yards(dist(me, club.at))}`, t[0] + (t[0] > v.w * .55 ? -86 : 86), t[1], { bg: '#ff7a1a', px: 19 }); }
     if (strip && !v.user) this.profile(hole, me, onHole, P, dark);
+    if (ball) { c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.arc(m[0], m[1], 9, 0, 7); c.fill(); c.stroke(); return; } // your ball, not you
     if (acc && !sim) { c.fillStyle = '#0b57d033'; c.beginPath(); c.arc(m[0], m[1], acc * v.k, 0, 7); c.fill(); }
     if (!live) { c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.roundRect(m[0] - 9, m[1] - 9, 18, 18, 4); c.fill(); c.stroke(); return; } // the tee, not you
     c.fillStyle = '#fff'; c.beginPath(); c.arc(m[0], m[1], sim ? 17 : 13, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = '#000'; c.stroke();
     c.fillStyle = '#0b57d0'; c.beginPath(); c.arc(m[0], m[1], sim ? 12 : 9, 0, 7); c.fill();
+  }
+  /** The shots you've hit here, tee first, and the one on its way as dashes. Orange always sits in an ink edge, so it shows on grass. */
+  trail(S, P) {
+    const v = this.v, c = v.ctx, seg = (a, b, w, col, dash = []) => { c.setLineDash(dash); c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(...v.to(a)); c.lineTo(...v.to(b)); c.stroke(); c.setLineDash([]); };
+    if (S.live) { seg(S.live.from, S.live.to, 7, '#0b1f17', [10, 9]); seg(S.live.from, S.live.to, 3.5, '#ff6618', [10, 9]); }
+    for (const q of S.list) { seg(q.from, q.to, 8, '#0b1f17'); seg(q.from, q.to, 4.5, q.skip ? '#c9d3cc' : '#ff6618'); }
+    const r = S.handles ? 13 : 6; S.pts.forEach((p, i) => { const [x, y] = v.to(p), on = S.handles && S.pick === i && i; c.fillStyle = on ? '#ff6618' : '#fff'; c.strokeStyle = '#0b1f17'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); if (S.handles) { c.fillStyle = '#0b1f17'; c.font = font(17); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i ? i : 'T', x, y + 1); } });
+    const taken = []; for (const q of S.list) { const a = v.to(q.from), b = v.to(q.to), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, off = S.handles ? 40 : 34, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (q.skip || L < 46 || x < 30 || x > v.w - 30 || y < 16 || y > v.h - 16) continue; const X = Math.max(34, Math.min(v.w - 34, x + (Math.abs(b[1] - a[1]) / L) * off)), Y = y + (Math.abs(b[0] - a[0]) / L) * -26; if (taken.some((t) => Math.abs(t[0] - X) < 56 && Math.abs(t[1] - Y) < 28)) continue; taken.push([X, Y]); pill(c, `${q.about ? '~' : ''}${yards(q.d)}`, X, Y, { px: 20 }); }
   }
   /** Side strip: how the ground climbs and falls from you, at the bottom, to the green at the top. */
   profile(h, me, onHole, P, dark) {

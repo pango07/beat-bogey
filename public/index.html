@@ -204,6 +204,7 @@
     <div id="card1" aria-hidden="true"></div>
   </div>
   <section id="panel">
+    <div id="shotRow" hidden><button id="shotsBtn" aria-haspopup="dialog"><b id="shotD"></b><span id="shotWhat"></span></button><button id="ballBtn" class="bb-btn"></button></div>
     <button id="shotBtn" aria-haspopup="dialog">
       <span id="nums">
         <span class="side"><i>Front</i><b id="front"></b></span>
@@ -220,12 +221,13 @@
 </main>
 
 <dialog id="menu"><h2 class="bb-h2" id="menuTitle">Menu</h2>
-  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
+  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
 </dialog>
 <dialog id="settings"><h2 class="bb-h2">Settings</h2>
   <label><input type="checkbox" id="setPlays"><span><b>Uphill and downhill yardage</b><small>One yard of climb adds one yard.</small></span></label>
   <label><input type="checkbox" id="setWind"><span><b>Wind yardage</b><small>An estimate from the forecast, or set the wind yourself.</small></span></label>
   <label><input type="checkbox" id="setClubs"><span><b>Suggest a club</b><small>From the yardages you enter under My clubs.</small></span></label>
+  <label><input type="checkbox" id="setShots"><span><b>Measure my shots</b><small>Follows you from the tee. Where you hit from stays on this device.</small></span></label>
   <label><input type="checkbox" id="setTour"><span><b>Tournament mode</b><small>For events played by the Rules of Golf. Hides hill and wind yardage, green slopes, club picks and called shots, and flattens the ground.</small></span></label>
   <label><input type="checkbox" id="setDark"><span><b>Dark screen</b><small>For dawn and dusk. Leave it off in the sun.</small></span></label>
   <label><input type="checkbox" id="setAwake"><span><b>Keep the screen on</b><small id="awakeNote">Uses more battery.</small></span></label>
@@ -234,6 +236,14 @@
   <button id="settingsClose" class="bb-btn bb-btn-primary wide">Done</button>
 </dialog>
 <dialog id="shotBox"><h2 class="bb-h2">This shot</h2><p id="shotSum" class="lead"></p><dl id="parts"></dl><div id="clubPick"></div><h3>Ahead of you</h3><div id="hazards"></div><button id="shotClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="trackBox">
+  <div id="trackHead"><button id="trackPrev" class="icon" aria-label="Previous hole"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2 id="trackTitle" class="bb-h2"></h2><button id="trackNext" class="icon" aria-label="Next hole"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+  <canvas id="trackMap" role="img" aria-label="The hole with the spots you hit from. Drag one to move it."></canvas>
+  <ul id="trackList" class="list"></ul>
+  <p id="trackNote" class="fine"></p>
+  <div class="row"><button id="trackAdd" class="bb-btn">Add a missed shot</button><button id="trackUndo" class="bb-btn">Undo</button></div>
+  <button id="trackClose" class="bb-btn bb-btn-primary wide">Done</button>
+</dialog>
 <dialog id="windBox">
   <h2 class="bb-h2">Wind</h2>
   <p id="windNow" class="lead"></p><p id="windAge" class="fine"></p>

@@ -2,11 +2,11 @@
 // a ball in the next fairway must not flip the screen to the next hole.
 import { distToPolygon, locateOnLine, dist } from './geo.js';
 
-const ON_TEE = 10;      // metres from a tee box that count as standing on it
+export const ON_TEE = 10;      // metres from a tee box that count as standing on it
 const LOST = 110;       // metres off the current hole that count as having left it
 const DWELL = 25000;    // ms on another tee, or off the hole, before switching without finishing
 
-const teeDistance = (p, h) => Math.min(...h.tees.map((t) => distToPolygon(p, t.poly)), dist(p, h.line[0]));
+export const teeDistance = (p, h) => Math.min(...h.tees.map((t) => distToPolygon(p, t.poly)), dist(p, h.line[0]));
 const holeDistance = (p, h) => locateOnLine(p, h.line).dist;
 
 export function nearestHole(p, holes) {
