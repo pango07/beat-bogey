@@ -30,7 +30,22 @@ test('nothing is counted after a no, or from a private link', async () => {
 test('with no signal it waits on the device, and the switch clears it', async () => {
   const b = await browser(); for (let i = 0; i < 60; i++) b.count('round_finished', { holes: 18, played: 18 }); b.count('not_an_event', {});
   const wait = JSON.parse(b.kept['gg.later']); assert.equal(wait.length, 50); assert.equal(wait[0].name, 'round_finished'); assert.ok(Date.now() - wait[49].at < 5e3);
-  localStorage.setItem('ph_x_posthog', '1'); assert.ok(b.choose(false)); assert.ok(b.optedOut()); b.count('round_started', {}); assert.equal(b.kept['gg.later'], undefined); assert.ok(b.choose(true)); assert.ok(!b.optedOut());
+  localStorage.setItem('ph_x_posthog', '1'); assert.ok(b.choose({ analytics: false, ads: false })); assert.equal(b.kept['ph_x_posthog'], undefined); b.count('round_started', {}); assert.equal(b.kept['gg.later'], undefined); assert.ok(b.choose({ analytics: true, ads: true })); b.count('round_started', {}); assert.ok(b.kept['gg.later']);
+});
+
+test('each switch works on its own', async () => {
+  const names = (b) => JSON.parse(b.kept['gg.later'] || '[]').map((e) => e.name), both = (b) => { b.count('round_started', { holes: 18 }); b.count('course_picked', { holes: 18, kind: 'library' }); return names(b); };
+  for (const [saved, pick, analytics, ads] of [['0', { analytics: true, ads: true }, true, true], ['ads', { analytics: true, ads: false }, true, false], ['analytics', { analytics: false, ads: true }, false, true], ['1', { analytics: false, ads: false }, false, false]]) {
+    const b = await browser(); b.choose(pick); assert.equal(b.kept['gg.nocount'], saved); assert.equal(b.left('analytics'), analytics, saved); assert.equal(b.left('ads'), ads, saved);
+    const again = await browser(undefined, { kept: { 'gg.nocount': saved } }); assert.equal(again.left('analytics'), analytics, `${saved}, next visit`); assert.equal(again.left('ads'), ads, `${saved}, next visit`);
+    assert.equal(!!again.clean(sent('round_started')), analytics, `${saved}: PostHog`); assert.deepEqual(both(again), analytics ? ['round_started', 'course_picked'] : ads ? ['round_started'] : [], `${saved}: only what the one that’s on may get`);
+  }
+  const b = await browser(); b.kept.setItem = undefined; Object.defineProperty(b.kept, 'setItem', { value() { throw new Error('full'); } }); assert.equal(b.choose({ analytics: false, ads: true }), false, 'it says when it can’t save'); assert.ok(!b.left('analytics') && b.left('ads'), 'and still does it');
+});
+
+test('the banner and its settings name nobody, and the privacy page names both', () => {
+  const page = readFileSync(root + 'public/index.html', 'utf8'), box = page.slice(page.indexOf('<section id="cookies"'), page.indexOf('</dialog>', page.indexOf('id="cookieBox"'))); assert.match(box, /Analytics[^]*Advertising/); assert.doesNotMatch(box, /meta|posthog|facebook/i);
+  const privacy = readFileSync(root + 'public/privacy.html', 'utf8'); for (const w of ['PostHog', 'Meta', 'choiceAnalytics', 'choiceAds']) assert.ok(privacy.includes(w), w);
 });
 
 test('the cookie banner shows until they pick, and only when something is on', async () => {
@@ -38,9 +53,15 @@ test('the cookie banner shows until they pick, and only when something is on', a
     const b = await browser(undefined, more), el = {}; document.getElementById = (id) => (el[id] ||= { hidden: true, offsetHeight: 90 }); document.documentElement = { style: { setProperty() {} } };
     await b.start(given); return { b, el };
   };
-  const { b, el } = await show(on); assert.equal(el.cookies.hidden, false); assert.ok(!b.optedOut(), 'on until they say no'); el.cookieNo.onclick(); assert.equal(el.cookies.hidden, true); assert.ok(b.optedOut()); assert.equal(b.kept['gg.nocount'], '1');
-  const ok = await show(on); ok.el.cookieOk.onclick(); assert.equal(ok.el.cookies.hidden, true); assert.ok(!ok.b.optedOut()); assert.equal(ok.b.kept['gg.nocount'], '0');
-  for (const [why, given, more] of [['no IDs', {}], ['said OK', on, { kept: { 'gg.nocount': '0' } }], ['said no', on, { kept: { 'gg.nocount': '1' } }], ['the browser says no', on, { nav: { globalPrivacyControl: true } }]]) assert.notEqual((await show(given, more)).el.cookies?.hidden, false, why);
+  const real = Intl.DateTimeFormat.prototype.resolvedOptions, zone = (timeZone) => { Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...real.call(this), timeZone }; }; }; zone('America/Los_Angeles');
+  try {
+  const { b, el } = await show(on); assert.equal(el.cookies.hidden, false); assert.ok(b.left('analytics') && b.left('ads'), 'on until they say no'); assert.ok(el.cookieAnalytics.checked && el.cookieAds.checked);
+  el.cookieAds.checked = false; el.cookieAds.onchange(); assert.equal(el.cookies.hidden, true); assert.equal(b.kept['gg.nocount'], 'ads', 'a switch works right away'); assert.ok(b.left('analytics'));
+  const ok = await show(on); ok.el.cookieOk.onclick(); assert.equal(ok.el.cookies.hidden, true); assert.equal(ok.b.kept['gg.nocount'], '0');
+  const done = await show(on); done.el.cookieBox.close = () => {}; done.el.cookieDone.onclick(); assert.equal(done.b.kept['gg.nocount'], '0', 'Done with nothing changed is an OK');
+  zone('Europe/Paris'); const far = await show(on); assert.equal(far.el.cookieAdsRow.hidden, true, 'no advertising there'); assert.doesNotMatch(far.el.cookieUse.textContent, /ads/); far.el.cookieAnalytics.checked = false; far.el.cookieAnalytics.onchange(); assert.equal(far.b.kept['gg.nocount'], '1', 'so a no is a no to both');
+  } finally { Intl.DateTimeFormat.prototype.resolvedOptions = real; }
+  for (const [why, given, more] of [['no IDs', {}], ['said OK', on, { kept: { 'gg.nocount': '0' } }], ['said no', on, { kept: { 'gg.nocount': '1' } }], ['turned one off', on, { kept: { 'gg.nocount': 'ads' } }], ['the browser says no', on, { nav: { globalPrivacyControl: true } }]]) assert.notEqual((await show(given, more)).el.cookies?.hidden, false, why);
 });
 
 test('the app only counts events and details that are listed, and the docs list them all', async () => {

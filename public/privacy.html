@@ -16,7 +16,7 @@
 <main>
 <h1>Privacy</h1>
 <p class="fine">In effect from December 26, 2026</p>
-<p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you pick <a href="#choices">Only necessary</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
+<p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you <a href="#choices">switch that off</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
 <h2>Without an account</h2>
 <p>Your scores, shots, clubs, settings and saved courses stay in your browser, on your device. We can’t see them. Clear the browser’s data and they’re gone.</p>
 <h2>Your location</h2>
@@ -60,13 +60,19 @@
 <p>Outside the US, Meta gets nothing, and PostHog keeps nothing on your device. We go by your device’s time zone. A visit that starts from an invite or a password link isn’t counted at all.</p>
 <h2 id="choices">Your privacy choices</h2>
 <p id="choiceNote" role="status">Turn on JavaScript to change this here.</p>
-<p><button id="choiceBtn" class="bb-btn" hidden></button></p>
-<p>PostHog and Meta are on when you first open the app, and a banner asks if that’s OK. “Only necessary” turns both off in this browser, there or here, and clears what they kept on your device. Everything else works the same. You can change it here any time.</p>
-<p>It can’t take back what was counted before you picked it. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
+<div id="choiceSwitches" class="switches" hidden>
+<label><input type="checkbox" checked disabled><span><b>Necessary</b><small>Keeps you logged in and remembers what you pick here. Always on.</small></span></label>
+<label><input type="checkbox" id="choiceAnalytics"><span><b>Analytics</b><small>PostHog, to show us how the app gets used.</small></span></label>
+<label><input type="checkbox" id="choiceAds"><span><b>Advertising</b><small>Meta, to show us if our ads work.</small></span></label>
+</div>
+<p>Analytics and advertising are on when you first open the app. A banner says so, and its “Change settings” button has these same switches. Turning one off stops it right away in this browser, and clears what it kept on your device. Everything else works the same. You can change it here any time.</p>
+<p>It can’t take back what was counted before you switched it off. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
 <p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no. Neither one loads.</p>
 <h2>Cookies</h2>
-<p>The necessary one is ours, and it’s only there once you log in. It keeps you logged in until you’ve been away for 90 days.</p>
-<p>Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped. PostHog uses no cookies. It keeps its random number in your browser’s storage. “Only necessary” removes all of those. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>
+<p><b>Necessary.</b> There’s one, it’s ours, and it’s only there once you log in. It keeps you logged in until you’ve been away for 90 days.</p>
+<p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser.</p>
+<p><b>Advertising.</b> Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped.</p>
+<p>Switching a kind off removes what it kept. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>
 <h2>Deleting it</h2>
 <p>You can delete your account yourself, under You, then your account. Your name, email, rounds, clubs and logins come out of our database right away. Backups can hold them a little longer. Another device you logged in on keeps its own copy until you sign out there.</p>
 <p>If you delete just one round, it leaves your history and the leaderboard right away. It stays in our database, marked as deleted, until you delete your account.</p>

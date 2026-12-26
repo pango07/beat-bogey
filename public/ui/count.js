@@ -22,7 +22,7 @@ const plain = (v) => typeof v === 'boolean' || Number.isFinite(v) || (typeof v =
 
 /** The last stop before PostHog. An event or detail that isn't on the lists above doesn't go. */
 export function clean(e) {
-  if (!e || !allowed() || !(e.event in EVENTS || e.event === '$pageview' || e.event === '$pageleave')) return null;
+  if (!e || !on('analytics') || !(e.event in EVENTS || e.event === '$pageview' || e.event === '$pageleave')) return null;
   const p = e.properties || {}, own = EVENTS[e.event] || [], late = p.late === true, out = { $current_url: location.origin + location.pathname };
   for (const k of KEEP) if (['string', 'number', 'boolean'].includes(typeof p[k]) && !(late && /^\$(session_id|window_id|pageview_id|time)$/.test(k))) out[k] = k.startsWith('utm_') ? String(p[k]).replace(/[^\w .-]/g, '').slice(0, 80) : p[k];
   for (const k of own) if (plain(p[k])) out[k] = p[k];
@@ -33,28 +33,37 @@ export function clean(e) {
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 /** The browser itself says no: Global Privacy Control, or the older Do Not Track. */
 export const signal = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
-let no = false; // for a browser that won't save the choice
-/** gg.nocount: '1' is Only necessary, '0' is OK, and nothing means they haven't picked yet. */
-export const optedOut = () => no || read(OFF) === '1';
-const allowed = () => !secret && !signal() && !optedOut();
+let unsaved = null; // for a browser that won't save the choice
+/** gg.nocount: '0' is everything on, '1' is only necessary, 'analytics' or 'ads' means just that one is off, and nothing means they haven't picked yet. */
+const picked = () => unsaved ?? read(OFF);
+/** Whether they've left a kind on: 'analytics' is PostHog, 'ads' is the Meta Pixel. */
+export const left = (kind) => { const p = picked(); return p !== '1' && p !== kind; };
+const allowed = () => !secret && !signal(), on = (kind) => allowed() && left(kind);
+/** The kinds this visit could use. With no advertising outside the US, there's no switch for it either. */
+const kinds = () => [ids?.posthog && 'analytics', ids?.meta && inUS() && 'ads'].filter(Boolean);
 
-/** The banner's two buttons, and the switch on the privacy page. False means the browser wouldn't save it. */
-export function choose(yes) {
-  no = !yes; let kept = true; try { localStorage.setItem(OFF, yes ? '0' : '1'); } catch { kept = false; }
-  if (no) stop(); ask(); return kept;
+/** The switches, here and on the privacy page. False means the browser wouldn't save it. */
+export function choose({ analytics, ads }) {
+  const was = left('analytics'), v = analytics ? (ads ? '0' : 'ads') : ads ? 'analytics' : '1'; let kept = true;
+  try { localStorage.setItem(OFF, v); unsaved = null; } catch { unsaved = v; kept = false; }
+  follow(); if (analytics && !was) { hog?.reset(true); hog?.set_config({ disable_persistence: false }); if (asked) begin(); } return kept;
 }
-/** Only necessary: drops what's waiting to go, and clears what the two of them kept here. */
-function stop() {
+/** Does what they picked: a kind that's off stops at once, and what it kept here goes. */
+function follow() { if (!left('analytics')) stopAnalytics(); if (!left('ads')) stopAds(); ask(); }
+const forget = (...cookies) => { for (const c of cookies) for (const d of ['', location.hostname, location.hostname.replace(/^www\./, '')]) document.cookie = `${c}=; path=/; max-age=0${d && `; domain=${d}`}`; };
+function stopAnalytics() {
   if (hog) { for (const q of [hog._requestQueue, hog._retryQueue]) if (q) q._queue = []; hog.set_config({ disable_persistence: true }); }
-  box?.remove(); box = frame = null;
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (k === LATER || /^(__)?ph_/.test(k)) s.removeItem(k); } catch { /* nothing was kept */ }
-  for (const c of ['_fbp', '_fbc']) for (const d of ['', location.hostname, location.hostname.replace(/^www\./, '')]) document.cookie = `${c}=; path=/; max-age=0${d && `; domain=${d}`}`;
 }
-/** The banner, until they've picked. It tells --ask how tall it is, so app.css can move things out from under it. */
+function stopAds() { box?.remove(); box = frame = null; forget('_fbp', '_fbc'); }
+
+/** The banner, until they've picked, and the settings it opens. It tells --ask how tall it is, so app.css can move things out from under it. */
 function ask() {
-  const b = typeof document === 'object' && document.getElementById?.('cookies'); if (!b) return;
-  b.hidden = !(ids?.posthog || ids?.meta) || !allowed() || read(OFF) !== null; document.getElementById('cookieAds').hidden = !ids?.meta || !inUS();
-  document.getElementById('cookieOk').onclick = () => { choose(true); b.hidden = true; }; document.getElementById('cookieNo').onclick = () => { choose(false); };
+  const $ = (id) => document.getElementById(id), b = typeof document === 'object' && document.getElementById && $('cookies'); if (!b) return; const have = kinds(), box = $('cookieBox'), sw = { analytics: $('cookieAnalytics'), ads: $('cookieAds') };
+  b.hidden = !have.length || !allowed() || picked() !== null; $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
+  const save = () => { const a = sw.analytics.checked; choose({ analytics: a, ads: have.includes('ads') ? sw.ads.checked : a }); }; // no ads switch showing: a no to analytics is a no to both
+  for (const k of ['analytics', 'ads']) { sw[k].checked = left(k); sw[k].onchange = save; $(k === 'ads' ? 'cookieAdsRow' : 'cookieAnalyticsRow').hidden = !have.includes(k); }
+  $('cookieOk').onclick = () => { choose({ analytics: true, ads: true }); }; $('cookieMore').onclick = () => { box.showModal(); }; $('cookieDone').onclick = () => { save(); box.close(); };
   const fit = () => { document.documentElement.style.setProperty('--ask', `${b.offsetHeight}px`); }; fit(); if (!b.watched && globalThis.ResizeObserver) { b.watched = true; new ResizeObserver(fit).observe(b); }
 }
 
@@ -64,32 +73,32 @@ const keep = (list) => { try { if (list.length) localStorage.setItem(LATER, JSON
 
 /** Rounds get finished where there's no signal, so an event waits on the device until there is one. */
 export function count(name, details = {}) {
-  if ((test && !asked) || !allowed() || !(name in EVENTS)) return;
+  if ((test && !asked) || !(name in EVENTS) || !(on('analytics') || (META[name] && on('ads')))) return;
   keep([...waiting(), { name, details, at: Date.now() }]); flush();
 }
 function flush() {
-  if (!ids || navigator.onLine === false) return; if (!allowed() || !(ids.posthog || ids.meta)) return keep([]);
-  if (ids.posthog && !hog) return; const list = waiting(); keep([]);
+  if (!ids || navigator.onLine === false) return; if (!(ids.posthog && on('analytics')) && !(ids.meta && on('ads'))) return keep([]);
+  if (ids.posthog && on('analytics') && !hog) return; const list = waiting(); keep([]);
   for (const { name, details, at } of list) {
     const late = at < arrived || Date.now() - at > 60e3; // a day-old round finished isn't part of this visit
-    hog?.capture(name, { ...details, late, at }); if (!late) toMeta(name, details);
+    if (on('analytics')) hog?.capture(name, { ...details, late, at }); if (!late) toMeta(name, details);
   }
 }
 
 /** Meta's code runs in an empty page of its own (meta.html), where there are no forms, names, courses or scores for it to read. */
 function toMeta(name, details) {
-  const say = typeof META[name] === 'function' ? META[name](details) : META[name]; if (!ids.meta || !say || !inUS()) return;
+  const say = typeof META[name] === 'function' ? META[name](details) : META[name]; if (!ids.meta || !say || !inUS() || !on('ads')) return;
   frame ||= new Promise((ready) => {
     const f = box = document.createElement('iframe'), ad = new URLSearchParams(location.search).get('fbclid'); f.hidden = true; f.title = 'Ad measurement'; f.referrerPolicy = 'no-referrer'; f.src = `meta.html${/^[\w-]{1,500}$/.test(ad || '') ? `?fbclid=${ad}` : ''}`;
     f.onload = () => { const fbq = f.contentWindow?.fbq; if (!fbq) return; fbq('set', 'autoConfig', false, ids.meta); fbq('init', ids.meta); ready(fbq); }; document.body.append(f);
   });
-  frame.then((fbq) => { if (allowed()) fbq(...say); });
+  const mine = frame; frame.then((fbq) => { if (on('ads') && mine === frame) fbq(...say); });
 }
 
 /** Called once as the app opens. `given` is only for test-count.html. */
 export function start(given) {
   if (test && !given) return asked; return asked ||= (async () => {
-    addEventListener('online', () => { begin(given); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e) => { if (e.key && e.key !== OFF) return; if (read(OFF) === '0') no = false; if (optedOut()) stop(); ask(); }); // they picked on the privacy page, or in another tab
+    addEventListener('online', () => { begin(given); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e) => { if (e.key ? e.key !== OFF : !e.persisted) return; if (e.key) unsaved = null; follow(); begin(given); }); // they picked on the privacy page, or in another tab
     await begin(given);
   })();
 }
@@ -97,8 +106,8 @@ async function begin(given) {
   if (!allowed()) return; try {
     if (!ids) { const r = given ? null : await fetch('count.json', { cache: 'no-store' }); ids = given || (r.ok ? await r.json() : {}); }
     ask();
-    if (ids.posthog && !hog) {
-      const { default: posthog } = await import('../vendor/posthog.js'); if (hog || !allowed()) return;
+    if (ids.posthog && on('analytics') && !hog) {
+      const { default: posthog } = await import('../vendor/posthog.js'); if (hog || !on('analytics')) return flush();
       posthog.init(ids.posthog.token, {
         api_host: ids.posthog.host, defaults: '2026-08-30', before_send: clean, person_profiles: 'identified_only', persistence: inUS() ? 'localStorage' : 'memory', // no cookie either way
         autocapture: false, capture_pageview: false, capture_pageleave: true, // its click tracking would send what's written on the buttons, like courses near you

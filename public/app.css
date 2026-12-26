@@ -165,7 +165,7 @@ dialog::backdrop{background:#0b1f17b3}dialog[open]{animation:rise .2s ease-out}@
 dialog>.bb-h2,dialog>div>.bb-h2{margin-bottom:12px}dialog h3{font:700 18px/1.2 var(--bb-font-text);margin:20px 0 6px}
 dialog .wide{margin-top:16px}dialog .bb-btn-quiet.wide{margin-top:6px}
 .stack{display:grid;gap:10px}
-dialog label{display:flex;gap:14px;padding:13px 0;border-top:1.5px solid var(--line);align-items:flex-start}dialog label small{display:block;color:var(--soft);font-size:15px;line-height:1.35}
+dialog label,.switches label{display:flex;gap:14px;padding:13px 0;border-top:1.5px solid var(--line);align-items:flex-start}dialog label small,.switches small{display:block;color:var(--soft);font-size:15px;line-height:1.35}
 input[type=checkbox]{width:30px;height:30px;accent-color:var(--bb-fairway-deep);margin:0;flex:none}
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.row>button{flex:1;white-space:nowrap}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:12px 0}.seg button{padding:0 6px;font-size:16px}.seg button[aria-pressed=true],#dial button[aria-pressed=true]{background:var(--bb-text);color:var(--bb-bg)}
