@@ -25,7 +25,7 @@ document.addEventListener('load', (e) => {
   const f = w.fetch; w.fetch = (u, o = {}) => (fb(u?.url || u) ? (hit(u?.url || u, o.body), Promise.resolve(new w.Response(''))) : f.call(w, u, o)); w.navigator.sendBeacon = (u, b) => { hit(u, b); return true; }; w.HTMLFormElement.prototype.submit = function () { hit(this.action, new w.FormData(this)); };
   show('Meta’s page', `${w.location.href}, its code ${w.fbq?.callMethod ? 'loaded' : 'did NOT load'}`, w.location.href);
 }, true);
-Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok) { const go = () => ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); go(); return setInterval(go, 1000); }, clearWatch: clearInterval, getCurrentPosition(ok) { ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); } } });
+Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok) { const go = () => ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); go(); return setInterval(go, 1000); }, clearWatch(i) { clearInterval(i); }, getCurrentPosition(ok) { ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); } } });
 for (const [k, v] of [['webdriver', false], ['userAgent', navigator.userAgent.replace(/; compatible;[^)]*|Headless/g, '')], ['userAgentData', undefined]]) Object.defineProperty(navigator, k, { configurable: true, value: v }); // PostHog skips test browsers
 { const r = Intl.DateTimeFormat.prototype.resolvedOptions, timeZone = q.get('tz') || 'America/Los_Angeles'; Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...r.call(this), timeZone }; }; }
 addEventListener('input', (e) => { if (e.target.value) typed.add(e.target.value); }, true); 
