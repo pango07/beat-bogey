@@ -38,7 +38,7 @@ Meta is also off outside the US, going by the device's time zone, and there Post
 
 ## The cookie banner
 
-Counting starts on. The banner at the bottom shows until someone picks OK or changes a switch, and never over the yardages. Change settings opens a switch for each kind: Necessary (always on), Analytics and Advertising. A switch works the moment it's tapped. Outside the US there's no Advertising switch, because there's no advertising there. The privacy page has the same switches, and that's where the companies are named. The banner only shows when a build has an ID and the browser hasn't already said no.
+Counting starts on. The banner at the bottom shows until someone picks OK or changes a switch, and never over the yardages or the home screen guide. On an iPhone, what they picked comes along to the home screen. Change settings opens a switch for each kind: Necessary (always on), Analytics and Advertising. A switch works the moment it's tapped. Outside the US there's no Advertising switch, because there's no advertising there. The privacy page has the same switches, and that's where the companies are named. The banner only shows when a build has an ID and the browser hasn't already said no.
 
 `posthog-js` is pinned to one version, because `stopAnalytics()` in `count.js` empties two of its own queues. Check that still works before moving to a newer one.
 

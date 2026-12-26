@@ -24,10 +24,15 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.started` | The start screen has been passed. Without it, the app opens there | `1` |
 | `gg.tees` | Course rating the player typed in, and a slope from versions that asked for one. New rounds take a copy | `{ id: { rating, slope? } }` |
 | `gg.pars` | Pars the player corrected. New rounds take a copy, so an old round keeps its own | `{ id: [4, 3, ...] }` |
+| `gg.phone` | The home screen guide: `asked` once they've seen it, `hide` once they've hidden its card. [HOME_SCREEN.md](HOME_SCREEN.md) | `"asked"` |
 | `gg.installed` | It has been opened from the home screen, so that's only counted once | `1` |
 | `gg.nocount` | What they picked in the cookie settings: `0` is everything on, `1` is only necessary, `analytics` or `ads` is just that one off. Never clear it | `1` |
 | `gg.later` | Things to count once there's a signal, the last 50. [TRACKING.md](TRACKING.md) | `[{ name, details, at }]` |
 | `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.js` |
+
+## Cookies
+
+Besides the login, there are only these, and only on iPhones and iPads: `bb_go` and `bb_bring0` to `bb_bring7`, a copy of the above for the app on the home screen. [HOME_SCREEN.md](HOME_SCREEN.md) says how that works.
 
 ## Caches
 
@@ -41,7 +46,7 @@ A new file under `public/` reaches offline players only after `node tools/stamp.
 
 ## Playing without an account
 
-Already how it works: rounds live in `gg.rounds` and stay until the player deletes them or clears the browser's data. iPhones can also clear a website's storage after about a week without a visit, unless it was added to the Home Screen. Signing in later sends every round on the device up.
+Already how it works: rounds live in `gg.rounds` and stay until the player deletes them or clears the browser's data. iPhones can also clear a website's storage after about a week without a visit, unless it was added to the Home Screen, which is why [the guide](HOME_SCREEN.md) comes before the first round. Signing in later sends every round on the device up.
 
 ## What the handicap uses
 
