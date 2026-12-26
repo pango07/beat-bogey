@@ -28,6 +28,7 @@
 - **Handicap estimate:** unofficial, from your own rounds.
 - **Leaderboards:** for you and your friends, if you turn accounts on.
 - **Growth page:** for whoever runs it, with an alert when someone new starts playing.
+- **News:** whoever runs it can write to everyone who plays. Notifications are up to each player.
 - **Over 5,800 US courses.**
 
 ## Try it
