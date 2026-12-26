@@ -24,10 +24,10 @@ const plain = (v) => typeof v === 'boolean' || Number.isFinite(v) || (typeof v =
 export function clean(e) {
   if (!e || !allowed() || !(e.event in EVENTS || e.event === '$pageview' || e.event === '$pageleave')) return null;
   const p = e.properties || {}, own = EVENTS[e.event] || [], late = p.late === true, out = { $current_url: location.origin + location.pathname };
-  for (const k of KEEP) if (['string', 'number', 'boolean'].includes(typeof p[k]) && !(late && /^\$(session|window)_id$/.test(k))) out[k] = k.startsWith('utm_') ? String(p[k]).replace(/[^\w .-]/g, '').slice(0, 80) : p[k];
+  for (const k of KEEP) if (['string', 'number', 'boolean'].includes(typeof p[k]) && !(late && /^\$(session_id|window_id|pageview_id|time)$/.test(k))) out[k] = k.startsWith('utm_') ? String(p[k]).replace(/[^\w .-]/g, '').slice(0, 80) : p[k];
   for (const k of own) if (plain(p[k])) out[k] = p[k];
   if (late) out.late = true; if (p.$referring_domain) out.$referrer = p.$referring_domain === '$direct' ? '$direct' : `https://${p.$referring_domain}/`;
-  return { uuid: e.uuid, event: e.event, timestamp: e.timestamp, properties: out };
+  return { uuid: e.uuid, event: e.event, timestamp: Number.isFinite(p.at) ? new Date(p.at) : e.timestamp, properties: out }; // set here, because telling PostHog's code an old time makes it start a new visit
 }
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -57,7 +57,7 @@ function flush() {
   if (ids.posthog && !hog) return; const list = waiting(); keep([]);
   for (const { name, details, at } of list) {
     const late = at < arrived || Date.now() - at > 60e3; // a day-old round finished isn't part of this visit
-    hog?.capture(name, { ...details, ...(late && { late: true }) }, { timestamp: new Date(at) }); if (!late) toMeta(name, details);
+    hog?.capture(name, { ...details, late, at }); if (!late) toMeta(name, details);
   }
 }
 

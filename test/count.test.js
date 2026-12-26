@@ -18,7 +18,7 @@ test('PostHog gets only what’s on the list', async () => {
   assert.deepEqual(e, { uuid: 'u', event: 'round_started', timestamp: new Date(0), properties: { $current_url: 'https://www.beatbogey.com/', $session_id: 's', $referring_domain: 'mail.example.com', $referrer: 'https://mail.example.com/', utm_source: 'ig', utm_campaign: 'springb33', holes: 18 } });
   assert.equal(clean(sent('course_picked', { kind: 'Oak Creek, Irvine' })).properties.kind, undefined, 'a listed detail can’t carry a name'); assert.equal(clean(sent('course_picked', { holes: { lat: 1 } })).properties.holes, undefined);
   for (const other of ['$autocapture', '$snapshot', '$identify', '$exception', '$web_vitals', 'anything']) assert.equal(clean(sent(other)), null, other);
-  const late = clean(sent('round_finished', { holes: 18, late: true, $session_id: 's', $window_id: 'w' })).properties; assert.equal(late.late, true); assert.ok(!('$session_id' in late || '$window_id' in late), 'yesterday’s round isn’t part of this visit');
+  const old = clean(sent('round_finished', { holes: 18, late: true, at: 5e11, $session_id: 's', $window_id: 'w' })), late = old.properties; assert.equal(late.late, true); assert.equal(+old.timestamp, 5e11, 'it keeps the time it happened'); assert.ok(!('at' in late)); assert.ok(!('$session_id' in late || '$window_id' in late), 'yesterday’s round isn’t part of this visit');
 });
 
 test('nothing is counted after a no, or from a private link', async () => {
