@@ -57,6 +57,7 @@
         <button id="goIn" class="bb-btn-quiet bb-btn">Log in</button>
       </div>
       <p id="guestNote">No account? Your scores stay in this browser. Some phones clear that after a week away, unless Beat Bogey is on your home screen.</p>
+      <p id="counted" hidden>We count visits to improve the app<span id="countedAds" hidden>, and Meta counts them to check our ads</span>. Your GPS position is never part of it. <a href="privacy.html#choices">Your choices</a></p>
     </div>
     <div id="model"><img src="brand/hero.webp" alt="A golf hole as a small 3D model, with a pond along the left side" width="1029" height="1043"></div>
     <a id="more" href="#land">See what it does</a>
@@ -122,7 +123,7 @@
     <footer>
       <p>Course shapes © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>, ODbL. Heights from the U.S. Geological Survey. Trees by Meta and the World Resources Institute, CC BY 4.0. Wind from the National Weather Service.</p>
       <p>The handicap here is an estimate for fun. It isn’t official and can’t be used where an official one is needed.</p>
-      <p><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a> <a id="source" href="https://github.com/pango07/beat-bogey" rel="noopener">Source code</a></p>
+      <p><a href="privacy.html">Privacy</a> <a href="privacy.html#choices">Your privacy choices</a> <a href="terms.html">Terms</a> <a id="source" href="https://github.com/pango07/beat-bogey" rel="noopener">Source code</a></p>
     </footer>
   </div>
 </main>
@@ -254,7 +255,7 @@
 <dialog id="courseBox"><div id="courseBody"></div></dialog>
 <dialog id="roundBox"><div id="roundBody"></div></dialog>
 <dialog id="hcpBox"><h2 class="bb-h2">Handicap estimate</h2><div id="hcpBody"></div><button id="hcpClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
-<dialog id="aboutBox"><h2 class="bb-h2">About</h2><p>Beat Bogey is free golf GPS with a game in it. It works with no signal once a course is saved.</p><p class="fine">Course shapes © OpenStreetMap contributors, ODbL. Heights from the U.S. Geological Survey. Trees by Meta and the World Resources Institute, CC BY 4.0. Wind from the National Weather Service. 3D by three.js, MIT. Type: Kanit and Barlow, SIL Open Font License.</p><p class="fine">Yardages, slopes, wind and the handicap are estimates. Look up before you swing, and trust your eyes first.</p><p><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p><button id="aboutClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="aboutBox"><h2 class="bb-h2">About</h2><p>Beat Bogey is free golf GPS with a game in it. It works with no signal once a course is saved.</p><p class="fine">Course shapes © OpenStreetMap contributors, ODbL. Heights from the U.S. Geological Survey. Trees by Meta and the World Resources Institute, CC BY 4.0. Wind from the National Weather Service. 3D by three.js, MIT. Type: Kanit and Barlow, SIL Open Font License.</p><p class="fine">Yardages, slopes, wind and the handicap are estimates. Look up before you swing, and trust your eyes first.</p><p><a href="privacy.html">Privacy</a> <a href="privacy.html#choices">Your privacy choices</a> <a href="terms.html">Terms</a></p><button id="aboutClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="accountBox"><h2 id="accountTitle" class="bb-h2"></h2><div id="accountBody"></div><button id="accountClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <script type="module" src="ui/app.js"></script>
 </body>

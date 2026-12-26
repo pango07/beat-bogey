@@ -15,12 +15,13 @@
     "test": "npm run ready && node --test test/*.test.js",
     "courses": "node tools/courses.mjs",
     "db": "node --env-file-if-exists=.env server/migrate.js",
-    "build": "node tools/courses.mjs && node tools/stamp.mjs && node server/migrate.js && node server/check.js",
-    "ready": "node tools/courses.mjs --quiet && node tools/stamp.mjs"
+    "build": "node tools/courses.mjs && node tools/count.mjs --build && node tools/stamp.mjs && node server/migrate.js && node server/check.js",
+    "ready": "node tools/courses.mjs --quiet && node tools/count.mjs && node tools/stamp.mjs"
   },
   "dependencies": {
     "better-auth": "^1.7.32",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "posthog-js": "^1.467.13"
   },
   "engines": {
     "node": ">=22.9"

@@ -13,6 +13,8 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `BETTER_AUTH_SECRET` | Long random text that signs people's sign-ins. Make one with `openssl rand -base64 32`, and keep it secret. |
 | `OPEN_SIGNUP` | `1` lets anyone make an account. Without it, new people need an invite. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Lets people reset their own password by email, through [Resend](https://resend.com). |
+| `POSTHOG_TOKEN`, `POSTHOG_HOST` | Counts how the app gets used, in your own [PostHog](https://posthog.com) project. The token starts with `phc_`, and the address is like `https://us.i.posthog.com`. |
+| `META_PIXEL_ID` | Counts visits from your own Facebook and Instagram ads. [What both of them get](TRACKING.md). |
 | `TRUSTED_HOSTS` | Other addresses of the same site, with commas, like `example.com,www.example.com`. Needed when people sign in at more than one. |
 | `BETTER_AUTH_URL` | The site's full address. Only needed when you host it somewhere other than Vercel. |
 
@@ -30,7 +32,7 @@ Preview copies use their own tables, which start empty at every build. Testing n
 ## Before other people use it
 
 - Give it your own name and logo. The MIT license doesn't cover ours.
-- Rewrite `public/privacy.html` and `public/terms.html`. They describe beatbogey.com, not your site.
+- Rewrite `public/privacy.html` and `public/terms.html`. They describe beatbogey.com, not your site. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
 - Keep the map credits on the start screen and in About. The [course data's license](../DATA-LICENSE.md) needs them.
 - The handicap estimate is our own math, not the official formula. `METHOD` in `public/core/handicap.js` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
 - Search engines are told to stay away. To be found, take `X-Robots-Tag` out of `vercel.json` and the `robots` line out of `public/index.html`.

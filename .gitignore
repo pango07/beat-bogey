@@ -1,5 +1,7 @@
 node_modules/
 public/library/
+public/count.json
+public/vendor/posthog.js
 .env*
 !.env.example
 .vercel/

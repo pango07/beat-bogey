@@ -2,6 +2,7 @@
 import { $, el, btn, over, dayName, scoreMark } from './bits.js';
 import { tally } from '../core/rounds.js';
 import { match, tell, mark } from '../core/bogey.js';
+import { count } from './count.js';
 import { handicap, show, teeOk, counted, NEEDS, METHOD } from '../core/handicap.js';
 
 const strokes = (r) => Object.values(r.scores).reduce((a, b) => a + b, 0);
@@ -67,7 +68,8 @@ export class Rounds {
   /** Closes a round and shows how it went. */
   finish(r) {
     const c = this.io.course(r.course, r), before = handicap(this.io.rounds().filter((q) => q !== r), (r) => this.io.course(r.course, r)?.pars || null).value; r.done = true; this.io.change(r);
-    const t = tally(r.scores, c.pars), m = { ...match(r.scores, c.pars), over: true }, marks = Object.entries(r.scores).map(([h, v]) => mark(v, c.pars[h - 1])), n = (k) => marks.filter((x) => x === k).length, plural = (k, one, many) => k > 0 && el('span', { textContent: `${k} ${k === 1 ? one : many}` }), box = $('roundBox'), a = this.io.account;
+    const t = tally(r.scores, c.pars); count('round_finished', { holes: c.pars.length, played: t.thru });
+    const m = { ...match(r.scores, c.pars), over: true }, marks = Object.entries(r.scores).map(([h, v]) => mark(v, c.pars[h - 1])), n = (k) => marks.filter((x) => x === k).length, plural = (k, one, many) => k > 0 && el('span', { textContent: `${k} ${k === 1 ? one : many}` }), box = $('roundBox'), a = this.io.account;
     const line = el('p', { className: 'lead' }), say = () => { const now = this.estimate.value; line.textContent = now === null ? '' : before === null || before === now ? `Handicap estimate: ${show(now)}` : `Handicap estimate: ${show(now)}, was ${show(before)}`; }; say();
     $('roundBody').replaceChildren(el('div', { className: 'done' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { className: 'bb-title', textContent: tell(m) }), el('p', { className: 'num', textContent: t.total }), el('p', { className: 'lead', textContent: `${over(t.over)} at ${c.name}${t.thru < c.pars.length ? `, ${t.thru} holes` : ''}` }),
       el('div', { className: 'medals' }, plural(n('eagle'), 'eagle', 'eagles'), plural(n('birdie'), 'birdie', 'birdies'), plural(n('par'), 'par', 'pars'), plural(n('bogey'), 'bogey', 'bogeys')), line), this.card(r, c));
