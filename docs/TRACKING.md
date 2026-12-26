@@ -30,11 +30,17 @@ Your position, course names, scores, shots, clubs, names, emails, invite links a
 ## When it's off
 
 - In a browser that sends Global Privacy Control or Do Not Track.
-- After "Don't count me" on the privacy page.
+- After "Only necessary", on the cookie banner or the privacy page. That also drops anything waiting to go and clears what both of them kept on the device.
 - In `npm run dev`, tests and Vercel's preview copies, even when the IDs are set there.
 - With an ad blocker. The app never waits for any of this.
 
 Meta is also off outside the US, going by the device's time zone, and there PostHog keeps nothing on the device.
+
+## The cookie banner
+
+Counting starts on. The banner at the bottom shows until someone picks OK or Only necessary, and never over the yardages. The privacy page can change it later. It only shows when a build has an ID and the browser hasn't already said no.
+
+`posthog-js` is pinned to one version, because `stop()` in `count.js` empties two of its own queues. Check that still works before moving to a newer one.
 
 ## Adding an event
 

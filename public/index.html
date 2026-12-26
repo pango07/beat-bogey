@@ -45,6 +45,12 @@
 </head>
 <body>
 
+<!-- Shows until they pick, when PostHog or the Meta Pixel is on. ui/count.js runs it. -->
+<section id="cookies" aria-label="Cookies" hidden>
+  <p>We use cookies and similar tools to see how the app gets used<span id="cookieAds" hidden>, and Meta uses them to check our ads</span>. They never get your GPS position. <a href="privacy.html#count">What they get</a></p>
+  <div><button id="cookieNo" class="bb-btn">Only necessary</button><button id="cookieOk" class="bb-btn">OK</button></div>
+</section>
+
 <!-- The first screen. In a browser, the landing page carries on below it. -->
 <main id="start" class="screen" hidden>
   <section id="hero">
@@ -57,7 +63,6 @@
         <button id="goIn" class="bb-btn-quiet bb-btn">Log in</button>
       </div>
       <p id="guestNote">No account? Your scores stay in this browser. Some phones clear that after a week away, unless Beat Bogey is on your home screen.</p>
-      <p id="counted" hidden>We count visits to improve the app<span id="countedAds" hidden>, and Meta counts them to check our ads</span>. Your GPS position is never part of it. <a href="privacy.html#choices">Your choices</a></p>
     </div>
     <div id="model"><img src="brand/hero.webp" alt="A golf hole as a small 3D model, with a pond along the left side" width="1029" height="1043"></div>
     <a id="more" href="#land">See what it does</a>

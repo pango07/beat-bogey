@@ -21,7 +21,7 @@
   "dependencies": {
     "better-auth": "^1.7.32",
     "pg": "^8.23.1",
-    "posthog-js": "^1.467.13"
+    "posthog-js": "1.467.13"
   },
   "engines": {
     "node": ">=22.9"

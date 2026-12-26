@@ -33,6 +33,16 @@ test('with no signal it waits on the device, and the switch clears it', async ()
   localStorage.setItem('ph_x_posthog', '1'); assert.ok(b.choose(false)); assert.ok(b.optedOut()); b.count('round_started', {}); assert.equal(b.kept['gg.later'], undefined); assert.ok(b.choose(true)); assert.ok(!b.optedOut());
 });
 
+test('the cookie banner shows until they pick, and only when something is on', async () => {
+  const on = { posthog: { token: 'x', host: 'https://x.invalid' }, meta: '1234567890' }, show = async (given, more) => {
+    const b = await browser(undefined, more), el = {}; document.getElementById = (id) => (el[id] ||= { hidden: true, offsetHeight: 90 }); document.documentElement = { style: { setProperty() {} } };
+    await b.start(given); return { b, el };
+  };
+  const { b, el } = await show(on); assert.equal(el.cookies.hidden, false); assert.ok(!b.optedOut(), 'on until they say no'); el.cookieNo.onclick(); assert.equal(el.cookies.hidden, true); assert.ok(b.optedOut()); assert.equal(b.kept['gg.nocount'], '1');
+  const ok = await show(on); ok.el.cookieOk.onclick(); assert.equal(ok.el.cookies.hidden, true); assert.ok(!ok.b.optedOut()); assert.equal(ok.b.kept['gg.nocount'], '0');
+  for (const [why, given, more] of [['no IDs', {}], ['said OK', on, { kept: { 'gg.nocount': '0' } }], ['said no', on, { kept: { 'gg.nocount': '1' } }], ['the browser says no', on, { nav: { globalPrivacyControl: true } }]]) assert.notEqual((await show(given, more)).el.cookies?.hidden, false, why);
+});
+
 test('the app only counts events and details that are listed, and the docs list them all', async () => {
   const { EVENTS } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), used = new Set();
   for (const f of readdirSync(root + 'public/ui').filter((x) => x !== 'count.js')) for (const m of readFileSync(`${root}public/ui/${f}`, 'utf8').matchAll(/\bcount\('(\w+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }

@@ -4,7 +4,7 @@
 // Runs the real app with made-up IDs, and shows every request PostHog and Meta would get. They're caught here, so nothing is sent.
 // Tap the black box to fold it away, and again to bring it back.
 // It looks through each one for the made-up position, course names and whatever you type, and says so in capitals if it finds any.
-// &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form. &debug=1 adds what PostHog's own code says.
+// &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form. &hide=1 hides the box, for pictures. &debug=1 adds what PostHog's own code says.
 const q = new URLSearchParams(location.search), out = Object.assign(document.createElement('div'), { id: 'caught' }), all = [], HERE = { latitude: 33.65432, longitude: -117.76543 }, typed = new Set();
 if (!q.has('keep')) localStorage.clear();
 const courses = await (await fetch('courses/index.json')).json(), never = () => [...courses.map((c) => c.name), '33.65', '117.76', ...typed].filter((t) => t.length > 3);
@@ -31,6 +31,7 @@ for (const [k, v] of [['webdriver', false], ['userAgent', navigator.userAgent.re
 addEventListener('input', (e) => { if (e.target.value) typed.add(e.target.value); }, true); 
 if (q.has('old')) localStorage.setItem('gg.later', JSON.stringify([{ name: 'round_finished', details: { holes: 18, played: 18 }, at: Date.now() - 864e5 }]));
 out.onclick = () => { if (getSelection().isCollapsed) out.classList.toggle('small'); out.scrollTop = 1e6; };
+if (q.has('hide')) out.hidden = true;
 const doc = new DOMParser().parseFromString(await (await real('./')).text(), 'text/html');
 document.head.append(...[...doc.head.children].filter((e) => e.tagName !== 'TITLE').map((e) => document.importNode(e, true)));
 document.body.append(...[...doc.body.children].filter((e) => e.tagName !== 'SCRIPT').map((e) => document.importNode(e, true)), out);

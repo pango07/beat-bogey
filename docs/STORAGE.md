@@ -24,7 +24,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.tees` | Course rating the player typed in, and a slope from versions that asked for one. New rounds take a copy | `{ id: { rating, slope? } }` |
 | `gg.pars` | Pars the player corrected. New rounds take a copy, so an old round keeps its own | `{ id: [4, 3, ...] }` |
 | `gg.installed` | It has been opened from the home screen, so that's only counted once | `1` |
-| `gg.nocount` | The player chose not to be counted. Never clear it | `1` |
+| `gg.nocount` | What they picked on the cookie banner: `1` is Only necessary, `0` is OK. Never clear it | `1` |
 | `gg.later` | Things to count once there's a signal, the last 50. [TRACKING.md](TRACKING.md) | `[{ name, details, at }]` |
 | `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.js` |
 
