@@ -1,16 +1,19 @@
 <!doctype html><meta charset="utf-8"><title>What gets counted, test</title>
-<style>#caught{position:fixed;inset:auto 0 0;height:34dvh;overflow:auto;z-index:99999;background:#000;color:#cfc;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap;user-select:text;-webkit-user-select:text}#caught b{color:#ff0}</style>
+<style>#caught{position:fixed;inset:auto 0 0;height:34dvh;overflow:auto;z-index:99999;background:#000;color:#cfc;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#caught b{color:#ff0}</style>
 <script type="module">
 // Runs the real app with made-up IDs, and shows every request PostHog and Meta would get. They're caught here, so nothing is sent.
 // It looks through each one for the made-up position, course names and whatever you type, and says so in capitals if it finds any.
-// &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form.
+// &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form. &debug=1 adds what PostHog's own code says.
 const q = new URLSearchParams(location.search), out = Object.assign(document.createElement('div'), { id: 'caught' }), all = [], HERE = { latitude: 33.65432, longitude: -117.76543 }, typed = new Set();
+if (!q.has('keep')) localStorage.clear();
 const courses = await (await fetch('courses/index.json')).json(), never = () => [...courses.map((c) => c.name), '33.65', '117.76', ...typed].filter((t) => t.length > 3);
 const show = (who, what, raw) => { const text = decodeURIComponent(String(raw).replace(/%(?![0-9a-f]{2})/gi, '%25')), bad = never().filter((t) => text.toLowerCase().includes(t.toLowerCase())); all.push(raw); out.append(Object.assign(document.createElement('b'), { textContent: `${who}  ` }), `${what}\n`, bad.length ? `LEAKED: ${bad}\n` : ''); out.scrollTop = 1e6; };
 async function hog(body) {
   let b = body instanceof Blob ? await body.arrayBuffer() : body; if (typeof b !== 'string') { const u = new Uint8Array(b.buffer || b); b = await new Response(u[0] === 31 ? new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')) : u).text(); }
   const d = JSON.parse(b); for (const e of [].concat(d.batch || d.data || d)) show('PostHog', `${e.event} ${JSON.stringify(e.properties)}`, JSON.stringify(e));
 }
+for (const t of ['error', 'unhandledrejection']) addEventListener(t, (e) => show('Error', String(e.message || e.reason?.stack || e.reason), ''));
+if (q.has('debug')) { localStorage.setItem('ph_debug', 'true'); for (const k of ['log', 'warn', 'error']) { const was = console[k]; console[k] = (...a) => { was(...a); if (/PostHog/.test(a[0])) show('Log', a.map((x) => { try { return typeof x === 'string' ? x : JSON.stringify(x); } catch { return String(x); } }).join(' ').slice(0, 400), ''); }; } show('Browser', `${navigator.userAgent} ${navigator.webdriver} ${JSON.stringify(navigator.userAgentData)} ${document.visibilityState}`, ''); }
 const isHog = (u) => String(u).startsWith('https://posthog.invalid'), real = fetch; window.fetch = (u, o = {}) => { const a = u?.url || u; if (!isHog(a)) return real(u, o); hog(o.body); return Promise.resolve(new Response('{"status":1}')); };
 const beacon = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, b) => (isHog(u) ? (hog(b), true) : beacon(u, b));
 /** Meta's page: whatever its code asks facebook.com for, by any road, ends here. */
@@ -23,7 +26,7 @@ document.addEventListener('load', (e) => {
 Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok) { const go = () => ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); go(); return setInterval(go, 1000); }, clearWatch: clearInterval, getCurrentPosition(ok) { ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); } } });
 for (const [k, v] of [['webdriver', false], ['userAgent', navigator.userAgent.replace('Headless', '')], ['userAgentData', undefined]]) Object.defineProperty(navigator, k, { configurable: true, value: v }); // PostHog skips test browsers
 { const r = Intl.DateTimeFormat.prototype.resolvedOptions, timeZone = q.get('tz') || 'America/Los_Angeles'; Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...r.call(this), timeZone }; }; }
-addEventListener('input', (e) => { if (e.target.value) typed.add(e.target.value); }, true); if (!q.has('keep')) localStorage.clear();
+addEventListener('input', (e) => { if (e.target.value) typed.add(e.target.value); }, true); 
 if (q.has('old')) localStorage.setItem('gg.later', JSON.stringify([{ name: 'round_finished', details: { holes: 18, played: 18 }, at: Date.now() - 864e5 }]));
 const doc = new DOMParser().parseFromString(await (await real('./')).text(), 'text/html');
 document.head.append(...[...doc.head.children].filter((e) => e.tagName !== 'TITLE').map((e) => document.importNode(e, true)));
