@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { expand, waiting, find, order, area } from '../public/core/library.js';
+import { expand, waiting, still, find, order, area } from '../public/core/library.js';
 import { loadPack } from '../public/core/pack.js';
 import { loadScene } from '../public/core/scene.js';
+import { lengthFrom } from '../public/core/tees.js';
 import { faults } from '../tools/library/check.mjs';
 const dir = new URL('../public/library/', import.meta.url), raw = (f) => readFileSync(new URL(f, dir)), cat = JSON.parse(raw('catalog.json')), list = cat.courses.map((r) => expand(r, cat.base)), late = JSON.parse(raw('waiting.json')).courses.map(waiting);
 const own = JSON.parse(readFileSync(new URL('../public/courses/index.json', import.meta.url)));
@@ -33,4 +34,14 @@ test('before Near me: the area comes from the connection, rounded, and a useless
   const home = await ask(at('33.6638', '-117.9047', 'Costa%20Mesa')); assert.deepEqual(home, { lat: 33.7, lon: -117.9, city: 'Costa Mesa' }); assert.match(order([...own, ...list], area(home, own))[0].city, /, CA$/);
   assert.deepEqual(await ask({}), {}); assert.deepEqual(await ask(at('x', '1', '')), {}); assert.equal((await ask(at('33.7', '-117.9', '%E0%A4%A'))).city, '');
   assert.equal(area({}, own), null); assert.equal(area(null, own), null); assert.equal(area({ on: false }, own), null); assert.equal(area({ lat: 51.5, lon: -.1, city: 'London' }, own), null);
+});
+test('a course drawn by hand leaves the waiting list, and others of its name stay', () => {
+  const [here, far] = [[33.66, -117.88], [40.1, -75.2]].map(([lat, lon], i) => waiting(['Newport Beach Golf Course', 'Somewhere', lat, lon, 'holes'], i));
+  assert.deepEqual(still([here, far], own), [far]);
+});
+test('Newport Beach Golf Course, drawn by hand: every hole plays, and starts from the tee on the card', () => {
+  const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), p = loadPack(rd('courses/newport-beach-gc.json'));
+  assert.deepEqual(faults(p, loadScene(rd('scenes/newport-beach-gc.json'), rd('scenes/newport-beach-gc-trees.json').trees)), []);
+  const card = [146, 108, 90, 294, 113, 115, 279, 134, 152, 207, 129, 93, 156, 146, 320, 271, 235, 218];
+  p.holes.forEach((h, i) => { const off = Math.abs(lengthFrom(h.line[0], h) - card[i]); assert.ok(off < 6, `hole ${h.n} is ${off} yards off`); });
 });

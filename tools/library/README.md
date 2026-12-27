@@ -70,3 +70,30 @@ So expect about one wrong par in every eight courses or so, and tell the player 
 ## Sharing a new build
 
 `node tools/library/pack.mjs OUT` packs `public/library` into one archive a state. Commit everything in `OUT` to [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). Start that repo over with a single commit each time, or it grows by 730 MB a build. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.
+
+## Drawing a course by hand
+
+For a course the map has only half of. `traced.py` builds one GeoJSON from `traced/` straight into `public/courses` and `public/scenes`, in seconds and without the big downloads above:
+
+```
+python3 tools/library/traced.py newport-beach-gc "Newport Beach Golf Course" "Newport Beach, CA" public
+python3 tools/build_index.py && node tools/stamp.mjs
+```
+
+The tags are OpenStreetMap's: `golf=green`, `tee`, `hole` with `ref`, `par` and `handicap`, `fairway`, `bunker`, `water_hazard`. Each shape says where it came from in `source`.
+
+**Newport Beach Golf Course** had its 18 greens, 3 bunkers and paths in OpenStreetMap, but no hole lines, numbers or tees. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP), taken June to October 2016 and April to May 2020, as printed in the USGS topo maps of Newport Beach, about 1.5 m a pixel | Greens, sand, paths from the tees, mown strips, water |
+| USGS 1 m terrain, fall 2023 | Tee boxes and greens, which stand out as raised pads |
+| USGS laser brightness, December 2011 | Tee mats and concrete |
+
+Use only photos whose terms allow it. Google's and Apple's don't.
+
+Published course maps and Google Maps were looked at to check which hole is which and where the tee mats are now. No shape or picture comes from them.
+
+The hole numbers come from fitting the scorecard's 18 lengths to the tees and greens. Two sets of numbers are around for the white tees: 3,206 yards, used here, and another 3,180 that differs most on 13 (146 instead of 156). From the mats the drawing is 1.5 yards off that card on average, and 15 (5 yards) and 12 (4) are the furthest out. Some listings give 13 as 182, from a bare pad about 25 yards behind the mat. That pad is left out, so type 182 on the hole if you play from it.
+
+GolfTraxx's map of the course has 11 and 12 as here but 10 and 13 swapped. The lengths settle it: 207 yards only fits the green by the pond, and 156 and 182 only fit the one across the channel.

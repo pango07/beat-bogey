@@ -8,7 +8,7 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 
 | Name | What it does |
 | --- | --- |
-| `COURSES` | States to include, like `CA,NV`, or `all`. All of them is about 730 MB to download at each build. Without it you get the 26 courses in the repo. |
+| `COURSES` | States to include, like `CA,NV`, or `all`. All of them is about 730 MB to download at each build. Without it you get the 27 courses in the repo. |
 | `DATABASE_URL` | A Postgres database. Turns accounts on, together with the next one. |
 | `BETTER_AUTH_SECRET` | Long random text that signs people's sign-ins. Make one with `openssl rand -base64 32`, and keep it secret. |
 | `OPEN_SIGNUP` | `1` lets anyone make an account. Without it, new people need an invite. |

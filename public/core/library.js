@@ -13,6 +13,8 @@ export const REASONS = {
   par: 'The map doesn’t give every par yet.', survey: 'There’s no detailed height survey of its greens yet.', check: 'It didn’t pass the checks yet.',
 };
 export const waiting = ([name, city, lat, lon, why], i) => ({ id: `waiting-${i}`, name, city, lat, lon, why: REASONS[why] || REASONS.check });
+/** The waiting list without the courses that have been drawn by hand since it was made. */
+export const still = (wait, courses) => wait.filter((w) => !courses.some((c) => c.name === w.name && miles(c, w) < 2));
 
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '');
 /** Every word has to start some word of the name, the city or the state. */
