@@ -86,6 +86,7 @@ test('the home screen app takes over the browser’s number, unless it has one o
 }));
 
 test('the app only counts events and details that are listed, and the docs list them all', async () => {
+  const { EVENTS } = await browser(); for (const [name, own] of Object.entries(EVENTS)) for (const taken of ['at', 'late']) assert.ok(!own.includes(taken), `${name}: ${taken} already says when it happened`);
   const { EVENTS } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), used = new Set();
   for (const f of readdirSync(root + 'public/ui').filter((x) => x !== 'count.js')) for (const m of readFileSync(`${root}public/ui/${f}`, 'utf8').matchAll(/\bcount\('([$\w]+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }
   assert.deepEqual([...used].sort(), Object.keys(EVENTS).sort()); for (const e of used) assert.ok(docs.includes(`\`${e}\``), `docs/TRACKING.md is missing ${e}`);

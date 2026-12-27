@@ -13,7 +13,7 @@ const inUS = () => { try { return US.test(Intl.DateTimeFormat().resolvedOptions(
 /** Every event there is, and the only details that can go with it. */
 export const EVENTS = {
   landing_viewed: [], start_chosen: ['choice'], account_created: [], $screen: ['$screen_name'],
-  guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['at'], guide_left: ['at'], app_installed: [],
+  guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['step'], guide_left: ['step'], app_installed: [],
   course_picked: ['holes', 'kind'], course_saved: ['holes', 'kind'], play_opened: ['practice'], round_started: ['holes'], holes_scored: ['holes', 'played'], round_finished: ['holes', 'played'],
 };
 /** These happen as someone goes, so they're sent that moment instead of with the next few. */

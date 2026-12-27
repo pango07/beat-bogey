@@ -51,7 +51,7 @@ export class PhoneGuide {
     $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1); $('phoneBack').onclick = () => this.begin();
     $('phoneClip').onclick = () => { this.hold(!this.held); if (!this.held) this.clip(this.scene); };
     this.flat = matchMedia('(orientation:landscape) and (max-height:480px)'); this.flat.onchange = () => { if (!$('phone').hidden && this.turned !== undefined && this.p?.safari) setTimeout(() => this.begin(), 400); };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.watched) { this.watched = false; count('guide_left', { at: this.at }); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.watched) { this.watched = false; count('guide_left', { step: this.at }); } });
     $('phoneOut').onclick = () => { this.watched = false; count('guide_moved'); $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
   }
   /** On a phone or tablet, in a browser. Once it's on the home screen nobody sees any of this. */
@@ -70,7 +70,7 @@ export class PhoneGuide {
   link() { const id = this.io.card()?.id; return `?phone${id ? `=${id}` : ''}${ticketLink()}`; }
   /** PostHog has its number now, which may be after the guide came up. */
   ready() { if ($('phone').hidden) return; this.io.leave(); this.address(true); if (!$('phoneOffer').hidden) this.paintOffer(); }
-  quit() { if (this.stuck) { this.stuck = false; return this.begin(); } this.watched = false; count('guide_skipped', { at: this.at }); this.address(false); if (!this.store.get('phone')) this.store.set('phone', 'asked'); clearTimeout(this.timer); this.then(); }
+  quit() { if (this.stuck) { this.stuck = false; return this.begin(); } this.watched = false; count('guide_skipped', { step: this.at }); this.address(false); if (!this.store.get('phone')) this.store.set('phone', 'asked'); clearTimeout(this.timer); this.then(); }
 
   /** Why, and one button. `then` is where they were headed. */
   offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.address(true); this.paintOffer(); this.part('phoneOffer');

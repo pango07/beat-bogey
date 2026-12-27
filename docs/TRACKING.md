@@ -13,8 +13,8 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `guide_steps` | They tap Show me how | `kind` | |
 | `guide_moved` | They tap Open in Safari or Open in Chrome | | |
 | `guide_answered` | They answer Android's own install question | `yes` | |
-| `guide_skipped` | Not now, just play | `at`: `offer` or `steps` | |
-| `guide_left` | The page goes out of sight with the guide still up. On an iPhone that's leaving, or going to look for the new icon | `at` | |
+| `guide_skipped` | Not now, just play | `step`: `offer` or `steps` | |
+| `guide_left` | The page goes out of sight with the guide still up. On an iPhone that's leaving, or going to look for the new icon | `step` | |
 | `course_picked` | Someone taps Get on a course | `holes`, and `kind`: `library` or `built_in` | |
 | `course_saved` | It finished downloading | The same | |
 | `play_opened` | A course opens to play | `practice` | |

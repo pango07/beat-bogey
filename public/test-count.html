@@ -5,7 +5,7 @@
 // Tap the black box to fold it away, and again to bring it back.
 // It looks through each one for the made-up position, course names and whatever you type, and says so in capitals if it finds any.
 // &players=1 also runs our own count for real, into the test tables. Only on a private test copy.
-// &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form. &hide=1 hides the box, for pictures. &debug=1 adds what PostHog's own code says.
+// &old=1 pretends a round was finished yesterday with no signal. &tz=Europe/Paris pretends to be somewhere else. &accounts=open tries the sign-up form. &hide=1 hides the box, for pictures. &debug=1 adds what PostHog's own code says. &short=1 leaves out what PostHog's own code adds.
 // &as=iphone, facebook, instagram or android pretends to be that phone, or an iPhone inside that app. &app=1 opens it from the home screen: this browser's cookies are still there and the rest is gone, like on an iPhone.
 // The whole way: &as=facebook, tap play, put what's after the ? in Open in Safari's address onto &as=iphone, tap play, then &as=iphone&app=1. PostHog's number stays the same.
 const q = new URLSearchParams(location.search), out = Object.assign(document.createElement('div'), { id: 'caught' }), all = [], HERE = { latitude: 33.65432, longitude: -117.76543 }, typed = new Set();
@@ -14,7 +14,7 @@ const courses = await (await fetch('courses/index.json')).json(), never = () => 
 const show = (who, what, raw) => { const text = decodeURIComponent(String(raw).replace(/%(?![0-9a-f]{2})/gi, '%25')), bad = never().filter((t) => text.toLowerCase().includes(t.toLowerCase())); all.push(raw); out.append(Object.assign(document.createElement('b'), { textContent: `${who}  ` }), `${what}\n`, bad.length ? `LEAKED: ${bad}\n` : ''); out.scrollTop = 1e6; };
 async function hog(body) {
   let b = body instanceof Blob ? await body.arrayBuffer() : body; if (typeof b !== 'string') { const u = new Uint8Array(b.buffer || b); b = await new Response(u[0] === 31 ? new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')) : u).text(); }
-  const d = JSON.parse(b); for (const e of [].concat(d.batch || d.data || d)) show('PostHog', `${e.event} ${JSON.stringify(e.properties)}`, JSON.stringify(e));
+  const d = JSON.parse(b); for (const e of [].concat(d.batch || d.data || d)) show('PostHog', `${e.event} ${JSON.stringify(q.has('short') ? Object.fromEntries(Object.entries(e.properties).filter(([k]) => k === 'distinct_id' || k === '$screen_name' || !/^(\$|utm|token)/.test(k))) : e.properties)}`, JSON.stringify(e));
 }
 for (const t of ['error', 'unhandledrejection']) addEventListener(t, (e) => show('Error', String(e.message || e.reason?.stack || e.reason), ''));
 if (q.has('debug')) { localStorage.setItem('ph_debug', 'true'); for (const k of ['log', 'warn', 'error']) { const was = console[k]; console[k] = (...a) => { was(...a); if (/PostHog/.test(a[0])) show('Log', a.map((x) => { try { return typeof x === 'string' ? x : JSON.stringify(x); } catch { return String(x); } }).join(' ').slice(0, 400), ''); }; } show('Browser', `${navigator.userAgent} ${navigator.webdriver} ${JSON.stringify(navigator.userAgentData)} ${document.visibilityState}`, ''); }
