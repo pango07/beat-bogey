@@ -68,7 +68,7 @@ export class Rounds {
         el('h3', { textContent: 'For your handicap estimate' }), el('p', { className: 'fine', textContent: res ? `This round came out at ${res.diff.toFixed(1)}${res.ids.length > 1 ? ', paired with another nine' : ''}.${h.used.has(r.id) ? ' It’s one of the ones that count right now.' : ''}` : counted(r.scores, c.pars.length) ? 'This nine is waiting for another to pair with.' : 'It needs a full nine or eighteen to count.' }), this.tee(r, c, (v) => { this.setTee(r, c, v); this.paint(); }), c.gone && el('p', { className: 'fine', textContent: LEFT }),
         live && !c.gone && btn('Keep playing', () => { box.close(); this.io.resume(r); }, 'bb-btn bb-btn-primary wide'), live && btn('Finish round', () => { this.finish(r); }, 'bb-btn wide'), drop, shut].filter(Boolean));
     }
-    if (!box.open) box.showModal(); this.io.friends().catchUp(true);
+    if (!box.open) { box.showModal(); box.scrollTop = 0; } this.io.friends().catchUp(true);
   }
   /** Closes a round and shows how it went. */
   finish(r) {
@@ -82,6 +82,6 @@ export class Rounds {
     { const with_ = this.io.friends().report(r, true); if (with_) $('roundBody').querySelector('.done').after(with_); }
     if (!a.me && a.on !== false) $('roundBody').append(el('p', { className: 'fine', style: 'margin-top:16px', textContent: 'This round is only on this device. An account keeps it safe.' }), btn('Create an account', () => { box.close(); a.open('up'); }, 'bb-btn bb-btn-primary wide'), btn('Done', () => box.close(), 'bb-btn wide'));
     else $('roundBody').append(btn('Done', () => box.close(), 'bb-btn bb-btn-primary wide'));
-    if (!box.open) box.showModal(); this.paint();
+    if (!box.open) { box.showModal(); box.scrollTop = 0; } this.paint();
   }
 }
