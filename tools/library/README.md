@@ -72,7 +72,10 @@ python3 unnumbered.py path/to/public/library/ ojobs
 GROUND=CA python3 run.py ojobs olib 9
 node check.mjs olib 4
 python3 combine.py --open path/to/public/library .
+node settled.mjs path/to/public/library
 ```
+
+`settled.mjs` finds the ones whose every number was on the map after all, and makes them ordinary courses.
 
 Why not pair each tee with a green for them? It was tried on courses with known holes. The nearest sensible tee is the right one 52 times in 100, and 76 at best with the order known. So the app asks.
 

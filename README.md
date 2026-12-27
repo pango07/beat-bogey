@@ -31,7 +31,7 @@
 - **Leaderboards:** for you and your friends, if you turn accounts on.
 - **Growth page:** for whoever runs it, with an alert when someone new starts playing.
 - **News:** whoever runs it can write to everyone who plays. Notifications are up to each player.
-- **Over 10,000 courses** in the US, Canada and New Zealand. On about 1,000 of them you number the holes yourself, because the open map has the greens and no numbers.
+- **Over 10,000 courses** in the US, Canada and New Zealand. On nearly 1,000 of them you number the holes yourself, because the open map has the greens and no numbers.
 
 ## Try it
 
