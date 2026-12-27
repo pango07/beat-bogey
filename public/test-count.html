@@ -20,7 +20,8 @@ async function hog(body) {
 /** A recording's pieces, for playing back. */
 const film = []; let kb = 0;
 function tapes(e) {
-  const p = e.properties; film.push(...p.$snapshot_data); kb += p.$snapshot_bytes / 1024; show('Recording', `${Object.keys(p).join(' ')}, ${p.$snapshot_data.length} pieces, ${Math.round(kb)} KB so far`, JSON.stringify(e)); again.hidden = false;
+  const p = e.properties, inside = JSON.stringify(p.$snapshot_data), numbers = ['fbclid', 'phone=', p.distinct_id, ...q.getAll('fbclid')].filter((t) => inside.includes(t)); if (numbers.length) show('Recording', `LEAKED: ${numbers}`, '');
+  film.push(...p.$snapshot_data); kb += p.$snapshot_bytes / 1024; show('Recording', `${Object.keys(p).join(' ')}, ${p.$snapshot_data.length} pieces, ${Math.round(kb)} KB so far`, JSON.stringify(e)); again.hidden = false;
   if (/^phc_\w+$/.test(q.get('send') || '')) real('https://us.i.posthog.com/s/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...e, api_key: q.get('send'), properties: { ...p, token: q.get('send') } }) }).then(async (r) => show('Sent', `${r.status} ${await r.text()}`, ''), (x) => show('Sent', `no: ${x}`, ''));
 }
 const again = Object.assign(document.createElement('button'), { id: 'again', textContent: 'Play it back', hidden: true }); again.onclick = async () => {
