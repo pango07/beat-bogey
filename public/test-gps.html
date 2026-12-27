@@ -70,7 +70,7 @@ if (q.has('rounds')) { // &rounds=9&played=7 fills in nine made-up rounds here, 
 }
 if (q.get('clubs')) localStorage.setItem('gg.clubs', JSON.stringify({ Driver: 245, '3 wood': 225, '5 iron': 185, '6 iron': 175, '7 iron': 162, '8 iron': 150, '9 iron': 138, 'Pitching wedge': 125, 'Sand wedge': 95 }));
 const doc = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html');
-document.head.append(...[...doc.head.children].filter((e) => e.tagName !== 'TITLE').map((e) => document.importNode(e, true)));
+document.head.append(...[...doc.head.children].filter((e) => !['TITLE', 'NOSCRIPT'].includes(e.tagName)).map((e) => document.importNode(e, true)));
 document.body.append(...[...doc.body.children].filter((e) => e.tagName !== 'SCRIPT').map((e) => document.importNode(e, true)));
 const tag = document.createElement('p'); tag.id = 'faketag'; tag.hidden = q.get('tag') === '0'; tag.style.cssText = 'position:fixed;left:0;top:0;margin:0;z-index:9;background:#000;color:#ff0;font:600 9px/1 sans-serif;opacity:.7;text-align:center;pointer-events:none'; document.body.append(tag);
 { const w = console.warn; let seen = ''; console.warn = console.error = (...a) => { w(...a); if (String(a[0]).includes('deprecated')) return; seen = (seen + ' | ' + a.map((e) => e?.stack || e).join(' ')).slice(-900); tag.title = seen; const d = document.getElementById('fakelog') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'fakelog' })); d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9;margin:0;background:#000;color:#f88;font-size:10px;white-space:pre-wrap;pointer-events:none'; d.textContent = seen; }; }
