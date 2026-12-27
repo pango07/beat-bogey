@@ -1,6 +1,6 @@
 // Gets course files from github.com/pango07/beat-bogey-courses and puts them in public/library, where the app looks for them.
 //   npm run courses -- CA NV      the courses in those states. Canadian provinces work too, and NZ is New Zealand
-//   npm run courses -- all        everything, about 810 MB to download and 2.5 GB on disk
+//   npm run courses -- all        everything, about 1.1 GB to download and 3.3 GB on disk
 //   npm run courses               says what you have
 // The build runs it too, with the states in the COURSES setting ("CA,NV" or "all"). With none, the app has the courses in public/courses.
 // COURSES_FROM points it at a copy somewhere else: a web address, or a folder.
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { archive } from './library/archive.mjs';
 
 // The exact version of the course files this version of the app goes with. Going back to an older app brings its courses back too.
-const VERSION = 'c84a216067cc141fe25b8022a9b35f494956f392';
+const VERSION = '30ad7bafae5866c56a760f092aabac825e3bc765';
 const FROM = process.env.COURSES_FROM || `https://raw.githubusercontent.com/pango07/beat-bogey-courses/${VERSION}`;
 const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f)), state = (row) => archive(row[2]);
 const save = (f, list) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]}\n');
