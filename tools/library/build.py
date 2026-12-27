@@ -1,5 +1,5 @@
 """One course from the map alone. build(job, Tiles) -> (pack, scene, trees, report).
-job: id name city st access holes=[{n par si line(lon,lat) way green(shapely) }] feats={class:[shapely lon/lat]} from=... See README.md for where it comes from and what it checks."""
+job: id name city st access holes=[{n par si line(lon,lat) way green(shapely) tees?(shapely)}] feats={class:[shapely lon/lat]} card? credit? drawn? (traced.py) See README.md for where it comes from and what it checks."""
 import math,base64,datetime,numpy as np,shapely
 from shapely.geometry import shape,LineString,Point,Polygon,box as sbox
 from shapely.ops import unary_union,substring
@@ -42,7 +42,7 @@ def build(job,T):
         if gp.geom_type!='Polygon': gp=max(polys(gp),key=lambda p:p.area)
         if not 55<gp.area<4000: raise Bad(f'green {n} is {gp.area:.0f} square metres')
         c=gp.centroid if gp.contains(gp.centroid) else gp.representative_point(); co=list(l.coords); co[-1]=(c.x,c.y); l=LineString(co); end=Point(co[-1])
-        mine=sorted(own.get(n,()),key=lambda t:-(l.project(end)-l.project(t.centroid)+(Point(co[0]).distance(t.centroid) if l.project(t.centroid)==0 else 0)))
+        mine=sorted([loc(t) for t in h['tees']] if 'tees' in h else own.get(n,()),key=lambda t:-(l.project(end)-l.project(t.centroid)+(Point(co[0]).distance(t.centroid) if l.project(t.centroid)==0 else 0)))
         # the map's line often starts at a middle tee: begin at the back one when it's drawn straight behind
         p0=np.array(co[0]); u=np.array(co[1])-p0; u=u/(np.hypot(*u) or 1); back=[(float(np.hypot(*v)),t.centroid) for t in mine for v in [np.array(t.centroid.coords[0])-p0] if -100<v@u<-3 and abs(v@[-u[1],u[0]])<35]
         if back: q=max(back,key=lambda b:b[0])[1]; co=[(q.x,q.y)]+co[(1 if len(co)>2 and max(back,key=lambda b:b[0])[0]<25 else 0):]; l=LineString(co)
@@ -51,7 +51,7 @@ def build(job,T):
         ins=contains_xy(gp,X,Y); A=np.c_[np.ones(ins.sum()),X[ins]-c.x,Y[ins]-c.y]; f=np.linalg.lstsq(A,z[ins],rcond=None)[0]; tilt=100*float(np.hypot(*f[1:])); rel=float(np.ptp(z[ins])); res=float(np.std(z[ins]-A@f))
         rep.append(dict(n=n,par=h['par'],yards=round(l.length/YD),area=round(gp.area),tilt=round(tilt,1),relief=round(rel,2),rough=round(res,2),tees=len(mine),rise=round(float(at(c.x,c.y)-at(co[0][0],co[0][1])),1)))
         used.add(id(h['green']))
-        holes.append(dict(n=n,par=h['par'],**({'si':h['si']} if h.get('si') else {}),yards={'Map':round(l.length/YD)},line=[r1(p) for p in l.coords],lineSource='OpenStreetMap',tees=[dict(poly=ring(t),c=r1(t.centroid.coords[0]),colors=[]) for t in mine],
+        holes.append(dict(n=n,par=h['par'],**({'si':h['si']} if h.get('si') else {}),yards={'Map':round(l.length/YD)},line=[r1(p) for p in l.coords],lineSource=job.get('drawn','OpenStreetMap'),tees=[dict(poly=ring(t),c=r1(t.centroid.coords[0]),colors=[]) for t in mine],
           green=dict(poly=ring(gp,.05),center=r1((c.x,c.y)),grid=pack_grid(z,x0,y0,1,.01))))
     near=unary_union([LineString(h['line']).buffer(170) for h in holes]); keep=lambda g:near.intersects(g)
     HG=[Polygon(h['green']['poly']).buffer(.5) for h in holes]
@@ -102,5 +102,7 @@ def build(job,T):
     pack=dict(format='golfpack/1',id=job['id'],name=job['name'],city=job['city'],scene=job['id'],**({'access':job['access']} if job.get('access') else {}),built=datetime.date.today().isoformat(),origin=dict(lat=lat0,lon=lon0,mPerDegLat=round(my,4),mPerDegLon=round(mx,4)),
       attribution=['Course shapes, pars and hole numbers © OpenStreetMap contributors (ODbL)','Elevation: U.S. Geological Survey 3DEP','Trees: Meta and World Resources Institute canopy height map (CC BY 4.0)'],flight=flight,treeSurvey='canopy',card=dict(tees=['Map'],sources=['OpenStreetMap'],from_='map',notes=[f"The map has no par for hole {', '.join(str(h['n']) for h in H if h.get('guess'))}, so it was worked out from the length."] if any(h.get('guess') for h in H) else []),holes=holes,features=feats,elevation=pack_grid(e5,lo[0],lo[1],10,.1))
     pack['card']['from']=pack['card'].pop('from_')
+    if job.get('card'): pack['card']=job['card']
+    pack['attribution'][:1]=job.get('credit',pack['attribution'][:1])
     scene=dict(format='golfscene/1',flight=dict(ground=flight),ground=pack_grid(Z,lo[0],lo[1],STEP,.05),around=pack_grid(R+off,a[0],a[1],40,.1),edge=4,slabs={job['id']:slabs})
     return pack,scene,dict(format='golftrees/1',survey='canopy',trees=trees),dict(holes=rep,flight=[flight['start'],flight['end']],miss=round(G.miss,3),wide=round(off,2),trees=len(trees),projects=G.used)

@@ -20,6 +20,8 @@ Use what you know from being there. Don't copy from other golf apps, scorecard s
 
 Changes reach Beat Bogey the next time the library is rebuilt. [tools/library](tools/library/README.md) is how that works.
 
+When the map lacks only the hole lines, a course can also be [drawn by hand](tools/library/README.md#drawing-a-course-by-hand) from public domain photos.
+
 ## Change the code
 
 ```
@@ -34,7 +36,7 @@ There's no framework and nothing to compile. Edit a file, refresh, look.
 | --- | --- |
 | `public/core/` | The golf: distances, slope, wind, clubs, handicap, which hole you're on. Plain logic, no browser. |
 | `public/ui/` | The screens. `app.js` runs them. |
-| `public/courses/`, `public/scenes/` | The 26 courses that come with the code, and their 3D ground. |
+| `public/courses/`, `public/scenes/` | The 27 courses that come with the code, and their 3D ground. |
 | `public/library/` | Courses you downloaded. Git ignores it. |
 | `server/`, `api/` | Accounts and leaderboards. The app works without them. |
 | `tools/` | Builds the course files and the offline file list. |

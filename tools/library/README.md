@@ -70,3 +70,26 @@ So expect about one wrong par in every eight courses or so, and tell the player 
 ## Sharing a new build
 
 `node tools/library/pack.mjs OUT` packs `public/library` into one archive a state. Commit everything in `OUT` to [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). Start that repo over with a single commit each time, or it grows by 730 MB a build. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.
+
+## Drawing a course by hand
+
+For a course the map has only half of. `traced.py` builds one GeoJSON from `traced/` straight into `public/courses` and `public/scenes`, in seconds and without the big downloads above:
+
+```
+python3 tools/library/traced.py newport-beach-gc "Newport Beach Golf Course" "Newport Beach, CA" public
+python3 tools/build_index.py && node tools/stamp.mjs
+```
+
+The tags are OpenStreetMap's: `golf=green`, `tee`, `hole` with `ref`, `par` and `handicap`, `fairway`, `bunker`, `water_hazard`. Each shape says where it came from in `source`.
+
+**Newport Beach Golf Course** had its 18 greens, 3 bunkers and paths in OpenStreetMap, but no hole lines, numbers or tees. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP), taken June to October 2016 and April to May 2020, as printed in the USGS topo maps of Newport Beach, about 1.5 m a pixel | Greens, sand, paths from the tees, mown strips, water |
+| USGS 1 m terrain, fall 2023 | Tee boxes and greens, which stand out as raised pads |
+| USGS laser brightness, December 2011 | Tee mats and concrete |
+
+Use only photos whose terms allow it. Google's and Apple's don't.
+
+The hole numbers come from fitting the scorecard's 18 lengths to the tees and greens. From the tee that fits best, the drawing is 2.7 yards off the card on average, and 13 (11 yards), 15 (9) and 12 (7) are the furthest out. Greens 11 and 12, across the channel, are the pair that could be the wrong way round. The other 16 fit one way only.

@@ -47,7 +47,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:4173. You get 26 courses in Orange County, California.
+Open http://localhost:4173. You get 27 courses in Orange County, California.
 
 **Add your state.** This downloads every course we have there, from [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses):
 

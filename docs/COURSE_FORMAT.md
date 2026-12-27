@@ -18,7 +18,7 @@ The two scales are WGS84 values at the course, stored so no projection library i
 | `format`, `id`, `name`, `city`, `built` | Identity |
 | `origin` | `lat`, `lon`, `mPerDegLat`, `mPerDegLon` |
 | `flight` | `start`, `end`, `source`, `density` of the elevation survey. Show it with every green |
-| `card` | `tees`, `sources`, `notes`. `from: "map"` means there was no scorecard: pars are OpenStreetMap's and the one tee, `Map`, is measured. Every course here is like that. Tell the player |
+| `card` | `tees`, `sources`, `notes`. `from: "map"` means there was no scorecard: pars are OpenStreetMap's and the one tee, `Map`, is measured. Every course here but one is like that. `"traced"` means it was drawn by hand from aerial photos and terrain, with par and stroke index off the card. Tell the player |
 | `holes` | 9 or 18, see below |
 | `access` | Only when it isn't open to everyone: `Private` or `Military` |
 | `treeSurvey` | Year of the survey the trees come from |
