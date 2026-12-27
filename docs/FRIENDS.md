@@ -37,14 +37,14 @@ The database only sleeps when nobody has asked it anything for five minutes, and
 | When | What |
 | --- | --- |
 | A score changes | One call. It sends the card and brings back everybody else's scores |
-| Two minutes later | One look, if somebody's score for that hole wasn't in yet |
+| 40 seconds later, and again after 2½ minutes | One look, if somebody's score for that hole still isn't in |
 | Someone opens the scorecard, or a round with friends | One look, unless the last was under 15 seconds ago, then one a minute while it stays open |
 | The phone wakes up on the hole screen | One look, if the last was over ten minutes ago |
 | The code is on screen | A look every 15 seconds, for five minutes |
 
 Looks come from Vercel's copy for ten seconds, so four phones asking together reach the database once.
 
-An estimate, not a measurement: four phones over 18 holes make about 250 calls. A group scores within a few minutes of each other at every green, which keeps the database awake for 2 to 3 of a 4½ hour round. That's 0.5 to 0.75 of the 100 compute hours a month on Neon's free plan, so roughly 130 to 200 rounds if no two happened at once. Rounds at the same time share the same awake time. Playing on one phone makes no calls at all.
+An estimate, not a measurement: four phones over 18 holes make about 250 to 300 calls. A group scores within a few minutes of each other at every green, which keeps the database awake for 2 to 3 of a 4½ hour round. That's 0.5 to 0.75 of the 100 compute hours a month on Neon's free plan, so roughly 130 to 200 rounds if no two happened at once. Rounds at the same time share the same awake time. Playing on one phone makes no calls at all.
 
 ## What's kept
 

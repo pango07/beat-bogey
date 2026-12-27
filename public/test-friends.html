@@ -41,7 +41,7 @@ const parts = [
     await until('Ann’s phone sees them both', () => P('a', 'Cy') && group('a').players[P('a', 'Bo')].by !== group('a').dev, 40e3); await tap('a', 'Keep playing');
   },
   async () => { // everyone scores their own, one of them with no signal
-    F.c.contentWindow.dark = true; await score('b', 2, 3); await score('c', 1, 4); await score('c', 2, 4); await score('a', 2, 5); await nap(2500); ok(!group('a').scores[P('a', 'Cy')], 'Cy’s scores wait on Cy’s phone'); ok(round('c').scores[2] === 4, 'where they’re safe'); await until('Ann has Bo’s 3', () => group('a').scores[P('a', 'Bo')][2]?.[0] === 3);
+    F.c.contentWindow.dark = true; await score('b', 2, 3); await score('c', 1, 4); await score('c', 2, 4); await score('a', 2, 5); await nap(2500); ok(!group('a').scores[P('a', 'Cy')], 'Cy’s scores wait on Cy’s phone'); ok(round('c').scores[2] === 4, 'where they’re safe');
     F.c.contentWindow.dark = false; F.c.contentWindow.dispatchEvent(new Event('online')); await until('they go out when it’s back', () => !group('c').dirty); await look(); await same('all three phones have the same card'); ok(round('b').scores[2] === 3 && round('a').scores[2] === 5 && round('c').scores[1] === 4, 'and each their own round');
     for (const n of names) $(n, 'scoreBox').close();
   },

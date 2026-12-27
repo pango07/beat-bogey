@@ -8,7 +8,7 @@ import { qr, path } from '../core/qr.js';
 import { $, btn, el, over, scoreMark } from './bits.js';
 import { count } from './count.js';
 
-const SOON = 1500, AGAIN = 120e3, OPEN = 60e3, PLAYING = 600e3, WAITING = 15e3, SHOW = 300e3; // ms
+const SOON = 1500, AGAIN = [40e3, 150e3], OPEN = 60e3, PLAYING = 600e3, WAITING = 15e3, SHOW = 300e3; // ms
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), random = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const isPhone = /iPhone|iPod/.test(navigator.userAgent);
@@ -69,10 +69,10 @@ export class Friends {
   }
   /** What the server gets: never which round it is here, or which phone is mine. */
   pure({ id, course, day, at, pars, players, scores }) { return { id, course, day, at, ...(pars && { pars }), players, scores }; }
-  /** After a score the others are usually still writing theirs down. One more look, while the database is still awake. */
+  /** After a score the others are usually still writing theirs down. Two more looks, while the database is still awake, unless everybody's in. */
   later(g) {
-    clearTimeout(this.again); const at = Math.max(0, ...Object.keys(scoresOf(g, g.me)).map(Number)); if (!at || people(g).every((p) => g.scores[p.id]?.[at]?.[0])) return; // everybody's in already
-    this.again = setTimeout(() => { if (document.visibilityState === 'visible' && Date.now() - g.seen > AGAIN / 2) this.sync(g, true); }, AGAIN);
+    for (const t of this.again || []) clearTimeout(t); const at = Math.max(0, ...Object.keys(scoresOf(g, g.me)).map(Number)), waiting = () => at && people(g).some((p) => !g.scores[p.id]?.[at]?.[0]);
+    this.again = waiting() ? AGAIN.map((ms) => setTimeout(() => { if (document.visibilityState === 'visible' && waiting() && Date.now() - g.seen > WAITING) this.sync(g, true); }, ms)) : [];
   }
   take(g, theirs) {
     const now = clean(theirs, [{ id: g.course, pars: this.io.pars(g) }], Date.now()); if (!now || now.id !== g.id) return; const was = this.pure(g), all = merge(was, now), news = fresh(was, all), pars = all.pars?.t !== was.pars?.t;
