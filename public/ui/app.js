@@ -315,7 +315,7 @@ function numbered(n, v) {
 }
 /** The whole course and one question, in place of the yards this hole doesn't have yet. */
 function paintPick() {
-  const on = !!hole().unset; $('pickMap').hidden = $('pickPanel').hidden = !on; $('play').classList.toggle('picking', on); if (!on) { $('pickPanel').dataset.s = ''; return false; }
+  const on = !!hole().unset; $('pickMap').hidden = $('pickPanel').hidden = !on; $('play').classList.toggle('picking', on); $('scoreBtn').classList.toggle('bb-btn-primary', !on); if (!on) { $('pickPanel').dataset.s = ''; return false; }
   text('holeNo', S.n); text('holeInfo', 'No green\nyet'); $('three').classList.add('away'); $('map').hidden = $('greenMap').hidden = $('greenInfo').hidden = $('notice').hidden = $('auto').hidden = $('simbar').hidden = $('teeBtn').hidden = $('wind').hidden = $('shotRow').hidden = $('putt').hidden = true; $('prev').hidden = $('next').hidden = false; $('play').classList.remove('green', 'ongreen', 'midonly'); actSig = ''; $('act').replaceChildren();
   const [t, c] = S.sim || !gps.fix ? ['', 'good'] : S.away < ON_COURSE ? gpsText() : ['', 'good']; text('gps', t); $('gps').className = c; paintNav(); paintAsk(); $('pickPanel').hidden = !!S.ask; pick.paint(); return true;
 }
