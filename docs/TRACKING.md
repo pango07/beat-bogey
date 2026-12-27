@@ -49,11 +49,24 @@ Nothing is handed over with Analytics off or outside the US.
 Your position, course names, scores, shots, clubs, names, emails, invite links and password links.
 
 - `clean()` is the last stop before PostHog. An event or detail that isn't on its lists is dropped.
-- PostHog's click tracking and session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side.
+- PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record two screens](#recordings) ourselves instead.
 - Meta's code runs in `meta.html`, an empty page kept out of sight. It has no forms or text to read. Its automatic events are off.
 - A visit that starts from an invite, a password link or a link carrying rounds isn't counted at all.
 
 **Keep "Automatic advanced matching" off in Meta's Events Manager.** There's nothing in `meta.html` for it to find, but it has no business here.
+
+## Recordings
+
+`public/ui/replay.js` records the landing page and the home screen guide, because that's where people leave. PostHog plays them back under Session replay, and next to the person in a funnel.
+
+- **What's in it:** those two screens and the cookie banner, taps, and scrolling. Every other part of the page is a gray box, the sign-up and login forms included. The rule is a list of what may show, so a new screen or box is hidden until someone adds it. Nothing typed is ever recorded.
+- **Hidden on those screens too:** the two lines that can say how many rounds someone has, where links go, and everything after a `?` in an address.
+- **When it ends:** at the first other screen, and not again until the app opens anew. So it never runs during a round. Also after ten minutes, or 2 MB.
+- **Where it never runs:** with Analytics off (switching it off partway throws away what hadn't gone yet), after Global Privacy Control or Do Not Track, from an invite or password link, on the home screen, or outside the US.
+- **How many:** `POST /api/replay` lets the first 90 visits a day through, so it stays inside PostHog's 5,000 free a month with room for other projects. `REPLAYS_PER_DAY` changes that, and `0` turns it off. Without a database there are none, because nothing keeps the count.
+- **What it weighs:** about 51 KB, fetched once the page has loaded, and only for a visit that gets recorded. It isn't part of the app that's stored on the phone.
+
+It uses the recorder that comes with `posthog-js` directly, because PostHog's own way of starting it needs the remote settings. The recordings go through `posthog.capture('$snapshot')` like PostHog's do. That isn't in their docs, so try `/test-count.html?replay=1` before moving to a newer version: it shows each piece and plays the recording back. "Record user sessions" has to be on in the PostHog project, or PostHog drops them.
 
 ## When it's off
 
@@ -93,7 +106,7 @@ It's on when a build has a database and PostHog's IDs, or `COUNT_PLAYERS=1`. A p
 
 Counting starts on. The banner at the bottom shows until someone picks OK or changes a switch, and never over the yardages or the home screen guide. On an iPhone, what they picked comes along to the home screen. Change settings opens a switch for each kind: Necessary (always on), Analytics and Advertising. A switch works the moment it's tapped. Outside the US there's no Advertising switch, because there's no advertising there. The privacy page has the same switches, and that's where the companies are named. The banner only shows when a build has an ID and the browser hasn't already said no.
 
-`posthog-js` is pinned to one version, because `stopAnalytics()` in `count.js` empties two of its own queues. Check that still works before moving to a newer one.
+`posthog-js` is pinned to one version, because `stopAnalytics()` in `count.js` empties two of its own queues, and [recordings](#recordings) lean on parts that aren't in its docs. Check that still works before moving to a newer one.
 
 ## Adding an event
 

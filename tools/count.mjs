@@ -10,7 +10,9 @@ if (real) {
 }
 // The app's own count of who plays (server/players.js), for the owner's growth page. A preview copy counts too, in its own test tables.
 if (build && (E.DATABASE_URL || E.POSTGRES_URL) && E.BETTER_AUTH_SECRET && (ids.posthog || E.COUNT_PLAYERS === '1' || E.VERCEL_ENV === 'preview')) ids.players = true;
-if (existsSync(from)) copyFileSync(from, lib); // nothing loads it unless there's an ID, or on test-count.html
+// Recording the first screens needs the database, which counts them so they stay within PostHog's free ones.
+if (ids.posthog && (E.DATABASE_URL || E.POSTGRES_URL) && E.BETTER_AUTH_SECRET && E.REPLAYS_PER_DAY !== '0') ids.replay = true;
+if (existsSync(from)) for (const [name, to] of [['module.slim.no-external', 'posthog'], ['recorder', 'recorder'], ...(E.VERCEL_ENV === 'production' ? [] : [['rrweb', 'player']])]) copyFileSync(new URL(`${name}.js`, from), new URL(`vendor/${to}.js`, pub)); // nothing loads them unless there's an ID, or on test-count.html, which plays recordings back
 writeFileSync(new URL('count.json', pub), JSON.stringify(ids) + '\n');
 if (ids.posthog && !existsSync(lib)) console.warn('posthog-js isn’t installed, so PostHog won’t run. Run npm install and build again.');
-if (build) console.log(`Counting: PostHog ${ids.posthog ? 'on' : 'off'}, Meta Pixel ${ids.meta ? 'on' : 'off'}, players ${ids.players ? 'on' : 'off'}${real ? '' : ' (this is a preview copy)'}`);
+if (build) console.log(`Counting: PostHog ${ids.posthog ? 'on' : 'off'}, Meta Pixel ${ids.meta ? 'on' : 'off'}, players ${ids.players ? 'on' : 'off'}, recordings ${ids.replay ? 'on' : 'off'}${real ? '' : ' (this is a preview copy)'}`);

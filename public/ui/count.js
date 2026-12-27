@@ -3,7 +3,7 @@
 // scores, names and emails don't either: clean() drops everything that isn't listed here. The app never waits for any of it.
 import * as carry from './carry.js';
 import { INSIDE } from '../core/phone.js';
-const OFF = 'gg.nocount', FIRST = 'gg.first', LATER = 'gg.later', arrived = Date.now(), test = /\/test-/.test(location.pathname);
+const OFF = 'gg.nocount', FIRST = 'gg.first', LATER = 'gg.later', TAPED = 'gg.taped', arrived = Date.now(), test = /\/test-/.test(location.pathname);
 /** An invite, a password link, or someone's rounds from the old address. A visit that starts with one isn't counted at all. */
 const secret = /[?&](invite|reset)=/.test(location.search) || /^#bring=/.test(location.hash);
 /** Outside the US, the Meta Pixel and our own count stay off, and PostHog keeps nothing on the device. The courses are all in the US. */
@@ -27,6 +27,7 @@ const plain = (v) => typeof v === 'boolean' || Number.isFinite(v) || (typeof v =
 
 /** The last stop before PostHog. An event or detail that isn't on the lists above doesn't go. */
 export function clean(e) {
+  if (e?.event === '$snapshot') return tape && taping() ? recording(e) : null;
   if (!e || !on('analytics') || !(e.event in EVENTS || e.event === '$pageview' || e.event === '$pageleave')) return null;
   const p = e.properties || {}, own = EVENTS[e.event] || [], late = p.late === true, out = { $current_url: location.origin + location.pathname };
   for (const k of KEEP) if (['string', 'number', 'boolean'].includes(typeof p[k]) && !(late && /^\$(session_id|window_id|pageview_id|time)$/.test(k))) out[k] = k.startsWith('utm_') ? String(p[k]).replace(/[^\w .-]/g, '').slice(0, 80) : p[k];
@@ -34,6 +35,9 @@ export function clean(e) {
   Object.assign(out, about(late)); if (late) out.late = true; if (p.$referring_domain) out.$referrer = p.$referring_domain === '$direct' ? '$direct' : `https://${p.$referring_domain}/`;
   return { uuid: e.uuid, event: e.event, timestamp: Number.isFinite(p.at) ? new Date(p.at) : e.timestamp, properties: out }; // set here, because telling PostHog's code an old time makes it start a new visit
 }
+
+/** A piece of a recording, from ui/replay.js, which already left out everything but two screens. */
+const recording = (e) => ({ uuid: e.uuid, event: e.event, timestamp: e.timestamp, properties: Object.fromEntries(['token', 'distinct_id', '$session_id', '$window_id', '$snapshot_data', '$snapshot_bytes', '$lib', '$lib_version'].filter((k) => k in e.properties).map((k) => [k, e.properties[k]])) });
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 /** The browser itself says no: Global Privacy Control, or the older Do Not Track. */
@@ -99,15 +103,15 @@ let again = null; /** How the app writes that copy again. */ export const onChoi
 function follow() { if (!left('analytics')) stopAnalytics(); if (!left('ads')) stopAds(); ask(); }
 const forget = (...cookies) => { for (const c of cookies) for (const d of ['', location.hostname, location.hostname.replace(/^www\./, '')]) document.cookie = `${c}=; path=/; max-age=0${d && `; domain=${d}`}`; };
 function stopAnalytics() {
-  if (hog) { for (const q of [hog._requestQueue, hog._retryQueue]) if (q) q._queue = []; hog.set_config({ disable_persistence: true }); }
-  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if ([LATER, FIRST, 'gg.player', 'gg.began'].includes(k) || /^(__)?ph_/.test(k)) s.removeItem(k); } catch { /* nothing was kept */ } first = null;
+  tape?.stop(true); tape = null; if (hog) { for (const q of [hog._requestQueue, hog._retryQueue]) if (q) q._queue = []; hog.set_config({ disable_persistence: true }); }
+  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if ([LATER, FIRST, TAPED, 'gg.player', 'gg.began'].includes(k) || /^(__)?ph_/.test(k)) s.removeItem(k); } catch { /* nothing was kept */ } first = null;
 }
 function stopAds() { box?.remove(); box = frame = null; forget('_fbp', '_fbc'); }
 
 /** The banner, until they've picked, and the settings it opens. It tells --ask how tall it is, so app.css can move things out from under it. */
 function ask() {
   const $ = (id) => document.getElementById(id), b = typeof document === 'object' && document.getElementById && $('cookies'); if (!b) return; const have = kinds(), box = $('cookieBox'), sw = { analytics: $('cookieAnalytics'), ads: $('cookieAds') };
-  b.hidden = !have.length || !allowed() || picked() !== null; $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
+  b.hidden = !have.length || !allowed() || picked() !== null; $('cookieTape').hidden = !mayTape(); $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
   const save = () => { const a = sw.analytics.checked; choose({ analytics: a, ads: have.includes('ads') ? sw.ads.checked : a }); }; // no ads switch showing: a no to analytics is a no to both
   for (const k of ['analytics', 'ads']) { sw[k].checked = left(k); sw[k].onchange = save; $(k === 'ads' ? 'cookieAdsRow' : 'cookieAnalyticsRow').hidden = !have.includes(k); }
   $('cookieOk').onclick = () => { choose({ analytics: true, ads: true }); }; $('cookieMore').onclick = () => { box.showModal(); }; $('cookieDone').onclick = () => { save(); box.close(); };
@@ -144,6 +148,25 @@ function toMeta(name, details) {
   const mine = frame; frame.then((fbq) => { if (on('ads') && mine === frame) fbq(...say); });
 }
 
+/* ---------- recordings of the first screen and the home screen guide: ui/replay.js ---------- */
+const SCREENS = ['start', 'phone']; let tape = null, rolling = false, at = '';
+/** In a US browser, with Analytics on, in a build that has a database to keep the day's count. */
+const mayTape = () => !!(ids?.posthog && ids.replay) && !home && inUS(), taping = () => mayTape() && on('analytics');
+/** Which screen just came up. A recording ends for good at the first one that isn't one of the two. */
+export function watching(id) { at = id; if (SCREENS.includes(id)) roll(); else { tape?.stop(); rolling = true; } }
+async function roll() {
+  if (rolling || !hog || !taping()) return; rolling = true; const still = () => SCREENS.includes(at) && taping() && hog.get_session_id() === visit, visit = hog.get_session_id();
+  try {
+    if (document.readyState !== 'complete') await new Promise((ok) => { addEventListener('load', ok, { once: true }); }); // the page first
+    if (!test && sessionStorage.getItem(TAPED) !== visit) { // the server only lets so many through a day, so it stays free: server/players.js
+      const r = await fetch('api/replay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); if (!r.ok || !(await r.json()).on) return; sessionStorage.setItem(TAPED, visit);
+    }
+    if (!still()) return; const [{ Tape }] = await Promise.all([import('./replay.js'), import('../vendor/recorder.js')]), record = globalThis.__PosthogExtensions__?.rrweb?.record; if (!record || !still()) return;
+    const where = hog.requestRouter.endpointFor('api', '/s/'), { windowId } = hog.sessionManager.checkAndGetSessionAndWindowId(true);
+    tape = new Tape(record, (data, bytes, going) => hog.capture('$snapshot', { $snapshot_data: data, $snapshot_bytes: bytes, $session_id: visit, $window_id: windowId, $lib: 'web', $lib_version: hog.version }, { _url: where, _noTruncate: true, _batchKey: 'recordings', skip_client_rate_limiting: true, ...(going && { send_instantly: true, transport: 'sendBeacon' }) }));
+  } catch { /* no signal, or a blocker */ }
+}
+
 /** Called once as the app opens. `testing` is only for test-count.html. */
 export function start(testing) {
   if (test && !testing) return asked; return asked ||= (async () => {
@@ -163,7 +186,7 @@ async function begin(testing) {
         autocapture: false, capture_pageview: false, capture_pageleave: true, // its click tracking would send what's written on the buttons, like courses near you
         ...(id && { bootstrap: { distinctID: id } }), disable_session_recording: true, disable_surveys: true, capture_heatmaps: false, capture_dead_clicks: false, capture_exceptions: false, capture_performance: false, rageclick: false, advanced_disable_flags: true, disable_external_dependency_loading: true,
       });
-      hog = posthog; hog.capture('$pageview');
+      hog = posthog; hog.capture('$pageview'); if (SCREENS.includes(at)) roll();
     }
   } catch { /* no signal, or a blocker: the app doesn't need this */ }
   flush();

@@ -2,6 +2,8 @@ node_modules/
 public/library/
 public/count.json
 public/vendor/posthog.js
+public/vendor/recorder.js
+public/vendor/player.js
 .env*
 !.env.example
 .vercel/

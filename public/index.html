@@ -47,12 +47,12 @@
 
 <!-- Shows until they pick, when PostHog or the Meta Pixel is on. ui/count.js runs it. -->
 <section id="cookies" aria-label="Cookies" hidden>
-  <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. <a href="privacy.html#count">What they get</a></p>
+  <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. <span id="cookieTape" hidden>We may record this screen and the next one. </span>They never get your GPS position. <a href="privacy.html#count">What they get</a></p>
   <div><button id="cookieMore" class="bb-btn">Change settings</button><button id="cookieOk" class="bb-btn">OK</button></div>
 </section>
 <dialog id="cookieBox" aria-labelledby="cookieTitle"><h2 class="bb-h2" id="cookieTitle">Cookie settings</h2>
   <label><input type="checkbox" checked disabled><span><b>Necessary</b><small>Keeps you logged in and remembers what you pick here. Always on.</small></span></label>
-  <label id="cookieAnalyticsRow"><input type="checkbox" id="cookieAnalytics"><span><b>Analytics</b><small>Shows us how the app gets used, like how many rounds get finished.</small></span></label>
+  <label id="cookieAnalyticsRow"><input type="checkbox" id="cookieAnalytics"><span><b>Analytics</b><small>Shows us how the app gets used, like how many rounds get finished. It can record the first screens, never your yardages or scores.</small></span></label>
   <label id="cookieAdsRow"><input type="checkbox" id="cookieAds"><span><b>Advertising</b><small>Tells an ad company about your visit, so we know if our ads work. It can use that to pick the ads you see.</small></span></label>
   <p class="fine">Analytics and advertising never get your GPS position, scores or name from us. <a href="privacy.html#count">Who gets what</a></p>
   <button id="cookieDone" class="bb-btn bb-btn-primary wide">Done</button>
