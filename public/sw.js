@@ -1,7 +1,7 @@
 // The app itself is stored at install and always served from storage. Courses are stored one by one, by ui/saved.js, in
 // a store that updates never clear.
 // VERSION and FILES are filled in by tools/stamp.mjs.
-const VERSION = 'f96f7a2135';
+const VERSION = '5b0f8fe87b';
 const FILES = ["./","app.css","brand/ball.svg","brand/components.css","brand/hero.webp","brand/logo-line.svg","brand/title.svg","brand/tokens.css","carry.html","core/autohole.js","core/bogey.js","core/clubs.js","core/geo.js","core/group.js","core/handicap.js","core/library.js","core/pack.js","core/phone.js","core/qr.js","core/rounds.js","core/scene.js","core/shots.js","core/slope.js","core/wind.js","core/yardage.js","courses/index.json","favicon.ico","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/kanit-latin-800-italic.woff2","icons/favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-192.png","icons/icon-maskable-512.png","icons/icon-monochrome-512.png","manifest.webmanifest","privacy.html","retired.json","terms.html","ui/account.js","ui/app.js","ui/bits.js","ui/carry.js","ui/choice.js","ui/count.js","ui/friends.js","ui/gps.js","ui/greenmap.js","ui/growth.js","ui/holemap.js","ui/move.js","ui/news.js","ui/phone.js","ui/players.js","ui/pointers.js","ui/push.js","ui/replay.js","ui/rounds.js","ui/saved.js","ui/scene3d.js","ui/shots.js","ui/view.js","ui/weather.js","ui/world.js","vendor/three.min.js"];
 const NAME = 'golf-gps-' + VERSION, COURSES = 'golf-courses', isCourse = (p) => /\/(courses\/(?!index\.)|scenes\/|library\/(?!catalog\.|waiting\.))[^/]+\.json$/.test(p);
 

@@ -133,7 +133,7 @@ export class Friends {
       const old = this.names.filter((n) => !on.has(n.toLowerCase())).slice(0, 6); if (old.length) out.push(el('div', { className: 'again' }, ...old.map((n) => { const b = btn('', () => this.add(n)); b.innerHTML = PLUS; b.append(n); return b; })));
     }
     if (this.note) out.push(el('p', { className: 'bad', role: 'alert', textContent: this.note })); out.push(this.sharing(g, P));
-    $('friendsBody').replaceChildren(...out); $('friendsGo').textContent = this.playing || this.io.current(this.course) ? 'Keep playing' : 'Play'; $('friendsGo').onclick = () => { const c = this.course, go = !this.playing; $('friendsBox').close(); if (go) this.io.play(c); }; $('friendsJoin').hidden = !!g.code || P.length > 1; $('friendsJoin').onclick = () => { $('friendsBox').close(); this.join(); };
+    $('friendsBody').replaceChildren(...out); $('friendsGo').textContent = this.playing || this.io.current(this.course) ? 'Keep playing' : 'Play'; $('friendsGo').onclick = () => { const c = this.course, go = !this.playing; $('friendsBox').close(); if (go) this.io.play(c); }; $('friendsClose').hidden = !!this.playing; $('friendsJoin').hidden = !!g.code || P.length > 1; $('friendsJoin').onclick = () => { $('friendsBox').close(); this.join(); };
   }
   sharing(g) {
     const box = el('section', { className: 'share' });
