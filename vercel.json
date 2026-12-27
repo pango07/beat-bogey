@@ -11,6 +11,24 @@
    ]
   },
   {
+   "source": "/(fonts|brand|icons|shots)/(.*)",
+   "headers": [
+    {
+     "key": "Access-Control-Allow-Origin",
+     "value": "*"
+    }
+   ]
+  },
+  {
+   "source": "/app.css",
+   "headers": [
+    {
+     "key": "Access-Control-Allow-Origin",
+     "value": "*"
+    }
+   ]
+  },
+  {
    "source": "/(.*)",
    "headers": [
     {

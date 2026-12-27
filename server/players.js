@@ -18,6 +18,13 @@ export async function allow(request, what, most, seconds = 3600) {
   await q('delete from tries where until < now()'); return (await q(`insert into tries values ($1, 1, now() + make_interval(secs => $2)) on conflict (who) do update set n = tries.n + 1 returning n`, [who, seconds]))[0].n <= most;
 }
 
+/** How many visits to the first screens get recorded in a day, so PostHog's free ones last the month. REPLAYS_PER_DAY changes it, and 0 is none. */
+export const replays = () => { const n = parseInt(process.env.REPLAYS_PER_DAY || '90', 10); return n > 0 ? n : 0; };
+export async function replay(request) {
+  if (!replays() || !(await allow(request, 'replay', 20))) return { on: false };
+  return { on: (await q(`insert into tries values ('replays', 1, now() + interval '1 day') on conflict (who) do update set n = tries.n + 1 returning n`))[0].n <= replays() };
+}
+
 /* ---------- counting ---------- */
 /** What a browser says about itself, checked, or null. */
 export function clean(b, now = Date.now()) {

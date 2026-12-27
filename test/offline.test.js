@@ -8,7 +8,7 @@ const FILES = JSON.parse(sw.match(/const FILES = (\[.*?\]);/s)[1]);
 
 test('every file the app loads is in the offline list', () => {
   const have = new Set(FILES), seen = new Set(), todo = ['index.html', 'privacy.html', 'terms.html'], miss = [];
-  const need = (from, u) => { if (/^(https?:|data:|#|mailto:|\/api)/.test(u) || u === './') return; const p = new URL(u, HOST + from).pathname.slice(1); if (p && p !== 'vendor/posthog.js' && !existsSync(root + p)) miss.push(`${from} asks for ${p}, which doesn’t exist`); if (/^(shots|splash)\//.test(p) || p === '' || p === 'icons/share-1200x630.png' || p === 'vendor/posthog.js' || !existsSync(root + p)) return; if (p !== 'index.html' && !have.has(p)) miss.push(`${from} asks for ${p}, which isn’t stored`); if (/\.(js|css|html|webmanifest)$/.test(p) && !seen.has(p)) todo.push(p); };
+  const need = (from, u) => { if (/^(https?:|data:|#|mailto:|\/api)/.test(u) || u === './') return; const p = new URL(u, HOST + from).pathname.slice(1); if (p && !/^vendor\/(posthog|recorder)\.js$/.test(p) && !existsSync(root + p)) miss.push(`${from} asks for ${p}, which doesn’t exist`); if (/^(shots|splash)\//.test(p) || p === '' || p === 'icons/share-1200x630.png' || /^vendor\/(posthog|recorder)\.js$/.test(p) || !existsSync(root + p)) return; if (p !== 'index.html' && !have.has(p)) miss.push(`${from} asks for ${p}, which isn’t stored`); if (/\.(js|css|html|webmanifest)$/.test(p) && !seen.has(p)) todo.push(p); };
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f) || f.startsWith('vendor/')) continue; seen.add(f); const t = readFileSync(root + f, 'utf8');
     if (f.endsWith('.js')) for (const m of t.matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)) need(f, m[1]);

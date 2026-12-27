@@ -9,7 +9,7 @@ import own from '../public/courses/index.json' with { type: 'json' };
 import retired from '../public/retired.json' with { type: 'json' };
 import library from '../public/library/catalog.json' with { type: 'json' };
 import { expand } from '../public/core/library.js';
-import { growth, hello, isDay, looked, pushKey, setPush, unseen } from './players.js';
+import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.js';
 import { check, news, publish, seen, sent, takeDown, trial } from './news.js';
 
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
@@ -44,6 +44,7 @@ const routes = {
 
   // Counting players and sending notifications: players.js
   'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); if (r?.ok && Array.isArray(body.seen)) await seen(body.id, body.seen.filter((x) => typeof x === 'string').slice(0, 10)); return r ? json(r) : fail(400, 'Not counted.'); },
+  'POST /replay': async (u, { request }) => json(u ? { on: false } : await replay(request)),
   'GET /push': async () => json({ key: await pushKey() }),
   'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
   'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await growth(u, day)) : fail(400, 'Which day?'); }),
@@ -67,7 +68,7 @@ const routes = {
   'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
 };
 /** What works without logging in. */
-const ANYONE = ['GET /me', 'POST /hello', 'GET /push', 'POST /push', 'GET /news'];
+const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'GET /news'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
 
 export default async function handle(request) {

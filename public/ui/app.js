@@ -24,7 +24,7 @@ import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
 import * as move from './move.js';
 import * as carry from './carry.js';
 import { PhoneGuide } from './phone.js';
-import { count, start as startCounting, ticket, adopt, onChoice } from './count.js';
+import { count, watching, start as startCounting, ticket, adopt, onChoice } from './count.js';
 import { Players } from './players.js';
 import { Push } from './push.js';
 import { Growth, joined } from './growth.js';
@@ -75,7 +75,7 @@ const HAND_LASTS = 4 * 3600e3;
 const hole = () => S.pack.holes[S.n - 1];
 const pinKey = () => `${S.pack.id}|${S.n}`;
 const ON_COURSE = 400; // metres from any hole that still count as being at the course
-const SCREENS = ['start', 'phone', 'home', 'library', 'play'], screen = (id) => { if (id === 'library') saw('find_course'); if (id === 'play') saw('hole'); for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; };
+const SCREENS = ['start', 'phone', 'home', 'library', 'play'], screen = (id) => { if (id === 'library') saw('find_course'); if (id === 'play') saw('hole'); for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; watching(id); };
 
 /** Which screen they're on, by name only: never which course, or whose round. */
 let onScreen = ''; const TABS = { tabPlay: 'home', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', hcpBox: 'handicap', newsBox: 'news' };
