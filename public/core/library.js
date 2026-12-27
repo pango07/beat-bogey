@@ -27,6 +27,12 @@ export function order(list, here) {
   return [...list].sort((a, b) => (d ? d.get(a) - d.get(b) : 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
+/** The server's guess at the area, or null when it has none or the nearest course is so far off that the guess is no help, like abroad. */
+export function area(guess, list) {
+  if (!Number.isFinite(guess?.lat) || !Number.isFinite(guess?.lon) || !list.some((c) => miles(c, guess) < 100)) return null;
+  return { lat: guess.lat, lon: guess.lon, city: typeof guess.city === 'string' ? guess.city : '' };
+}
+
 const STORE = 'golf-library', URLS = { ready: 'library/catalog.json', wait: 'library/waiting.json' };
 export class Library {
   constructor() { this.ready = []; this.wait = []; this.state = 'none'; }
