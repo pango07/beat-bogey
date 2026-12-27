@@ -303,7 +303,7 @@ const pick = new HolePicker({
 });
 /** Puts a hole's green in, or takes it out again with 0, and has everything that holds on to the holes look again. */
 function renumber(n, v) {
-  const id = S.pack.id, kept = fixes[id] || [], was = nums[id]?.[n], said = kept[n - 1] && kept[n - 1] !== S.pack.holes[n - 1].parGuess; nums[id] = { ...nums[id] }; if (v === undefined) delete nums[id][n]; else nums[id][n] = v; if (!Object.keys(nums[id]).length) delete nums[id]; store.set('nums', nums); delete packs[id];
+  const id = S.pack.id, kept = fixes[id] || [], was = nums[id]?.[n], old = S.pack.holes[n - 1].parGuess, said = old && kept[n - 1] !== undefined && kept[n - 1] !== old; nums[id] = { ...nums[id] }; if (v === undefined) delete nums[id][n]; else nums[id][n] = v; if (!Object.keys(nums[id]).length) delete nums[id]; store.set('nums', nums); delete packs[id];
   number(S.pack, nums[id]); S.pack.holes.forEach((h, i) => { if ((i + 1 !== n || said) && kept[i]) h.par = kept[i]; }); fixes[id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); if (group()) friends.setPars(group(), fixes[id]);
   const r = !S.sim && current(rounds, id, today()); if (r) { r.pars = [...fixes[id]]; changed(r); } const t = map.trees; map.setPack(S.pack); map.trees = t; three.stop(); three.forget(); return was;
 }
