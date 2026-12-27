@@ -1,0 +1,22 @@
+{
+ "id": "w468697513",
+ "sources": [
+  "https://loscoyotescc.com/wp-content/uploads/sites/55/2024/09/agc_los_coyotes_.pdf"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 36
+ },
+ "course": "Vista Course",
+ "holes": [
+  {"n": 1, "par": 4, "si": 14, "way": 1223288757},
+  {"n": 2, "par": 4, "si": 10, "way": 1223288758},
+  {"n": 3, "par": 3, "si": 16, "way": 1223295225},
+  {"n": 4, "par": 5, "si": 8, "way": 1223295226},
+  {"n": 5, "par": 4, "si": 4, "way": 1223295227},
+  {"n": 6, "par": 4, "si": 2, "way": 1223295228},
+  {"n": 7, "par": 3, "si": 18, "way": 1223295229},
+  {"n": 8, "par": 4, "si": 6, "way": 1223295230},
+  {"n": 9, "par": 5, "si": 12, "way": 1223295231}
+ ]
+}

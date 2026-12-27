@@ -1,0 +1,30 @@
+{
+ "id": "w133950721",
+ "sources": [
+  "https://www.lamiradagc.com/wp-content/uploads/sites/45/2021/05/AGC-La-Mirada-11.20.pdf"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 70
+ },
+ "holes": [
+  {"n": 1, "par": 4, "si": 5, "way": 1207051857},
+  {"n": 2, "par": 4, "si": 3, "way": 1207051858},
+  {"n": 3, "par": 3, "si": 7, "way": 1207051859},
+  {"n": 4, "par": 5, "si": 17, "way": 1207051860},
+  {"n": 5, "par": 3, "si": 13, "way": 1207051861},
+  {"n": 6, "par": 4, "si": 11, "way": 1207051862},
+  {"n": 7, "par": 5, "si": 15, "way": 1207051863},
+  {"n": 8, "par": 4, "si": 1, "way": 1207051864},
+  {"n": 9, "par": 3, "si": 9, "way": 1207051865},
+  {"n": 10, "par": 4, "si": 6, "way": 1207051866},
+  {"n": 11, "par": 3, "si": 4, "way": 1207051867},
+  {"n": 12, "par": 5, "si": 2, "way": 1207051868},
+  {"n": 13, "par": 3, "si": 10, "way": 1207051869},
+  {"n": 14, "par": 4, "si": 8, "way": 1207051870},
+  {"n": 15, "par": 4, "si": 14, "way": 1207051871},
+  {"n": 16, "par": 5, "si": 16, "way": 1207051872},
+  {"n": 17, "par": 3, "si": 18, "way": 1207051873},
+  {"n": 18, "par": 4, "si": 12, "way": 1207051874}
+ ]
+}

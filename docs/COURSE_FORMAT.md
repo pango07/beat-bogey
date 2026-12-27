@@ -58,7 +58,16 @@ In the library the ground cells are 3 m with 5 cm units, the land around is 40 m
 
 `library/catalog.json` lists every course that can be downloaded. `library/<id>.json` is one course: `{course, ground, trees}`, holding the three files above.
 
-`courses` rows, to keep a long list small: `[id, name, city, lat, lon, pars, yards, flight, kb, version, access?]`. `pars` is one digit a hole. `flight` is empty where the survey gives no date. `city` ends in a US state, a Canadian province or a country's name. `version` is the start of the file's SHA-256, so an app can tell its saved copy is old. `base` goes in front of `library/<id>.json`, so the files can move to other storage without a new app. An id never changes once it's published, because scores hang on it.
+`courses` rows, to keep a long list small: `[id, name, city, lat, lon, pars, yards, flight, kb, version, access?, lacks?]`. `pars` is one digit a hole. `flight` is empty where the survey gives no date. `city` ends in a US state, a Canadian province or a country's name. `version` is the start of the file's SHA-256, so an app can tell its saved copy is old. `base` goes in front of `library/<id>.json`, so the files can move to other storage without a new app. An id never changes once it's published, because scores hang on it.
+
+**With less.** Some courses are playable but the open map or the height survey has a gap. `lacks` says what the player goes without, in short codes with a space between, and the app shows it in words in the course list and again before they play (`missing()` in `core/pack.js`). A number is how many holes.
+
+| Code | What's missing | In the course file |
+| --- | --- | --- |
+| `h` | No fine height survey, so no green slopes and no uphill or downhill yardage | No `green.grid`, and `elevation.rough` is true: those heights are a coarse grid, for the picture only |
+| `g4` | 4 greens have no outline, so only the middle is known | `green.about` is true, `poly` is an 18 m circle to have something to draw, and there's no `grid`. Show no front or back |
+| `s2` | 2 greens have an outline but no slopes, because the heights there can't be right: older than the green, or water | No `green.grid` |
+| `p18` | 18 pars aren't on the map, and are a guess from the length. Right on 96 of 100 holes where the par is known | `parGuess` is true. Show the par with a question mark until the player changes it |
 
 `library/waiting.json` lists courses that aren't ready: `[name, city, lat, lon, reason]`. Reasons are `holes`, `numbers`, `greens`, `par`, `survey` and `check`; `core/library.js` has the words for each.
 

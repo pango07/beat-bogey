@@ -1,0 +1,22 @@
+{
+ "id": "w468697513",
+ "sources": [
+  "https://loscoyotescc.com/wp-content/uploads/sites/55/2024/09/agc_los_coyotes_.pdf"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 36
+ },
+ "course": "Valley Course",
+ "holes": [
+  {"n": 1, "par": 5, "si": 7, "way": 1223288748},
+  {"n": 2, "par": 3, "si": 17, "way": 1223288749},
+  {"n": 3, "par": 5, "si": 3, "way": 1223288750},
+  {"n": 4, "par": 4, "si": 11, "way": 1223288751},
+  {"n": 5, "par": 3, "si": 15, "way": 1223288752},
+  {"n": 6, "par": 4, "si": 5, "way": 1223288753},
+  {"n": 7, "par": 4, "si": 1, "way": 1223288754},
+  {"n": 8, "par": 4, "si": 9, "way": 1223288755},
+  {"n": 9, "par": 4, "si": 13, "way": 1223288756}
+ ]
+}

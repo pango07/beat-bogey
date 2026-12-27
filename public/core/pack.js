@@ -18,6 +18,12 @@ export function unpackHeights(g) {
   return z;
 }
 
+/** What a course goes without, in the player's words: `lacks` from the course list, like "h g4 p18". docs/COURSE_FORMAT.md, "With less". */
+export function missing({ lacks = '', pars }) {
+  const n = Object.fromEntries((lacks || '').split(' ').filter(Boolean).map((x) => [x[0], +x.slice(1) || 0])), all = pars.length, on = (k) => (k === all ? '' : k === 1 ? ' on 1 hole' : ` on ${k} holes`);
+  return [n.g && `Middle of the green only${on(n.g)}`, 'h' in n ? 'No green slopes or hills' : n.s && (n.s === all ? 'No green slopes' : n.s === 1 ? 'No slope map on 1 green' : `No slope map on ${n.s} greens`), n.p && (n.p === all ? 'Pars are a guess' : n.p === 1 ? '1 par is a guess' : `${n.p} pars are a guess`)].filter(Boolean);
+}
+
 /** A height grid. Row 0 is the south edge. Heights are base + cell * unit, in metres. */
 export class Grid {
   constructor(g) {
@@ -39,6 +45,6 @@ export class Grid {
 export function loadPack(json) {
   if (json.format !== 'golfpack/1') throw new Error('not a golfpack/1 file');
   if (![9, 18].includes(json.holes.length)) throw new Error('expected 9 or 18 holes');
-  const holes = json.holes.map((h) => ({ ...h, length: lineLength(h.line), green: { ...h.green, grid: new Grid(h.green.grid) } }));
-  return { ...json, holes, elevation: new Grid(json.elevation) };
+  const holes = json.holes.map((h) => ({ ...h, ...(h.parGuess && { parGuess: h.par }), length: lineLength(h.line), green: { ...h.green, grid: h.green.grid && new Grid(h.green.grid) } }));
+  return { ...json, holes, elevation: new Grid(json.elevation), hills: !json.elevation.rough }; // rough heights are for the picture, not for yardages
 }

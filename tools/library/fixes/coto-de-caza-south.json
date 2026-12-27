@@ -1,0 +1,31 @@
+{
+ "id": "w133950745",
+ "sources": [
+  "https://www.invitedclubs.com/clubs/coto-de-caza-golf-racquet-club/golf/south-course"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 72
+ },
+ "course": "South",
+ "holes": [
+  {"n": 1, "par": 4, "way": 1222364731},
+  {"n": 2, "par": 4, "way": 1222364732},
+  {"n": 3, "par": 5, "way": 1222364733},
+  {"n": 4, "par": 3, "way": 1222364734},
+  {"n": 5, "par": 4, "way": 1222364735},
+  {"n": 6, "par": 5, "way": 1222364736},
+  {"n": 7, "par": 4, "way": 1222364737},
+  {"n": 8, "par": 3, "way": 1222364738},
+  {"n": 9, "par": 4, "way": 1222364739},
+  {"n": 10, "par": 3, "way": 1222364740},
+  {"n": 11, "par": 4, "way": 1222364741},
+  {"n": 12, "par": 5, "way": 1222364742},
+  {"n": 13, "par": 4, "way": 1222364743},
+  {"n": 14, "par": 4, "way": 1222364744},
+  {"n": 15, "par": 4, "way": 1222364745},
+  {"n": 16, "par": 3, "way": 1222364746},
+  {"n": 17, "par": 4, "way": 1222364747},
+  {"n": 18, "par": 5, "way": 1222364748}
+ ]
+}

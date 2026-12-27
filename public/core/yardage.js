@@ -4,10 +4,12 @@ import { YARD, dist, distToPolygon, lineLength, locateOnLine, pointInPolygon, po
 /**
  * Front and back are where the straight line from you through the middle of the green
  * enters and leaves it. On the green itself only the centre distance means anything.
+ * Where the map has no outline (green.about), only the middle is known, and the green is a plain circle so there's something to draw.
  */
 export function greenDistances(p, green) {
   const centerD = dist(p, green.center);
   if (pointInPolygon(p, green.poly)) return { onGreen: true, front: null, center: centerD, back: null };
+  if (green.about) return { onGreen: false, front: null, center: centerD, back: null };
   const r = rayThroughPolygon(p, green.center, green.poly);
   return { onGreen: false, front: r.near, center: centerD, back: r.far, frontPoint: r.nearPoint, backPoint: r.farPoint };
 }

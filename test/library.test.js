@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { expand, waiting, still, find, order, area, forecasts } from '../public/core/library.js';
-import { loadPack } from '../public/core/pack.js';
+import { expand, waiting, still, find, order, area, forecasts, miles } from '../public/core/library.js';
+import { loadPack, missing } from '../public/core/pack.js';
+import { greenDistances } from '../public/core/yardage.js';
 import { loadScene } from '../public/core/scene.js';
 import { lengthFrom } from '../public/core/tees.js';
 import { faults } from '../tools/library/check.mjs';
@@ -33,6 +34,24 @@ test('Canada and New Zealand: found by the names people type, and no US forecast
   const L = [{ name: 'Grey Silo', city: 'Waterloo, ON' }, { name: 'Akarana', city: 'Auckland, New Zealand' }, { name: 'Torrey Pines', city: 'San Diego, CA' }, { name: 'Ontario Hills', city: 'Ontario, CA' }], n = (t) => find(L, t).map((c) => c.name);
   assert.deepEqual(n('ontario'), ['Grey Silo', 'Ontario Hills']); assert.deepEqual(n('canada'), ['Grey Silo']); assert.deepEqual(n('new zealand'), ['Akarana']); assert.deepEqual(L.map(forecasts), [false, false, true, true]);
   assert.deepEqual(L.map((c) => archive(c.city)), ['ON', 'NZ', 'CA', 'CA']);
+});
+test('miles are right nearby, across an ocean and across the date line', () => {
+  const at = (lat, lon) => ({ lat, lon }), near = (a, b, want, off) => assert.ok(Math.abs(miles(a, b) - want) < off, `${miles(a, b)} isn’t ${want}`);
+  near(at(33.66, -117.88), at(33.74, -117.78), 7.98, .1); near(at(33.66, -117.9), at(-36.9, 174.74), 6530, 40); near(at(-18, 179.9), at(-18, -179.9), 13.1, .2);
+});
+test('a course with gaps says so before you play it, and shows no number it doesn’t have', () => {
+  const c = (lacks, n = 18) => missing({ lacks, pars: Array(n).fill(4) });
+  assert.deepEqual(c(''), []); assert.deepEqual(missing({ pars: [4] }), []); assert.deepEqual(c('h p18'), ['No green slopes or hills', 'Pars are a guess']);
+  assert.deepEqual(c('g1 s2 p4'), ['Middle of the green only on 1 hole', 'No slope map on 2 greens', '4 pars are a guess']); assert.deepEqual(c('g9', 9), ['Middle of the green only']);
+  assert.equal(expand(['x', 'X', 'Y, CA', 33, -117, '444444444', 3000, '', 50, 'abc', '', 'h']).lacks, 'h'); assert.equal('lacks' in expand(['x', 'X', 'Y, CA', 33, -117, '4', 3000, '', 50, 'abc']), false);
+  const g = { center: [0, 100], poly: [[-9, 91], [9, 91], [9, 109], [-9, 109]] }; assert.ok(greenDistances([0, 0], g).front > 90); assert.deepEqual(greenDistances([0, 0], { ...g, about: true }), { onGreen: false, front: null, center: 100, back: null });
+});
+test('every gap in a course file is in its list row, and the other way round', () => {
+  for (const c of list.filter((x) => x.lacks)) {
+    const { course: k } = JSON.parse(raw(c.id + '.json')), H = k.holes, n = (f) => H.filter(f).length, rough = !!k.elevation.rough, g = n((h) => h.green.about), s = n((h) => !h.green.about && !h.green.grid), p = n((h) => h.parGuess);
+    assert.equal(c.lacks, [rough && 'h', g && `g${g}`, !rough && s && `s${s}`, p && `p${p}`].filter(Boolean).join(' '), c.id);
+  }
+  for (const c of list.filter((x, i) => !x.lacks && i % 60 === 0)) assert.ok(JSON.parse(raw(c.id + '.json')).course.holes.every((h) => h.green.grid && !h.green.about && !h.parGuess), c.id);
 });
 test('before Near me: the area comes from the connection, rounded, and a useless guess is dropped', async () => {
   const { default: handle } = await import('../server/app.js'), ask = async (h) => { const r = await handle(new Request('https://golf.test/api/around', { headers: h })); assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'no-store'); return r.json(); };
