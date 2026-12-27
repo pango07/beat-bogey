@@ -13,10 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { archive } from './library/archive.mjs';
 
 // The exact version of the course files this version of the app goes with. Going back to an older app brings its courses back too.
-const VERSION = '582d64c7650bb8f0d81e6e0720ab16da1aca4ded';
+const VERSION = '20bc322c60dca8be1b193faaaf33b67c3853dae8';
 const FROM = process.env.COURSES_FROM || `https://raw.githubusercontent.com/pango07/beat-bogey-courses/${VERSION}`;
 const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f)), state = (row) => archive(row[2]);
-const save = (f, list) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]}\n');
+const lines = (list) => '[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]', both = (d) => [...d.courses, ...(d.open || [])]; // open: the ones whose holes the player numbers
+const save = (f, list, open = []) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":' + lines(list) + (open.length ? ',"open":' + lines(open) : '') + '}\n');
 const stop = (why) => { console.error(why); process.exit(1); };
 
 async function get(name, maybe) { // maybe: it's fine if it isn't there
@@ -33,7 +34,7 @@ if (!has('waiting.json')) save('waiting.json', []);
 const quiet = process.argv.includes('--quiet'), asked = process.argv.slice(2).filter((a) => a !== '--quiet'), want = (asked.length ? asked : (process.env.COURSES || '').split(/[\s,]+/)).filter(Boolean).map((s) => s.toUpperCase());
 
 if (want.length) {
-  const all = JSON.parse(await get('catalog.json')).courses, states = [...new Set(all.map(state))].sort(), pick = want.includes('ALL') ? states : [...new Set(want)], odd = pick.filter((s) => !states.includes(s));
+  const theirs = JSON.parse(await get('catalog.json')), all = both(theirs), states = [...new Set(all.map(state))].sort(), pick = want.includes('ALL') ? states : [...new Set(want)], odd = pick.filter((s) => !states.includes(s));
   if (odd.length) stop(`No courses for ${odd.join(', ')}. Use the two-letter codes: ${states.join(' ')}`);
   const right = (row) => has(row[0] + '.json') && createHash('sha256').update(readFileSync(`${dir}${row[0]}.json`)).digest('hex').slice(0, 8) === row[9];
   for (const s of pick) {
@@ -53,10 +54,10 @@ if (want.length) {
       console.log(`${s}: ${rows.length} courses`);
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
-  save('catalog.json', all.filter((r) => has(r[0] + '.json')));
-  save('waiting.json', JSON.parse(await get('waiting.json')).courses.filter((r) => pick.includes(archive(r[1])) || read('catalog.json').courses.some((c) => state(c) === archive(r[1]))));
+  const here = (list = []) => list.filter((r) => has(r[0] + '.json')); save('catalog.json', here(theirs.courses), here(theirs.open));
+  save('waiting.json', JSON.parse(await get('waiting.json')).courses.filter((r) => pick.includes(archive(r[1])) || both(read('catalog.json')).some((c) => state(c) === archive(r[1]))));
 }
 if (!quiet || want.length) {
-  const n = read('catalog.json').courses.length, own = readdirSync(new URL('../public/courses/', import.meta.url)).length - 1;
+  const n = both(read('catalog.json')).length, own = readdirSync(new URL('../public/courses/', import.meta.url)).length - 1;
   console.log(`${n + own} courses in the app: ${own} that come with the code${n ? ` and ${n.toLocaleString('en-US')} from the library` : '. Add a state with: npm run courses -- CA'}`);
 }

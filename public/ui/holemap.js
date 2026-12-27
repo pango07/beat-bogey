@@ -48,6 +48,7 @@ export class HoleMap {
     const fill = (list, color, edge, lw) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };
     fill(F.range, P.fairway); fill(F.scrub, P.tree + '66');
     fill(F.fairways, P.other, P.otherEdge, 1); fill(this.own[hole.n - 1], P.fairway, P.edge, 2);
+    if (this.pack.open) { fill(this.pack.open.tees.map((t) => t.poly), P.tee, P.otherEdge, 1); fill(this.pack.open.greens.map((g) => g.poly), P.fringe, '#0006', 1); }
     for (const h of this.pack.holes) fill(h.tees.map((t) => t.poly), P.tee, h.n === hole.n ? P.edge : P.otherEdge, 1);
     c.strokeStyle = P.path; c.lineWidth = Math.max(1.5, 2.4 * v.k); for (const s of F.paths) { v.path(s, false); c.stroke(); }
     if (!plain) {

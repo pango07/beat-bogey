@@ -3,6 +3,7 @@
 import { Grid, unpackHeights } from './pack.js';
 export { unpackHeights };
 import { dist, pointAlong, pointInPolygon } from './geo.js';
+import { strip } from './numbering.js';
 
 const MARGIN = 85; // metres of ground kept around a hole. tools/library/build.py uses the same number.
 const LAND = 1000;  // metres of coarse land drawn past that
@@ -23,7 +24,7 @@ const cut = (ring, most) => ring.flatMap((a, i) => { const b = ring[(i + 1) % ri
 /** trees: [[x, y, height, crown radius]] in metres, from their own small file because the flat view draws them too. */
 export function loadScene(json, trees) {
   if (json.format !== 'golfscene/1') throw new Error('not a golfscene/1 file');
-  const slabs = json.edge ? Object.fromEntries(Object.entries(json.slabs).map(([k, list]) => [k, list.map((r) => cut(r, json.edge))])) : json.slabs;
+  const slabs = json.edge ? Object.fromEntries(Object.entries(json.slabs).map(([k, list]) => [k, list.map((r) => r && cut(r, json.edge))])) : json.slabs;
   return { flight: json.flight, slabs, trees, ground: new Ground(json.ground, unpackHeights(json.ground)), around: new Ground(json.around, unpackHeights(json.around)) };
 }
 /** Fairways the line of play runs through for more than 25 m. */
@@ -40,9 +41,9 @@ export function sceneForHole(scene, pack, n) {
   const hole = pack.holes[n - 1], F = pack.features, P = [...hole.line, ...hole.green.poly], xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
   const ground = soften(scene.ground.crop([Math.min(...xs) - MARGIN, Math.min(...ys) - MARGIN, Math.max(...xs) + MARGIN, Math.max(...ys) + MARGIN]));
   const near = (l) => l.filter((q) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of q) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return a < ground.x1 + 30 && c > ground.x0 - 30 && b < ground.y1 + 30 && d > ground.y0 - 30; });
-  const own = ownFairways(hole, F.fairways), others = pack.holes.filter((h) => h.n !== n);
-  return { n, hole, ground, all: scene.ground, around: scene.around.crop([ground.x0 - LAND, ground.y0 - LAND, ground.x1 + LAND, ground.y1 + LAND]), slab: scene.slabs[pack.id][n - 1], trees: scene.trees.filter((t) => ground.has(t)), line: hole.line, green: hole.green, tees: hole.tees.map((t) => t.poly), own,
-    fairways: near(F.fairways.filter((f) => !own.includes(f))), greens: near([...F.greens, ...others.map((h) => h.green.poly)]), otherTees: near(others.flatMap((h) => h.tees.map((t) => t.poly))), bunkers: near(F.bunkers), water: near(F.water.map((w) => w.poly)), allWater: F.water.map((w) => w.poly), scrub: near(F.scrub), paths: near(F.paths), streams: near(F.streams), range: near(F.range) };
+  const own = ownFairways(hole, F.fairways), others = pack.holes.filter((h) => h.n !== n && !h.unset), spare = pack.open ? pack.open.greens.filter((g, i) => !pack.holes.some((h) => h.gi === i)).map((g) => g.poly) : [];
+  return { n, hole, ground, all: scene.ground, around: scene.around.crop([ground.x0 - LAND, ground.y0 - LAND, ground.x1 + LAND, ground.y1 + LAND]), slab: (pack.open ? !hole.straight && scene.slabs[pack.id][hole.gi] : scene.slabs[pack.id][n - 1]) || cut(strip(hole.line), 4), trees: scene.trees.filter((t) => ground.has(t)), line: hole.line, green: hole.green, tees: hole.tees.map((t) => t.poly), own,
+    fairways: near(F.fairways.filter((f) => !own.includes(f))), greens: near([...F.greens, ...spare, ...others.map((h) => h.green.poly)]), otherTees: near(pack.open ? pack.open.tees.map((t) => t.poly) : others.flatMap((h) => h.tees.map((t) => t.poly))), bunkers: near(F.bunkers), water: near(F.water.map((w) => w.poly)), allWater: F.water.map((w) => w.poly), scrub: near(F.scrub), paths: near(F.paths), streams: near(F.streams), range: near(F.range) };
 }
 /** Metres from a tree or any spot to the line of play. */
 export function offLine(p, line) { let b = 1e9; for (let i = 1; i < line.length; i++) for (let s = 0; s <= 1; s += 0.1) b = Math.min(b, dist(p, [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * s, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * s])); return b; }

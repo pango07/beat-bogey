@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { archive } from './archive.mjs';
 const out = resolve(process.argv[2]), lib = resolve(process.argv[3] || fileURLToPath(new URL('../../public/library', import.meta.url))), root = fileURLToPath(new URL('../../', import.meta.url)); mkdirSync(out, { recursive: true });
-const rows = (f) => JSON.parse(readFileSync(f)).courses, old = existsSync(out + '/catalog.json') ? new Map(rows(out + '/catalog.json').map((r) => [r[0], r[9]])) : new Map();
+const rows = (f) => { const d = JSON.parse(readFileSync(f)); return [...d.courses, ...(d.open || [])]; }, old = existsSync(out + '/catalog.json') ? new Map(rows(out + '/catalog.json').map((r) => [r[0], r[9]])) : new Map();
 const by = {}; for (const r of rows(lib + '/catalog.json')) if (old.get(r[0]) !== r[9]) (by[archive(r[2])] ||= []).push(r[0] + '.json');
 for (const [s, files] of Object.entries(by).sort()) {
   let n = 1; while (existsSync(`${out}/${s}${n > 1 ? `-${n}` : ''}.tar.gz`)) n++; const name = n > 1 ? `${s}-${n}` : s;
