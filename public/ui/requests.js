@@ -25,18 +25,19 @@ export class Requests {
   /** The whole list goes each time, so a call that got lost, or went twice, does no harm. */
   async send() {
     if (!this.d.dirty || this.busy || !this.io.on()) return; this.busy = true; clearTimeout(this.timer); const was = this.d.dirty;
-    try { await this.io.api('/request', { id: this.d.id, want: this.d.list.map(({ name, city }) => ({ name, city })) }); if (this.d.dirty === was) this.d.dirty = 0; this.keep(); this.io.changed(); } catch { /* the next time there's a signal */ } finally { this.busy = false; }
+    try { await this.io.api('/request', { id: this.d.id, want: this.d.list.map(({ name, city }) => ({ name, city })) }); if (this.d.dirty === was) this.d.dirty = 0; this.stuck = false; this.keep(); this.io.changed(); } catch { if (!this.stuck) { this.stuck = true; this.io.changed(); } } // it goes the next time there's a signal
+    finally { this.busy = false; }
     if (this.d.dirty > was) this.send();
   }
   /** For the iPhone's home screen app, which starts with nothing: the same number, so it's still one phone. */
   bag() { return this.d.list.length ? { id: this.d.id, list: this.d.list, dirty: this.d.dirty } : undefined; }
   adopt(d) { if (!/^[\w-]{20,40}$/.test(d?.id) || !Array.isArray(d.list) || this.d.id) return; this.d = { id: d.id, list: d.list.filter((a) => !check(a).wrong).slice(0, MOST), dirty: d.dirty ? 1 : 0 }; this.keep(); }
 
-  get says() { return this.d.dirty && navigator.onLine === false ? 'Requested. It goes out when you have a signal.' : 'Requested. We add the most wanted ones first.'; }
+  get says() { return this.d.dirty && (this.stuck || navigator.onLine === false) ? 'Requested. It goes out when you have a signal.' : 'Requested. We add the most wanted ones first.'; }
   /** A course on our list that can't be played yet: one tap asks for it. */
   row(c) {
     const has = this.find(c), b = has ? btn('Undo', () => this.undo(c), 'bb-btn-quiet bb-btn') : btn('Request', () => this.add(c), 'bb-btn'); b.setAttribute('aria-label', `${b.textContent}${has ? ' the request for' : ''} ${c.name}`);
-    return el('li', { className: has ? 'asked' : 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, has ? this.says : c.why].filter(Boolean).join('. ') }), this.io.on() && el('span', { className: 'end' }, b)));
+    return el('li', { className: has ? 'asked' : 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), has ? el('small', {}, c.city, el('span', { textContent: this.says })) : el('small', { textContent: `${c.city}. ${c.why}` }), this.io.on() && el('span', { className: 'end' }, b)));
   }
   /** Close ones, when a search finds nothing. */
   near(text, spot) { const c = this.io.courses(), w = this.io.wait(), key = [text, c.length, w.length, spot?.lat].join('|'); if (this.tried?.key !== key) this.tried = { key, list: still(close([...c, ...w], text, spot, 4), c).slice(0, 3) }; return this.tried.list; }
