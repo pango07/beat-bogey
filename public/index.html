@@ -203,6 +203,7 @@
     <p id="update" hidden><button id="updateBtn" class="bb-btn">Load the new version</button></p>
     <div id="moved" hidden></div>
     <section id="newsCard" class="bb-card" aria-label="News" hidden></section>
+    <section id="askCard" class="bb-card" aria-label="A course you asked for" hidden></section>
     <button id="joined" class="bb-card" hidden><b id="joinedWho"></b><small>See how Beat Bogey is growing</small></button>
     <div id="phoneCard" class="bb-card" hidden><button id="phoneCardGo"><img src="icons/icon-180.png" alt="" width="180" height="180"><span><b>Put Beat Bogey on your phone</b><small>It opens like an app and fills the screen</small></span></button><button id="phoneCardNo" class="icon" aria-label="Hide this"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="top1"></div>
@@ -247,9 +248,10 @@
   <div id="finder"><input id="find" class="bb-input" type="search" placeholder="Course or city" aria-label="Course or city" autocomplete="off" enterkeyhint="search"><button id="near" class="bb-btn">Near me</button></div>
   <p id="restNote" class="fine"></p>
   <button id="joinBtn2" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button>
+  <p id="nothing" class="lead" role="status" hidden></p>
   <ul id="found" class="list"></ul>
-  <p id="nothing" class="lead" hidden>No course by that name yet.</p>
   <button id="showMore" class="bb-btn wide" hidden></button>
+  <div id="askBar"></div><p id="askSay" class="unseen" role="status"></p>
 </main>
 
 <main id="play" class="screen" hidden>
@@ -343,6 +345,7 @@
 <dialog id="clubsBox"><h2 class="bb-h2">My clubs</h2><p class="fine">How far you carry each one on a calm, flat day, in yards. Leave out the ones you don’t have.</p><div id="clubList"></div><button id="clubsClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="friendsBox" aria-labelledby="friendsTitle"><h2 id="friendsTitle" class="bb-h2" tabindex="-1" autofocus>Who’s playing?</h2><div id="friendsBody"></div><button id="friendsGo" class="bb-btn bb-btn-primary wide">Play</button><button id="friendsJoin" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button><button id="friendsClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="joinBox" aria-labelledby="joinTitle"><h2 id="joinTitle" class="bb-h2" tabindex="-1" autofocus>Join a friend’s round</h2><div id="joinBody"></div><button id="joinClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<dialog id="askBox" aria-labelledby="askTitle"><h2 id="askTitle" class="bb-h2" tabindex="-1">Request a course</h2><div id="askBody"></div><button id="askClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="courseBox"><div id="courseBody"></div></dialog>
 <dialog id="roundBox"><div id="roundBody"></div></dialog>
 <dialog id="hcpBox"><h2 class="bb-h2">Handicap estimate</h2><div id="hcpBody"></div><button id="hcpClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>

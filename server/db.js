@@ -46,7 +46,12 @@ create table if not exists news_seen (
   news text not null references news(id) on delete cascade, player text not null references player(id) on delete cascade, primary key (news, player));
 -- A round friends share, for a week. Names and scores as they typed them, and no accounts. See party.js.
 create table if not exists party (code text primary key, body jsonb not null, v int not null default 1, until timestamptz not null);
+-- Courses people asked for, one line for each phone and course. The number is made for this and used for nothing else. See requests.js.
+create table if not exists wish (
+  who text not null, course text not null, name text not null, city text not null, at timestamptz not null default now(), primary key (who, course));
+create index if not exists wish_course on wish (course);
+create table if not exists wish_off (course text primary key); -- typed ones the owner took off the list
 create table if not exists secret (name text primary key, value text not null);
 create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'wish', 'wish_off', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');

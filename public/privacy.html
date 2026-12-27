@@ -24,6 +24,10 @@
 <p>Names and scores you type in for friends stay on your device, until you tap “Share the round” or join a friend’s. Then we keep that round’s card: the course, the day, everyone’s scores, the name typed for each player, and a random number for each phone. You don’t need an account, and we don’t note it if you have one.</p>
 <p>Anyone with the code or the link can see the card and change it, so only give it to people you’re playing with. A first name or a nickname is enough. If you add somebody else, check it’s OK with them.</p>
 <p>We delete the card after a week. Every phone that joined keeps its own copy. Take a player off the card and their name and scores come off ours too. So nobody can guess codes, we keep a scrambled form of the internet address behind wrong ones, and behind new rounds, for about an hour.</p>
+<h2 id="requests">Requesting a course</h2>
+<p>When you request a course, we keep its name, its town, the day, and a random number for your browser, so one phone counts once. You don’t need an account, and we don’t note it if you have one. The number is only for this. It isn’t the one we count players with, and it works the same with Analytics off, because you asked us for something. We aren’t told where you are.</p>
+<p>Anyone can look up how many people want each course on our own list, but not who. A name you typed in yourself only shows to the person who runs Beat Bogey, so type nothing but the course.</p>
+<p>Take a request back and we delete it. The rest go a year after your phone last sent them. So nobody can make up requests, we keep a scrambled form of the internet address for about an hour. The courses you asked for are also kept on your device, so the app can tell you when one gets in.</p>
 <h2>Your location</h2>
 <p>Your device works out the yardages itself. Your GPS position is never sent to us, with or without an account. The app remembers roughly where you last were, only on your device, so it can list nearby courses first.</p>
 <p>Before you tap “Near me”, the course list starts from the area your internet connection seems to be in, usually a city and sometimes the wrong one. Vercel, who runs our website, works that out from your internet address. We use it to put that list in order, and we don’t save it.</p>
@@ -44,11 +48,11 @@
 <h2>Who can see it</h2>
 <p><b>Other players:</b> if you’re on the leaderboard, everyone with an account can see your name and scores. It’s a box on the sign-up form, and it’s already ticked when you join with an invite. You can turn it off any time under You, then your account. Your email never shows.</p>
 <p><b>Friends in a round you share:</b> they see the names and scores on that round’s card, and so does anyone they give the code to.</p>
-<p><b>The person who runs Beat Bogey:</b> they can see names, email addresses and how many rounds each person has saved, and they look after the database. They can remove an account, or make a link for a new password when someone forgets theirs. They can’t see your password. They can get a notification when someone starts playing, which doesn’t say who, and when someone makes an account, with the name that’s on it.</p>
+<p><b>The person who runs Beat Bogey:</b> they can see names, email addresses and how many rounds each person has saved, and they look after the database. They can remove an account, or make a link for a new password when someone forgets theirs. They can’t see your password. They can get a notification when someone starts playing, which doesn’t say who, and when someone makes an account, with the name that’s on it. They see how many people want each course, and any course names people typed, but not who.</p>
 <h2>Companies we rely on</h2>
 <ul>
 <li><b>Vercel</b> runs the website. Like any web host, it sees your internet address and what your browser asks for, including the courses you download.</li>
-<li><b>Neon</b> stores the database, with accounts and shared rounds.</li>
+<li><b>Neon</b> stores the database, with accounts, shared rounds and course requests.</li>
 <li><b>Resend</b> sends the email when someone asks for a new password. It gets their email address and the email itself, with the link to set a new one.</li>
 <li><b>The National Weather Service</b> gives us the wind. Your browser asks it about the courses you play or save, so it sees your internet address and where those courses are. It isn’t told where you are.</li>
 <li><b>Apple, Google, Mozilla or Microsoft</b> deliver notifications, if you turned them on. They can’t read them.</li>
@@ -85,7 +89,7 @@
 <p>It can’t take back what was counted before you switched it off. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
 <p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no, and none of it runs.</p>
 <h2>Cookies</h2>
-<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, tees, shots, settings, saved courses and rounds with friends, and, with Analytics on, the random numbers it uses and what first brought you, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
+<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, tees, shots, settings, saved courses, courses you asked for and rounds with friends, and, with Analytics on, the random numbers it uses and what first brought you, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
 <p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser, with a note of which site or ad first brought you. Our own count keeps another one there.</p>
 <p><b>Advertising.</b> Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped.</p>
 <p>Switching a kind off removes what it kept. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>
