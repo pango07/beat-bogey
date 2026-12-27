@@ -24,7 +24,7 @@ export class HolePicker {
       const other = holes.find((h) => h.gi === i && h.n !== n); if (other && this.twice !== i) { this.twice = i; return this.io.say(`That’s hole ${other.n}’s green. Tap it again if they share it.`, 5000); }
       if (open.greens[i].line) return this.done(i, null); this.g = i; return this.io.render();
     }
-    const t = near(open.tees, (x) => x.c, 26), spot = t >= 0 ? open.tees[t].c : this.v.from(...p); this.start(spot);
+    const t = near(open.tees, (x) => (canStart(x.c, open.greens[this.g]) ? x.c : [1e9, 1e9]), 26), spot = t >= 0 ? open.tees[t].c : this.v.from(...p); this.start(spot);
   }
   start(p) { const g = this.io.pack().open.greens[this.g]; if (!canStart(p, g)) return this.io.say(yards(dist(p, g.center)) < SHORT ? 'That’s right by the green. Tap where the hole starts.' : 'That’s too far from the green for one hole.'); this.done(this.g, p); }
   done(g, tee) { this.fresh(); this.io.set(this.io.n(), g, tee); }
@@ -41,18 +41,18 @@ export class HolePicker {
   draw(pack, n, me) {
     const v = this.v, c = v.ctx, P = this.io.dark() ? NIGHT : DAY, F = pack.features, O = pack.open; v.resize(); if (!v.w) return;
     const pts = [...O.greens.flatMap((g) => [g.center, ...(g.line || [])]), ...O.tees.map((t) => t.c)], xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
-    v.bounds = [Math.min(...xs) - 100, Math.min(...ys) - 100, Math.max(...xs) + 100, Math.max(...ys) + 100]; const key = `${pack.id}|${v.w}x${v.h}`; if (this.key !== key) { this.key = key; v.user = null; }
-    if (!v.user) v.fit(pts, (w > h) === (v.w > v.h) ? [0, 1] : [1, 0], { t: 84, r: 30, b: 30, l: 30 }); // north is up, or east when that makes it bigger
+    v.bounds = [Math.min(...xs) - 100, Math.min(...ys) - 100, Math.max(...xs) + 100, Math.max(...ys) + 100]; const pick = O.greens[this.g], from = pick ? O.tees.filter((t) => canStart(t.c, pick)) : O.tees, key = `${pack.id}|${v.w}x${v.h}|${this.g}`; if (this.key !== key) { this.key = key; v.user = null; }
+    if (!v.user) v.fit(pick && from.length ? [pick.center, ...from.map((t) => t.c)] : pts, (w > h) === (v.w > v.h) ? [0, 1] : [1, 0], { t: 84, r: 30, b: 30, l: 30 }); // north is up, or east when that makes it bigger. Asking for the tee, only the part it can be in
     c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h); c.lineJoin = c.lineCap = 'round'; const fill = (list, color, edge) => { for (const p of list) { v.path(p); c.fillStyle = color; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = 1; c.stroke(); } } };
     fill(F.fairways, P.fairway, P.edge); fill(F.water.map((q) => q.poly), P.water); c.strokeStyle = P.water; c.lineWidth = 2; for (const s of F.streams) { v.path(s, false); c.stroke(); } fill(F.bunkers, P.bunker);
-    const tee = this.g >= 0; for (const t of O.tees) { const q = v.to(t.c), r = tee ? 7 : 3; c.beginPath(); c.roundRect(q[0] - r, q[1] - r, 2 * r, 2 * r, 2); c.fillStyle = tee ? '#fff' : P.tee; c.fill(); if (tee) { c.strokeStyle = '#0b1f17'; c.lineWidth = 2; c.stroke(); } }
+    const tee = this.g >= 0; for (const t of from) { const q = v.to(t.c), r = tee ? 7 : 3; c.beginPath(); c.roundRect(q[0] - r, q[1] - r, 2 * r, 2 * r, 2); c.fillStyle = tee ? '#fff' : P.tee; c.fill(); if (tee) { c.strokeStyle = '#0b1f17'; c.lineWidth = 2; c.stroke(); } }
     const by = new Map(); for (const q of pack.holes) if (!q.unset) by.set(q.gi, [...(by.get(q.gi) || []), q]);
     for (const q of pack.holes) if (!q.unset) { v.path(q.line, false); c.strokeStyle = P.line; c.lineWidth = 3; c.stroke(); }
     const boxes = [], free = [];
     O.greens.forEach((g, i) => {
-      const q = v.to(g.center), used = by.get(i), pick = this.g === i; v.path(g.poly); c.fillStyle = used || (tee && !pick) ? P.used : P.green; c.fill();
+      const q = v.to(g.center), used = by.get(i), mine = this.g === i; v.path(g.poly); c.fillStyle = used || (tee && !mine) ? P.used : P.green; c.fill();
       if (used) { const b = pill(c, used.map((x) => x.n).join(', '), q[0], q[1], { bg: '#0b1f17', ink: '#fff', edge: '#fff', px: 19 }); boxes.push(b); return; }
-      const r = Math.max(tee && !pick ? 6 : 12, 9 * v.k); c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fill(); c.strokeStyle = pick ? '#ff6618' : tee ? P.edge : '#0b1f17'; c.lineWidth = pick ? 6 : tee ? 1 : 3; c.stroke(); boxes.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r]); if (!tee) free.push([g, q, r]);
+      const r = Math.max(tee && !mine ? 6 : 12, 9 * v.k); c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fill(); c.strokeStyle = mine ? '#ff6618' : tee ? P.edge : '#0b1f17'; c.lineWidth = mine ? 6 : tee ? 1 : 3; c.stroke(); boxes.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r]); if (!tee) free.push([g, q, r]);
     });
     if (!me) return; const m = v.to(me);
     // How far each one is from you, where there's room: standing on the tee, that alone often says which it is.
