@@ -303,8 +303,8 @@ const pick = new HolePicker({
 });
 /** Puts a hole's green in, or takes it out again with 0, and has everything that holds on to the holes look again. */
 function renumber(n, v) {
-  const id = S.pack.id, kept = fixes[id] || [], was = nums[id]?.[n]; nums[id] = { ...nums[id] }; if (v === undefined) delete nums[id][n]; else nums[id][n] = v; if (!Object.keys(nums[id]).length) delete nums[id]; store.set('nums', nums); delete packs[id];
-  number(S.pack, nums[id]); S.pack.holes.forEach((h, i) => { if (i + 1 !== n && kept[i]) h.par = kept[i]; }); fixes[id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); if (group()) friends.setPars(group(), fixes[id]);
+  const id = S.pack.id, kept = fixes[id] || [], was = nums[id]?.[n], said = kept[n - 1] && kept[n - 1] !== S.pack.holes[n - 1].parGuess; nums[id] = { ...nums[id] }; if (v === undefined) delete nums[id][n]; else nums[id][n] = v; if (!Object.keys(nums[id]).length) delete nums[id]; store.set('nums', nums); delete packs[id];
+  number(S.pack, nums[id]); S.pack.holes.forEach((h, i) => { if ((i + 1 !== n || said) && kept[i]) h.par = kept[i]; }); fixes[id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); if (group()) friends.setPars(group(), fixes[id]);
   const r = !S.sim && current(rounds, id, today()); if (r) { r.pars = [...fixes[id]]; changed(r); } const t = map.trees; map.setPack(S.pack); map.trees = t; three.stop(); three.forget(); return was;
 }
 function numbered(n, v) {
@@ -645,7 +645,7 @@ $('auto').onclick = () => { S.manual = false; S.auto.n = null; if (S.me) autoHol
 $('walk').onclick = walk;
 $('holeBtn').onclick = () => {
   const B = bests(rounds, S.pack.id, S.pack.holes.length), good = B.filter((v, i) => v !== null && v <= S.pack.holes[i].par).length;
-  $('holeGrid').replaceChildren(...S.pack.holes.map((h) => { const b = btn(h.n, () => { $('holes').close(); setHole(h.n, true); render(); }), m = metal(B[h.n - 1], h.par); b.append(el('small', { textContent: `Par ${h.par}` })); if (m && m !== 'played') b.className = m; b.setAttribute('aria-current', h.n === S.n); return b; }));
+  $('holeGrid').replaceChildren(...S.pack.holes.map((h) => { const b = btn(h.n, () => { $('holes').close(); setHole(h.n, true); render(); }), m = metal(B[h.n - 1], h.par); b.append(el('small', { textContent: h.unset ? 'No green' : `Par ${h.par}${h.parGuess === h.par ? '?' : ''}` })); if (m && m !== 'played') b.className = m; b.setAttribute('aria-current', h.n === S.n); return b; }));
   text('holesNote', B.some((v) => v !== null) ? `Your best here: gold is under par, silver is par, bronze is bogey. ${good} of ${B.length} at par or better.` : 'Holes turn gold, silver or bronze as you score them.'); $('holes').showModal();
 };
 $('holesClose').onclick = () => $('holes').close();
