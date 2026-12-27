@@ -40,7 +40,7 @@ There's no framework and nothing to compile. Edit a file, refresh, look.
 | `tools/` | Builds the course files and the offline file list. |
 | `test/` | The tests. |
 
-More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [the home screen guide](docs/HOME_SCREEN.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
+More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [the home screen guide](docs/HOME_SCREEN.md), [playing with friends](docs/FRIENDS.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
 
 **See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second.
 

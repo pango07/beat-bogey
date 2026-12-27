@@ -21,6 +21,9 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `round_started` | The first score of a round | `holes` | `RoundStarted` |
 | `holes_scored` | A round has 9 scores, and again at 18. Plenty of people never press Finish | `holes`, `played` | |
 | `round_finished` | A round is finished | `holes`, `played` | |
+| `friends_added` | Someone adds the first friend to a round, to keep their score on this phone. Never who, or how many | | |
+| `friends_shared` | A round gets its code, so friends can join it. Never the code | | |
+| `friends_joined` | Someone joins a friend's round | | |
 | `app_installed` | It's put on a home screen. On an iPhone, the first time it opens from there | | |
 
 PostHog's events also carry the browser, device type, screen size, the site you came from and any `utm_` tags. We add:
@@ -28,7 +31,7 @@ PostHog's events also carry the browser, device type, screen size, the site you 
 | On every event | What |
 | --- | --- |
 | `place` | `browser`, `home_screen`, `facebook_app`, `instagram_app` or `other_app` |
-| `first_source`, `first_medium`, `first_campaign`, `first_ad` | What first brought this person, from the link's `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`. Without tags `first_source` is `facebook`, `instagram`, `search`, `other_site` or `direct`. `earlier_visit` was here before we kept this, and `unknown` is a home screen app that couldn't tell |
+| `first_source`, `first_medium`, `first_campaign`, `first_ad` | What first brought this person, from the link's `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`. Without tags `first_source` is `friend` (a link to join a round), `facebook`, `instagram`, `search`, `other_site` or `direct`. `earlier_visit` was here before we kept this, and `unknown` is a home screen app that couldn't tell |
 | `matched` | On the home screen only: whether it knows the browser visit it came from |
 
 Meta's carry whatever its own code adds: browser, screen size, its cookies, and the ad that was tapped.
@@ -46,7 +49,7 @@ Nothing is handed over with Analytics off or outside the US.
 
 ## What never goes
 
-Your position, course names, scores, shots, clubs, names, emails, invite links and password links.
+Your position, course names, scores, shots, clubs, names, emails, invite links, password links, and the codes and names of a round with friends. `ui/friends.js` takes the code out of the address before anything is counted.
 
 - `clean()` is the last stop before PostHog. An event or detail that isn't on its lists is dropped.
 - PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record two screens](#recordings) ourselves instead.

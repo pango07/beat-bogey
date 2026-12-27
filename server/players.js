@@ -13,9 +13,9 @@ export const isDay = (d) => { if (!/^20\d\d-\d{1,2}-\d{1,2}$/.test(d)) return fa
 export const later = (job) => { const p = job.catch((e) => console.error(e)), v = globalThis[Symbol.for('@vercel/request-context')]?.get?.(); return v?.waitUntil ? void v.waitUntil(p) : p; };
 
 /** Slows down anyone making things up from one connection. The address itself isn't kept, only a scrambled form of it, for an hour or so. */
+export const tried = (request, what) => createHmac('sha256', process.env.BETTER_AUTH_SECRET).update(`${what} ${request.headers.get('x-real-ip') || 'none'}`).digest('base64url');
 export async function allow(request, what, most, seconds = 3600) {
-  const ip = request.headers.get('x-real-ip') || 'none', who = createHmac('sha256', process.env.BETTER_AUTH_SECRET).update(`${what} ${ip}`).digest('base64url');
-  await q('delete from tries where until < now()'); return (await q(`insert into tries values ($1, 1, now() + make_interval(secs => $2)) on conflict (who) do update set n = tries.n + 1 returning n`, [who, seconds]))[0].n <= most;
+  await q('delete from tries where until < now()'); return (await q(`insert into tries values ($1, 1, now() + make_interval(secs => $2)) on conflict (who) do update set n = tries.n + 1 returning n`, [tried(request, what), seconds]))[0].n <= most;
 }
 
 /** How many visits to the first screens get recorded in a day, so PostHog's free ones last the month. REPLAYS_PER_DAY changes it, and 0 is none. */

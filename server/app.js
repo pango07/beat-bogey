@@ -10,6 +10,7 @@ import retired from '../public/retired.json' with { type: 'json' };
 import library from '../public/library/catalog.json' with { type: 'json' };
 import { expand } from '../public/core/library.js';
 import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.js';
+import { look, save } from './party.js';
 import { check, news, publish, seen, sent, takeDown, trial } from './news.js';
 
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
@@ -57,6 +58,10 @@ const routes = {
   'POST /news': owner(async (u, { body }) => { const m = check(body), r = !m.wrong && await publish(String(body.id), m); return r ? json(r) : fail(400, m.wrong || 'That didn’t work. Try again.'); }),
   'POST /news/gone': owner(async (u, { body }) => (await takeDown(body.id) ? json({ ok: true }) : fail(404, 'No such message.'))),
 
+  // A round with friends: party.js. Looking comes from Vercel's copy for ten seconds, so four phones asking at once wake the database once.
+  'GET /party': async (u, { url, request }) => { const r = await look(url.searchParams.get('code'), request); return r.status ? fail(r.status, r.message) : Response.json({ group: r.group }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=10' } }); },
+  'POST /party': async (u, { body, request }) => { const r = await save(body, ever, request); return r.status ? fail(r.status, r.message) : json({ group: r.group }); },
+
   'POST /invite': owner(async (u) => {
     const code = Array.from({ length: 10 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
     await q(`insert into invite values ($1, $2, now() + interval '14 days')`, [code, u.id]); return json({ code, link: `${baseURL}/?invite=${code}` });
@@ -68,7 +73,9 @@ const routes = {
   'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
 };
 /** What works without logging in. */
-const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'GET /news'];
+const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'GET /news', 'GET /party', 'POST /party'];
+/** And what never needs to know who's asking, so it doesn't look. */
+const NOBODY = ['GET /party', 'POST /party'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
 
 export default async function handle(request) {
@@ -77,7 +84,7 @@ export default async function handle(request) {
   if (path.startsWith('/auth/')) return auth.handler(request);
   const route = routes[`${request.method} ${path}`]; if (!route) return fail(404, 'Nothing here.');
   try {
-    const session = await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && !ANYONE.includes(`${request.method} ${path}`)) return fail(401, 'Sign in first.');
+    const session = NOBODY.includes(`${request.method} ${path}`) ? null : await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && !ANYONE.includes(`${request.method} ${path}`)) return fail(401, 'Sign in first.');
     let body = {};
     if (request.method === 'POST') {
       if (!(request.headers.get('content-type') || '').startsWith('application/json') || new URL(request.headers.get('origin') || 'x:').host !== url.host) return fail(403, 'That didn’t come from the app.');

@@ -26,6 +26,7 @@
 - **Shot distances:** it follows you from the tee, and one tap at your ball measures the shot.
 - **Scores:** one tap a hole, with a running match against Bogey.
 - **Handicap estimate:** unofficial, from your own rounds.
+- **Play with friends:** keep everyone's score on one phone, or share the round and see each other's scores come in. No accounts needed for either, but sharing needs a database.
 - **Leaderboards:** for you and your friends, if you turn accounts on.
 - **Growth page:** for whoever runs it, with an alert when someone new starts playing.
 - **News:** whoever runs it can write to everyone who plays. Notifications are up to each player.

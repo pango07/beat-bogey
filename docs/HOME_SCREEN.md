@@ -7,6 +7,7 @@ Beat Bogey is a website that can live on the home screen, where it opens full sc
 - The first time someone on a phone taps **Just get playing**, logs in or makes an account. People who already play in the browser see it once, the next time they open the app, but never in the middle of a round.
 - After that, a card on the first tab until they hide it, and a row under You.
 - "Not now, just play" goes straight on to where they were headed.
+- Not when they come in on a friend's link to join a round. They're on the first tee, so they go straight to the hole, and see it the next time they open the app.
 - Never on a computer, and never once it's on the home screen.
 
 It comes before the first course is saved, because on an iPhone the browser and the home screen app keep separate storage.
@@ -58,7 +59,7 @@ Sources, checked December 26, 2026: Apple's iPhone User Guide ([Turn a website i
 
 On Android the two share storage, so there's nothing to do.
 
-On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `public/ui/carry.js` puts the rest in cookies too: rounds, clubs, shots, settings, corrections, the list of saved courses, and the numbers from [our own count](TRACKING.md#our-own-count) and [PostHog](TRACKING.md#one-person-from-the-ad-to-the-round).
+On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `public/ui/carry.js` puts the rest in cookies too: rounds, clubs, shots, settings, corrections, the list of saved courses, the last five cards with friends, and the numbers from [our own count](TRACKING.md#our-own-count) and [PostHog](TRACKING.md#one-person-from-the-ad-to-the-round).
 
 - Those cookies belong to `carry.html` alone. The app opens that page out of sight once the service worker has it stored, so the request never leaves the phone and the server never gets the scores.
 - One small cookie, `bb_go`, goes with every request. It holds the cookie settings and how many pieces there are.

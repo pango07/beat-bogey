@@ -29,6 +29,8 @@ import { Players } from './players.js';
 import { Push } from './push.js';
 import { Growth, joined } from './growth.js';
 import { News, Writer } from './news.js';
+import { Friends } from './friends.js';
+import { people, scoresOf } from '../core/group.js';
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -49,7 +51,7 @@ const keepRounds = () => { store.set('rounds', rounds); }, changed = (r) => { r.
 const gps = new Gps(() => { onPosition(); });
 const weather = new Weather(store, () => { render(); if ($('windBox').open) paintWindBox(); });
 const account = new Account(store, {
-  rounds: () => rounds, cleared: () => { track.wipe(); carry.clear(); store.set('growth', null); store.set('draft', null); push.drop('player', 'account'); }, setRounds(list) { rounds = list; track.match(list); for (const r of rounds) if (r.tee && !tees[r.course]) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
+  rounds: () => rounds, cleared: () => { track.wipe(); friends.wipe(); carry.clear(); store.set('growth', null); store.set('draft', null); push.drop('player', 'account'); }, setRounds(list) { rounds = list; track.match(list); for (const r of rounds) if (r.tee && !tees[r.course]) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
   boards: () => { const near = nearest(courses).slice(0, 30); return [...new Set([...courses.filter((c) => mineIds().has(c.id)), ...near])]; }, mine: () => mineIds(),
   clubs: () => (Object.keys(store.get('clubs', {})).length || store.get('bagAt', 0) ? { clubs: store.get('clubs', {}), edited: store.get('bagAt', 0) || 1 } : undefined),
   setClubs(b) { store.set('clubs', b?.clubs || {}); store.set('bagAt', b?.edited || 0); clubs = bag(b?.clubs || {}); S.club = null; render(); },
@@ -59,8 +61,8 @@ const account = new Account(store, {
 const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
 const mineIds = () => new Set([...rounds.map((r) => r.course), ...(saved.ready ? saved.ids : [])]);
 const book = new Rounds({
-  rounds: () => rounds, shots: (id) => track.round(id), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course),
-  remove(r) { rounds = rounds.filter((x) => x.id !== r.id); keepRounds(); track.dropped(r.id); if (r.synced) account.dropped(r.id); },
+  friends: () => friends, rounds: () => rounds, shots: (id) => track.round(id), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course),
+  remove(r) { rounds = rounds.filter((x) => x.id !== r.id); keepRounds(); track.dropped(r.id); friends.dropped(r.id); if (r.synced) account.dropped(r.id); },
   setTee(id, t) { if (t) tees[id] = t; else delete tees[id]; store.set('tees', tees); },
 });
 /** Shots, from the tee to your ball. Practice has its own and they go away with it. */
@@ -78,7 +80,7 @@ const ON_COURSE = 400; // metres from any hole that still count as being at the 
 const SCREENS = ['start', 'phone', 'home', 'library', 'play'], screen = (id) => { if (id === 'library') saw('find_course'); if (id === 'play') saw('hole'); for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; watching(id); };
 
 /** Which screen they're on, by name only: never which course, or whose round. */
-let onScreen = ''; const TABS = { tabPlay: 'home', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', hcpBox: 'handicap', newsBox: 'news' };
+let onScreen = ''; const TABS = { tabPlay: 'home', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', hcpBox: 'handicap', newsBox: 'news', friendsBox: 'friends', joinBox: 'join' };
 function saw(name) { if (name === onScreen) return; onScreen = name; count('$screen', { $screen_name: name }); }
 for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.showModal; box.showModal = function () { show.call(box); saw(name); }; }
 
@@ -87,6 +89,25 @@ for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.
 const app = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; if (app) document.documentElement.classList.add('app');
 let brought = true; // or a promise, while the iPhone's browser copy is on its way
 const players = new Players({ store, today, newId, app, api: (...a) => account.api(...a), get ready() { return brought; } });
+/** Friends on the same card: friends.js. */
+const friends = new Friends(store, {
+  app, today, newId, api: (...a) => account.api(...a), me: () => account.me?.name, current: (id) => current(rounds, id, today()), fixed: (id) => fixes[id], pars: (g) => g.pars?.v || courseOf(g.course)?.pars || [],
+  async course(id) { await load(); for (let i = 0; i < 60 && !courses.some((c) => c.id === id) && !['fresh', 'missing'].includes(library.state); i++) await new Promise((ok) => { setTimeout(ok, 300); }); return courses.find((c) => c.id === id); },
+  async get(c) { await keep([c]); return saved.has(c.id); }, play: (id) => { started(); open(id); }, async look(g) { started(); await home('roundsBox'); const r = rounds.find((x) => x.id === g.round); if (r) book.open(r); },
+  here: () => (S.pack && !S.sim ? S.pack.id : null), reading: () => ($('scoreBox').open ? group() : $('roundBox').open && book.now ? friends.of(book.now.id) : null), news(g, t) { if (group() === g) say(t, 5000); },
+  changed() { if (S.pack) render(); friends.repaint(); if (group() && $('scoreBox').open) paintScores(); homeSig = ''; repaint(); },
+  mine(g, list) {
+    let r = rounds.find((x) => x.id === g.round) || (g.done ? null : current(rounds, g.course, g.day)); const old = g.day !== today();
+    if (!r) { if (!list.some((n) => n.strokes)) return; r = { id: newId(), course: g.course, day: g.day, at: g.at, scores: {}, ...(old && { done: true }), ...(teeOk(tees[g.course]) && { tee: tees[g.course] }), ...(g.pars && { pars: g.pars.v }) }; rounds = [...rounds, r].sort((a, b) => a.at - b.at); if (!old) track.joined(r); }
+    for (const n of list) if (n.strokes) r.scores[n.hole] = n.strokes; else delete r.scores[n.hole]; g.round = r.id; r.edited = Date.now(); keepRounds(); account.soon();
+  },
+  setPars(g, v) { if (group() === g) S.pack.holes.forEach((h, i) => { h.par = v[i]; }); const r = rounds.find((x) => x.id === g.round); if (r) { r.pars = [...v]; r.edited = Date.now(); keepRounds(); account.soon(); } },
+});
+/** Who I'm playing with on this course, unless it's practice. */
+const group = () => (S.pack && !S.sim ? friends.live(S.pack.id) : null);
+/** Whether this phone still has a score to ask for on a hole, and whose is next. */
+const skipped = new Set(), nextUp = (g, n) => friends.asks(g, n).find((p) => !skipped.has(`${g.id}|${n}|${p.id}`)), needs = (n) => { const g = group(); return g ? !!nextUp(g, n) : !scores()[n]; };
+$('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join();
 const started = () => { players.began(); players.hello(); };
 function justPlay() { started(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
 const chose = (choice, then) => () => { count('start_chosen', { choice }); then(); };
@@ -100,7 +121,7 @@ $('phoneCardGo').onclick = () => guide.offer(() => home()); $('phoneCardNo').onc
 /** On an iPhone, leaves a copy of what's here where the home screen app will find it. */
 function leave() {
   if (app || !guide.p?.carries) return; const known = store.get('known', {}), ids = [...mineIds()];
-  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, opt, shots: track.all, saved: [...saved.ids], player: players.card(), visit: ticket(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
+  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, opt, shots: track.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
   carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
 }
 onChoice(leave); const came = app ? carry.left() : null; // in the home screen app, the first time
@@ -109,7 +130,7 @@ async function bring() {
   if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); adopt(d?.visit); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
   const have = new Set(rounds.map((r) => r.id)), fresh = (d.rounds || []).filter((r) => !have.has(r.id)); rounds = [...rounds, ...fresh].sort((a, b) => a.at - b.at); keepRounds();
   tees = { ...d.tees, ...tees }; store.set('tees', tees); fixes = { ...d.pars, ...fixes }; store.set('pars', fixes); store.set('known', { ...d.known, ...store.get('known', {}) }); if (!store.get('opt')) { Object.assign(opt, d.opt); store.set('opt', opt); }
-  if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); gather(); carry.clear(); account.soon();
+  if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); if (d.friends) friends.adopt(d.friends); gather(); carry.clear(); account.soon();
   const want = courses.filter((c) => (d.saved || []).includes(c.id) && !saved.has(c.id)), bits = [fresh.length && (fresh.length === 1 ? '1 round' : `${fresh.length} rounds`), want.length && (want.length === 1 ? '1 course' : `${want.length} courses`)].filter(Boolean); keep(want);
   if (bits.length) { $('moved').replaceChildren(el('div', { className: 'bb-card' }, el('p', { textContent: `Your ${bits.join(' and ')} came along from the browser.` }), btn('Good', () => { $('moved').hidden = true; }, 'bb-btn wide'))); $('moved').hidden = false; } homeSig = ''; repaint(); return true;
 }
@@ -159,11 +180,11 @@ async function picture(canvas, c) { try { packs[c.id] ||= readPart(c, 'course').
 let homeSig = '';
 function paintHome() {
   const mine = saved.ready ? nearest(courses.filter((c) => saved.has(c.id))) : [], top = choose(mine), live = lately(), rest = mine.filter((c) => c !== top);
-  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); news.paintCard(); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
+  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], friends.all.length, here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); news.paintCard(); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
   if (!top) $('top1').replaceChildren(el('div', { className: 'hero' }, el('div', { className: 'empty' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { textContent: 'Where are you playing?' }), el('p', { textContent: 'Pick a course on Wi-Fi. After that it works with no signal.' }), btn('Find a course', openLibrary, 'bb-btn bb-btn-primary wide'))));
   else {
-    const cv = el('canvas', { width: 640, height: 200 }), on = live?.course === top.id, m = on && match(live.scores, courseOf(top.id, live).pars); cv.setAttribute('aria-hidden', 'true');
-    $('top1').replaceChildren(el('div', { className: 'hero' }, cv, el('div', {}, el('h2', { textContent: top.name }), el('p', { textContent: on ? `Through ${m.played}. ${tell(m)}` : [facts(top), away(top)].filter(Boolean).join('. ') }), el('div', { className: 'row' }, btn(on ? 'Keep playing' : 'Play', () => open(top.id), 'bb-btn bb-btn-primary'), btn('More', () => openCourse(top), 'bb-btn'))))); picture(cv, top);
+    const cv = el('canvas', { width: 640, height: 200 }), on = live?.course === top.id, m = on && match(live.scores, courseOf(top.id, live).pars), g = friends.live(top.id); cv.setAttribute('aria-hidden', 'true');
+    $('top1').replaceChildren(el('div', { className: 'hero' }, cv, el('div', {}, el('h2', { textContent: top.name }), el('p', { textContent: on ? `Through ${m.played}. ${g ? friends.says(g) : tell(m)}` : [facts(top), away(top)].filter(Boolean).join('. ') }), el('div', { className: 'row' }, btn(on ? 'Keep playing' : 'Play', () => open(top.id), 'bb-btn bb-btn-primary'), btn('More', () => openCourse(top), 'bb-btn')), btn(g ? 'Friends in this round' : 'Play with friends', () => friends.open(top.id), 'bb-btn wide with')))); picture(cv, top);
   }
   $('findBtn').hidden = !top; $('mine').hidden = !rest.length;
   $('courses').replaceChildren(...rest.map((c, i) => { const cv = el('canvas', { width: 64, height: 52 }); cv.setAttribute('aria-hidden', 'true'); if (i < 14) setTimeout(() => cv.isConnected && picture(cv, c), 60 * i); return el('li', {}, el('button', { onclick: () => openCourse(c) }, cv, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c)].filter(Boolean).join('. ') }))); }));
@@ -174,7 +195,7 @@ function openCourse(c) {
   const box = $('courseBox'), cv = el('canvas', { width: 440, height: 170, style: 'display:block;width:100%;height:170px;border-radius:12px;margin-bottom:14px' }), go = (sim) => () => { box.close(); open(c.id, sim); }; let sure = false; cv.setAttribute('aria-hidden', 'true');
   const drop = btn('Remove from this device', () => { if (!sure) { sure = true; drop.textContent = 'Tap again to remove it'; return; } saved.remove(c, courses).then(() => { delete packs[c.id]; box.close(); repaint(); }); }, 'bb-btn-quiet bb-btn wide');
   $('courseBody').replaceChildren(cv, el('h2', { className: 'bb-h2', textContent: c.name, style: 'margin-bottom:4px' }), el('p', { textContent: [c.city, c.access, facts(c), away(c)].filter(Boolean).join('. ') }), el('p', { className: 'fine', textContent: `Greens measured ${c.flight}. Built from open maps, so check hole numbers and pars against the card.`, style: 'margin:4px 0 16px' }),
-    el('div', { className: 'stack' }, btn('Play', go(false), 'bb-btn bb-btn-primary'), btn('Practice round', go(true), 'bb-btn')), el('details', {}, el('summary', { textContent: ASK }), book.tee(null, c, (t) => book.setTee(null, c, t))), ...(saved.ready ? [drop] : []), btn('Close', () => box.close(), 'bb-btn-quiet bb-btn wide'));
+    el('div', { className: 'stack' }, btn('Play', go(false), 'bb-btn bb-btn-primary'), btn('Play with friends', () => { box.close(); friends.open(c.id); }, 'bb-btn'), btn('Practice round', go(true), 'bb-btn')), el('details', {}, el('summary', { textContent: ASK }), book.tee(null, c, (t) => book.setTee(null, c, t))), ...(saved.ready ? [drop] : []), btn('Close', () => box.close(), 'bb-btn-quiet bb-btn wide'));
   box.showModal(); picture(cv, c);
 }
 
@@ -238,7 +259,7 @@ async function offerMove() {
 async function open(id, sim, resume) {
   await load(); const c = courses.find((x) => x.id === id); if (!c || (resume && !saved.has(id))) return;
   try { S.pack = loadPack(await readPart(c, 'course')); S.pack.from = c; S.pack.holes.forEach((h, i) => { h.par = fixes[id]?.[i] || h.par; }); note([c]); } catch { failed.add(id); S.pack = null; return $('library').hidden ? openLibrary() : paintLibrary(); }
-  S.course = c; weather.refresh(windy()); const round = current(rounds, c.id, today());
+  if (!sim) friends.live(c.id)?.pars?.v.forEach((p, i) => { S.pack.holes[i].par = p; }); S.course = c; weather.refresh(windy()); const round = current(rounds, c.id, today());
   S.auto = new AutoHole(S.pack.holes); S.n = 1; S.sim = null; S.me = null; S.manual = false; S.tab = 'hole'; S.ball = {}; S.out = null;
   S.call = null; S.ask = null; S.simScores = {}; S.simCalls = []; S.flat = false; three.stop(); track.start(S.pack, sim); map.setPack(S.pack); trees(S.pack); screen('play');
   const next = round && !sim ? S.pack.holes.find((h) => !round.scores[h.n])?.n || 1 : 1; setHole(resume?.n || next, false);
@@ -263,7 +284,7 @@ function onPosition() {
 function autoHole(p, t) {
   if (S.auto.n === null && S.manual) S.auto.choose(S.n);
   S.auto.busy = track.busy(); const before = S.auto.n, n = S.auto.update(p, t);
-  if (n !== before && before !== null) { S.manual = false; if (!S.sim && n === (before % S.pack.holes.length) + 1 && !scores()[before]) S.ask = before; }
+  if (n !== before && before !== null) { S.manual = false; if (!S.sim && n === (before % S.pack.holes.length) + 1 && needs(before)) S.ask = before; }
   if (n !== S.n && !S.manual) setHole(n, false);
 }
 /** Where distances are measured from: you, or the back tee when you aren't on the course. */
@@ -403,7 +424,7 @@ function paint() {
 }
 function paintNav() {
   const mine = scores(), pars = S.pack.holes.map((h) => h.par), m = match(mine, pars), v = mine[S.n]; $('chip').hidden = !m.played;
-  if (m.played) { const o = Object.entries(mine).reduce((t, [k, s]) => t + s - pars[k - 1], 0); text('chipOver', over(o)); text('chipBogey', m.up > 0 ? `${m.up} up on Bogey` : m.up < 0 ? `Bogey ${-m.up} up` : 'Level with Bogey'); }
+  if (m.played) { const o = Object.entries(mine).reduce((t, [k, s]) => t + s - pars[k - 1], 0); text('chipOver', over(o)); text('chipBogey', (group() && friends.brief(group())) || (m.up > 0 ? `${m.up} up on Bogey` : m.up < 0 ? `Bogey ${-m.up} up` : 'Level with Bogey')); }
   text('scoreBtn', v ? `Hole ${S.n}: ${v}` : `Score hole ${S.n}`);
 }
 
@@ -487,25 +508,33 @@ $('fly').onclick = () => { $('viewBox').close(); say('Tap the hole to stop', 250
 const landing = (p, goal, c, w, hilly) => { const d = dist(p, goal) || 1, u = [(goal[0] - p[0]) / d, (goal[1] - p[1]) / d], r = reach(p, u, c.yards, (q) => S.pack.elevation.heightAt(q), w, hilly); return [p[0] + u[0] * r, p[1] + u[1] * r]; };
 /** Today's scores. A practice round keeps its own and never touches the real ones. */
 const scores = () => (S.sim ? S.simScores : current(rounds, S.pack.id, today())?.scores || {});
-async function saveScore(n, v) {
-  const h = S.pack.holes[n - 1], before = scores()[n]; let r = null;
-  if (S.sim) { if (v) S.simScores[n] = v; else delete S.simScores[n]; } else {
-    r = current(rounds, S.pack.id, today()); if (!r) rounds.push(r = { id: newId(), course: S.pack.id, day: today(), at: Date.now(), scores: {}, ...(teeOk(tees[S.pack.id]) && { tee: tees[S.pack.id] }), ...(fixes[S.pack.id] && { pars: fixes[S.pack.id] }) }); track.joined(r);
-    if (v) r.scores[n] = v; else delete r.scores[n]; r.edited = Date.now(); if (!Object.keys(r.scores).length) { rounds = rounds.filter((q) => q !== r); if (r.synced) account.dropped(r.id); } keepRounds(); account.soon();
+async function saveScore(n, v, who) {
+  const h = S.pack.holes[n - 1], g = group(), other = g && who && who !== g.me, before = other ? scoresOf(g, who)[n] : scores()[n]; let r = null;
+  if (other) friends.score(g, who, n, v); else if (S.sim) { if (v) S.simScores[n] = v; else delete S.simScores[n]; } else {
+    const pars = g?.pars?.v || fixes[S.pack.id]; r = current(rounds, S.pack.id, today()); if (!r) rounds.push(r = { id: newId(), course: S.pack.id, day: today(), at: Date.now(), scores: {}, ...(teeOk(tees[S.pack.id]) && { tee: tees[S.pack.id] }), ...(pars && { pars }) }); track.joined(r);
+    if (v) r.scores[n] = v; else delete r.scores[n]; r.edited = Date.now(); const none = !Object.keys(r.scores).length; if (none) { rounds = rounds.filter((q) => q !== r); if (r.synced) account.dropped(r.id); } keepRounds(); account.soon();
+    if (g) { if (none) delete g.round; else g.round = r.id; friends.score(g, g.me, n, v); }
   }
   if (r && v && !before) { const played = Object.keys(r.scores).length, holes = S.pack.holes.length; if (played === 1) count('round_started', { holes }); if (played === 9 || played === 18) count('holes_scored', { holes, played }); }
-  if (S.ask === n) S.ask = null; render(); if (!v || v === before) return;
-  const w = versus(v, h.par), name = called(v, h.par), full = Object.keys(scores()).length === S.pack.holes.length, pack = S.pack;
-  if (w >= 0) await cheer($('cheer'), { word: w ? `${name}!` : 'Bogey', line: S.sim ? 'Practice, so it isn’t kept' : w ? `You beat Bogey on ${n}` : `Halved with Bogey on ${n}`, party: v < h.par }); else say(`Hole ${n}: ${v}. Bogey takes this one.`);
-  if (S.pack !== pack) return; if (full && !S.sim && !r.done) return book.finish(r);
+  if (S.ask === n && (!g || !nextUp(g, n))) S.ask = null; render(); if (!v || v === before) return;
+  if (other && before) return say(`${friends.who(g, who)}: ${v} on ${n}`); if (g && nextUp(g, n)) return; // the rest of the group first
+  const my = other ? scores()[n] : v, won = g ? friends.won(g, n) : ''; if (!my) return say(won || `${friends.who(g, who)}: ${v} on ${n}`);
+  const w = versus(my, h.par), name = called(my, h.par), full = Object.keys(scores()).length === S.pack.holes.length, pack = S.pack;
+  if (w >= 0) await cheer($('cheer'), { word: w ? `${name}!` : 'Bogey', line: S.sim ? 'Practice, so it isn’t kept' : won || (w ? `You beat Bogey on ${n}` : `Halved with Bogey on ${n}`), party: my < h.par }); else say(`Hole ${n}: ${my}. ${won ? `${won}.` : 'Bogey takes this one.'}`);
+  if (S.pack !== pack) return; r ||= S.sim ? null : current(rounds, S.pack.id, today()); if (full && !S.sim && r && !r.done) return book.finish(r);
   if (n === S.n && n < S.pack.holes.length && (S.sim || !standing().live)) { setHole(n + 1, true); render(); } // GPS moves you on by itself when you're out there
 }
-let scoring = 1, allScores = false, parFor = 0;
+let scoring = 1, scorer = null, allScores = false, parFor = 0;
 const stroke = (v, par, mine, tap) => { const b = btn(v, () => tap(v), 'stroke'); b.append(el('small', { textContent: called(v, par) })); b.setAttribute('aria-pressed', mine === v); return b; };
 function paintScores() {
-  const h = S.pack.holes[scoring - 1], mine = scores(), then = lastRound(rounds, S.pack.id, today()), pars = S.pack.holes.map((q) => q.par), m = match(mine, pars), at = mine[h.n]; text('scoreTitle', `Hole ${h.n}, par ${h.par}`); $('parFix').open &&= parFor === h.n; parFor = h.n; $('parPick').replaceChildren(...[3, 4, 5, 6].map((p) => { const b = btn(`Par ${p}`, () => fixPar(h.n, p)); b.setAttribute('aria-pressed', p === h.par); return b; }));
-  const tap = (v) => { const off = mine[h.n] === v; if (off) { saveScore(h.n, 0); paintScores(); } else { $('scoreBox').close(); saveScore(h.n, v); } }, few = [h.par - 1, h.par, h.par + 1, h.par + 2, h.par + 3], all = allScores || (at && !few.includes(at)), list = all ? Array.from({ length: 12 }, (_, i) => i + 1) : few;
+  const g = group(), who = g && (friends.who(g, scorer) ? scorer : (nextUp(g, scoring)?.id || g.me)), h = S.pack.holes[scoring - 1], mine = g ? scoresOf(g, who) : scores(), then = lastRound(rounds, S.pack.id, today()), pars = S.pack.holes.map((q) => q.par), m = match(mine, pars), at = mine[h.n]; text('scoreTitle', `Hole ${h.n}, par ${h.par}`); $('parFix').open &&= parFor === h.n; parFor = h.n; $('parPick').replaceChildren(...[3, 4, 5, 6].map((p) => { const b = btn(`Par ${p}`, () => fixPar(h.n, p)); b.setAttribute('aria-pressed', p === h.par); return b; }));
+  scorer = who; const tap = (v) => { const off = mine[h.n] === v, rest = g && friends.asks(g, h.n).find((p) => p.id !== who); if (off) { saveScore(h.n, 0, who); paintScores(); } else if (rest) { saveScore(h.n, v, who); scorer = rest.id; allScores = false; paintScores(); } else { $('scoreBox').close(); saveScore(h.n, v, who); } }, few = [h.par - 1, h.par, h.par + 1, h.par + 2, h.par + 3], all = allScores || (at && !few.includes(at)), list = all ? Array.from({ length: 12 }, (_, i) => i + 1) : few;
   $('strokes').className = all ? 'all' : ''; $('strokes').replaceChildren(...list.map((v) => stroke(v, h.par, at, tap)), ...(all ? [] : [(() => { const b = btn('…', () => { allScores = true; paintScores(); }, 'stroke'); b.append(el('small', { textContent: 'Other' })); return b; })()]));
+  $('scoreWho').hidden = !g; if (g) $('scoreWho').replaceChildren(...people(g, g.me).map((p) => { const v = scoresOf(g, p.id)[h.n], b = btn('', () => { scorer = p.id; allScores = false; paintScores(); }); b.append(el('span', { textContent: friends.who(g, p.id) }), el('b', { textContent: v || '–' })); b.setAttribute('aria-pressed', p.id === who); return b; }));
+  $('scoreFriends').hidden = !!S.sim; text('scoreFriends', g ? 'Friends and sharing' : 'Play with friends');
+  if (g) {
+    $('card').className = ''; $('card').replaceChildren(friends.card(g, (n, id) => { scoring = n; scorer = id; allScores = false; paintScores(); $('scoreBox').scrollTop = 0; }, h.n)); text('scoreSum', friends.says(g)); text('scoreNote', [at && 'Tap a score again to clear it.', friends.state(g)].filter(Boolean).join(' ')); return;
+  }
   $('card').className = 'card'; $('card').replaceChildren(...S.pack.holes.map((q) => { const b = el('button', { onclick: () => { scoring = q.n; allScores = false; paintScores(); } }, el('small', { textContent: q.n }), scoreMark(mine[q.n], mark(mine[q.n], q.par))); b.setAttribute('aria-label', `Hole ${q.n}, par ${q.par}, ${mine[q.n] ? `you made ${mine[q.n]}` : 'no score'}`); b.setAttribute('aria-current', q.n === scoring); return b; }));
   const done = Object.keys(mine).map(Number), sum = done.reduce((t, n) => t + mine[n], 0), o = done.reduce((t, n) => t + mine[n] - pars[n - 1], 0), L = then && !S.sim ? versusLast(mine, then, pars.length) : null;
   text('scoreSum', done.length ? `${sum} through ${done.length}, ${over(o)}. ${tell(m)}.` : 'Par or better beats Bogey.');
@@ -513,14 +542,16 @@ function paintScores() {
 }
 /** Volunteers enter the pars, and some are wrong. The fix stays on this device and with your rounds here. */
 function fixPar(n, par) {
-  S.pack.holes[n - 1].par = par; fixes[S.pack.id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); const r = !S.sim && current(rounds, S.pack.id, today()); if (r) { r.pars = fixes[S.pack.id]; changed(r); } render(); paintScores();
+  S.pack.holes[n - 1].par = par; fixes[S.pack.id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); if (group()) friends.setPars(group(), fixes[S.pack.id]); const r = !S.sim && current(rounds, S.pack.id, today()); if (r) { r.pars = fixes[S.pack.id]; changed(r); } render(); paintScores();
 }
-function openScores(n) { scoring = n; allScores = false; paintScores(); $('scoreBox').showModal(); }
+function openScores(n) { scoring = n; scorer = null; allScores = false; paintScores(); $('scoreBox').showModal(); $('scoreBox').scrollTop = 0; friends.catchUp(); }
+$('scoreFriends').onclick = $('menuFriends').onclick = () => { $('scoreBox').close(); $('menu').close(); friends.open(S.pack.id, true); };
 $('scoreBtn').onclick = () => openScores(S.ask || S.n); $('chip').onclick = () => openScores(S.n); $('scoreClose').onclick = () => $('scoreBox').close();
 /** After you walk off a green, one tap saves the score for it. It takes the buttons' place, so it covers nothing. */
 function paintAsk() {
-  const e = $('ask'), n = S.tab === 'hole' ? S.ask : null; e.hidden = !n; $('playNav').hidden = !!n; if (!n) { e.dataset.n = ''; return; } if (e.dataset.n === String(n)) return; e.dataset.n = n; const par = S.pack.holes[n - 1].par;
-  e.replaceChildren(el('p', { textContent: `What did you make on ${n}?` }), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x)))), el('div', { className: 'row' }, btn('Another score', () => openScores(n)), btn('Skip', () => { S.ask = null; render(); })));
+  const g = group(), p = g && S.ask ? nextUp(g, S.ask) : null; if (g && S.ask && !p) S.ask = null; // a friend's phone got there first
+  const e = $('ask'), n = S.tab === 'hole' ? S.ask : null, key = n ? `${n}|${p?.id || ''}` : ''; e.hidden = !n; $('playNav').hidden = !!n; if (!n) { e.dataset.n = ''; return; } if (e.dataset.n === key) return; e.dataset.n = key; const par = S.pack.holes[n - 1].par;
+  e.replaceChildren(el('p', { textContent: `What did ${p && p.id !== g.me ? p.name : 'you'} make on ${n}?` }), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x, p?.id)))), el('div', { className: 'row' }, btn('Another score', () => openScores(n)), btn('Skip', () => { if (p) skipped.add(`${g.id}|${n}|${p.id}`); if (!p || !nextUp(g, n)) S.ask = null; render(); })));
 }
 const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
 function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap I’m at my ball.' : 'Called.', 6000); render(); }
@@ -560,7 +591,7 @@ $('holeBtn').onclick = () => {
   text('holesNote', B.some((v) => v !== null) ? `Your best here: gold is under par, silver is par, bronze is bogey. ${good} of ${B.length} at par or better.` : 'Holes turn gold, silver or bronze as you score them.'); $('holes').showModal();
 };
 $('holesClose').onclick = () => $('holes').close();
-$('menuBtn').onclick = () => { const r = !S.sim && current(rounds, S.pack.id, today()); text('menuTitle', S.pack.name); $('finish').hidden = !r; $('menuShots').hidden = !opt.shots; text('leave', S.sim ? 'End practice' : 'Leave course'); text('menuClose', S.sim ? 'Keep practicing' : 'Keep playing'); $('menu').showModal(); };
+$('menuBtn').onclick = () => { const r = !S.sim && current(rounds, S.pack.id, today()); text('menuTitle', S.pack.name); $('finish').hidden = !r; $('menuShots').hidden = !opt.shots; $('menuFriends').hidden = !!S.sim; text('menuFriends', group() ? 'Friends and sharing' : 'Play with friends'); text('leave', S.sim ? 'End practice' : 'Leave course'); text('menuClose', S.sim ? 'Keep practicing' : 'Keep playing'); $('menu').showModal(); };
 $('menuClose').onclick = () => $('menu').close(); $('leave').onclick = () => { $('menu').close(); store.set('last', null); home(); };
 $('menuShots').onclick = () => { $('menu').close(); track.open(); }; $('menuCard').onclick = () => { $('menu').close(); openScores(S.n); }; $('menuSettings').onclick = () => { $('menu').close(); openSettings(); };
 $('finish').onclick = () => { const r = current(rounds, S.pack.id, today()); $('menu').close(); store.set('last', null); home('roundsBox').then(() => book.finish(r)); };
@@ -616,7 +647,7 @@ const sentTo = new URLSearchParams(location.search).get('open'); if (sentTo) his
 startCounting()?.then(() => guide.ready()); if (app) installed();
 (async () => {
   const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
-  if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
-  if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); if (store.get('started') && account.on !== false) news.start();
+  if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
+  friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); if (store.get('started') && account.on !== false) news.start();
 })();
 offline(); brought = bring(); players.hello();
