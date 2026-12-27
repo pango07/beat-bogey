@@ -15,7 +15,7 @@
     "test": "npm run ready && node --test --test-force-exit test/*.test.js",
     "courses": "node tools/courses.mjs",
     "db": "node --env-file-if-exists=.env server/migrate.js",
-    "build": "node tools/courses.mjs && node tools/count.mjs --build && node tools/stamp.mjs && node server/migrate.js && node server/check.js",
+    "build": "COURSES=CA node tools/courses.mjs && node tools/count.mjs --build && node tools/stamp.mjs && node server/migrate.js && node server/check.js",
     "ready": "node tools/courses.mjs --quiet && node tools/count.mjs && node tools/stamp.mjs"
   },
   "dependencies": {
