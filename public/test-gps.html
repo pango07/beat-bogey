@@ -17,7 +17,7 @@ if (q.get('fresh')) { // drop the saved copy first, so the newest files are test
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); q.delete('fresh'); location.search = q; await new Promise(() => {});
 }
 const got = await (await fetch(q.has('lib') ? `library/${id}.json` : `courses/${id}.json`)).json(), pack = loadPack(got.course || got); // &lib=1 for a library course
-if (!q.has('lib') && q.has('course')) { const { Saved } = await import('./ui/saved.js'), all = await (await fetch('courses/index.json')).json(); await new Saved().save(all.find((c) => c.id === id)); } // a course has to be saved before it opens
+if (q.has('course')) { const { Saved } = await import('./ui/saved.js'), lib = q.has('lib') && await import('./core/library.js'), d = await (await fetch(lib ? 'library/catalog.json' : 'courses/index.json')).json(), c = lib ? lib.expand(d.courses.find((r) => r[0] === id), d.base) : d.find((c) => c.id === id); await new Saved().save(c); if (lib) localStorage.setItem('gg.known', JSON.stringify({ [id]: c })); } // a course has to be saved before it opens
 let n = +(q.get('hole') || 1), s = (+q.get('start') || 0) * pack.holes[n - 1].length, wait = 0, now = null;
 const haversine = (a, b) => { const r = Math.PI / 180, R = 6371008.8, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 // The ride: made up in test-ride.js, the same one the tests use. The clock runs with it, so waiting on a tee takes no time here.
