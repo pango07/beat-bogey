@@ -32,6 +32,7 @@ import { Push } from './push.js';
 import { Growth, joined } from './growth.js';
 import { News, Writer } from './news.js';
 import { Friends } from './friends.js';
+import { Requests } from './requests.js';
 import { people, scoresOf } from '../core/group.js';
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -129,8 +130,8 @@ $('phoneCardGo').onclick = () => guide.offer(() => home()); $('phoneCardNo').onc
 /** On an iPhone, leaves a copy of what's here where the home screen app will find it. */
 function leave() {
   if (app || !guide.p?.carries) return; const known = store.get('known', {}), ids = [...mineIds()];
-  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, opt, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
-  carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
+  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, opt, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), asks: asks.bag(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
+  carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit || d.asks ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
 }
 onChoice(leave); const came = app ? carry.left() : null; // in the home screen app, the first time
 if (came) { if (came.choice && localStorage.getItem('gg.nocount') === null) localStorage.setItem('gg.nocount', came.choice); started(); if (!came.pieces) carry.clear(); }
@@ -138,7 +139,7 @@ async function bring() {
   if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); adopt(d?.visit); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
   const have = new Set(rounds.map((r) => r.id)), fresh = (d.rounds || []).filter((r) => !have.has(r.id)); rounds = [...rounds, ...fresh].sort((a, b) => a.at - b.at); keepRounds();
   tees = { ...d.tees, ...tees }; store.set('tees', tees); fixes = { ...d.pars, ...fixes }; store.set('pars', fixes); store.set('known', { ...d.known, ...store.get('known', {}) }); if (!store.get('opt')) { Object.assign(opt, d.opt); store.set('opt', opt); }
-  if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); picker.adopt(d.teebox); if (d.friends) friends.adopt(d.friends); gather(); carry.clear(); account.soon();
+  if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); picker.adopt(d.teebox); if (d.friends) friends.adopt(d.friends); asks.adopt(d.asks); gather(); carry.clear(); account.soon();
   const want = courses.filter((c) => (d.saved || []).includes(c.id) && !saved.has(c.id)), bits = [fresh.length && (fresh.length === 1 ? '1 round' : `${fresh.length} rounds`), want.length && (want.length === 1 ? '1 course' : `${want.length} courses`)].filter(Boolean); keep(want);
   if (bits.length) { $('moved').replaceChildren(el('div', { className: 'bb-card' }, el('p', { textContent: `Your ${bits.join(' and ')} came along from the browser.` }), btn('Good', () => { $('moved').hidden = true; }, 'bb-btn wide'))); $('moved').hidden = false; } homeSig = ''; repaint(); return true;
 }
@@ -151,7 +152,7 @@ let guess = null, guessing = false;
 /** The app's own courses, the library, and any saved course that has since left the library. */
 function gather() { const known = store.get('known', {}), ids = new Set(own.map((c) => c.id)); courses = [...own]; for (const c of [...library.ready, ...Object.values(known)]) if (!ids.has(c.id)) { ids.add(c.id); courses.push(c); } }
 /** Saved and played courses are written down here too, so they open and score even without the library's list. */
-function note(list) { const known = store.get('known', {}); for (const c of list) if (c.lib) { const { words, ...rest } = c; known[c.id] = rest; } store.set('known', known); }
+function note(list) { const known = store.get('known', {}); for (const c of list) if (c.lib) { const { words, near, ...rest } = c; known[c.id] = rest; } store.set('known', known); }
 /** Wind is kept for the course being played and the nearest saved ones, not for the whole list. */
 const windy = () => { const list = nearest(courses.filter((c) => saved.has(c.id))).slice(0, 12); return S.course && !list.includes(S.course) ? [S.course, ...list] : list; };
 const mb = (kb) => `${Math.max(.1, kb / 1024).toFixed(kb < 10240 ? 1 : 0)} MB`;
@@ -169,6 +170,8 @@ function paintTab() {
   for (const b of document.querySelectorAll('#tabs button')) { b.toggleAttribute('aria-current', false); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); $(b.dataset.tab).hidden = b.dataset.tab !== tab; }
   if (tab === 'tabPlay') paintHome(); else if (tab === 'roundsBox') book.paint(); else if (tab === 'boardBox') account.paintBoard(); else paintMe();
 }
+/** Courses somebody asked for that aren't in yet: requests.js. */
+const asks = new Requests({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
 /** Brings saved courses up to date when the library has a better copy. */
 function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
 let noFix = ''; // why Near me didn't work
@@ -196,7 +199,7 @@ async function picture(canvas, c) { try { packs[c.id] ||= readPart(c, 'course').
 let homeSig = '';
 function paintHome() {
   const mine = saved.ready ? nearest(courses.filter((c) => saved.has(c.id))) : [], top = choose(mine), live = lately(), rest = mine.filter((c) => c !== top);
-  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], friends.all.length, here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); news.paintCard(); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
+  const sig = JSON.stringify([mine.map((c) => c.id), top?.id, live && [live.course, live.scores], friends.all.length, here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); news.paintCard(); asks.paintCard(); if (sig === homeSig && $('top1').children.length) return; homeSig = sig;
   if (!top) $('top1').replaceChildren(el('div', { className: 'hero' }, el('div', { className: 'empty' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { textContent: 'Where are you playing?' }), el('p', { textContent: 'Pick a course on Wi-Fi. After that it works with no signal.' }), btn('Find a course', openLibrary, 'bb-btn bb-btn-primary wide'))));
   else {
     const cv = el('canvas', { width: 640, height: 200 }), on = live?.course === top.id, m = on && match(live.scores, courseOf(top.id, live).pars), g = friends.live(top.id); cv.setAttribute('aria-hidden', 'true');
@@ -219,13 +222,13 @@ function openCourse(c) {
 async function openLibrary() { screen('library'); shown = 20; noFix = ''; lookAround(); await load(); paintLibrary(); locate(false); }
 $('libBack').onclick = () => home();
 function paintLibrary() {
-  const text = $('find').value.trim(), spot = here || area(guess, courses), wait = !text && !here && (guessing || (!!guess && library.state === 'none')), hits = wait ? [] : order(find(courses, text), spot), late = text ? still(find(library.wait, text), courses) : [], list = [...hits, ...order(late, spot)];
+  const text = $('find').value.trim(), spot = here || area(guess, courses), wait = !text && !here && (guessing || (!!guess && library.state === 'none')), hits = wait ? [] : order(find(courses, text), spot), late = text ? still(find(library.wait, text), courses) : [], near = text && !hits.length && !late.length && !wait ? asks.near(text, spot) : [], list = near.length ? near : [...hits, ...order(late, spot)];
   $('found').replaceChildren(...list.slice(0, shown).map((c) => {
-    if (c.why) return el('li', { className: 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: `${c.city}. ${c.why}` })));
+    if (c.why) return asks.row(c);
     const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
     return el('li', {}, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ') }), el('span', { className: 'end' }, b), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
   }));
-  $('nothing').hidden = !!list.length || wait; $('near').hidden = !!here || !navigator.geolocation;
+  $('nothing').hidden = !text || !!(hits.length || late.length); $('nothing').textContent = near.length ? `Nothing called “${text}”. Is it one of these?` : `No course called “${text}” yet.`; asks.paintBar(text, hits.length + late.length, near.length); $('near').hidden = !!here || !navigator.geolocation;
   const n = own.length + library.ready.length; $('restNote').textContent = wait ? 'Finding courses around you.' : `${noFix || (here || text ? '' : spot ? `Starting ${spot.city ? `around ${spot.city}` : 'in your area'}, a guess from your connection. Tap Near me for the closest. ` : navigator.geolocation ? 'Tap Near me to see the closest first. ' : '')}${n > own.length ? `${n.toLocaleString()} courses. ` : library.state === 'missing' ? 'The full list needs signal the first time. ' : ''}Get one on Wi-Fi and it works with no signal.`;
   $('showMore').hidden = list.length <= shown; $('showMore').textContent = `Show more of ${list.length.toLocaleString()}`; $('landCount').textContent = `${n.toLocaleString()} US courses`;
 }
@@ -670,6 +673,6 @@ startCounting()?.then(() => guide.ready()); if (app) installed();
 (async () => {
   const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
   if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
-  friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); if (store.get('started') && account.on !== false) news.start();
+  friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); asks.send(); if (store.get('started') && account.on !== false) news.start();
 })();
 offline(); brought = bring(); players.hello();

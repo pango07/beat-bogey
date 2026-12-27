@@ -8,12 +8,15 @@ import { CLUBS } from '../public/core/clubs.js';
 import own from '../public/courses/index.json' with { type: 'json' };
 import retired from '../public/retired.json' with { type: 'json' };
 import library from '../public/library/catalog.json' with { type: 'json' };
+import later from '../public/library/waiting.json' with { type: 'json' };
 import { expand } from '../public/core/library.js';
 import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.js';
 import { look, save } from './party.js';
+import * as requests from './requests.js';
 import { check, news, publish, seen, sent, takeDown, trial } from './news.js';
 
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
+let known; const lists = () => (known ||= requests.lists(courses, later.courses));
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status, message) => json({ message }, status);
 const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, listed: u.listed !== false };
@@ -48,7 +51,7 @@ const routes = {
   'POST /replay': async (u, { request }) => json(u ? { on: false } : await replay(request)),
   'GET /push': async () => json({ key: await pushKey() }),
   'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
-  'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await growth(u, day)) : fail(400, 'Which day?'); }),
+  'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await Promise.all([growth(u, day), requests.wanted(lists())]).then(([g, wanted]) => ({ ...g, wanted }))) : fail(400, 'Which day?'); }),
   'POST /growth/seen': owner(async (u, { body }) => { await looked(u, body.at); return json({ ok: true }); }),
 
   // Messages to everyone: news.js. Anyone may read them, so they can come from the nearest copy for a minute.
@@ -57,6 +60,11 @@ const routes = {
   'POST /news/test': owner(async (u, { body }) => { const m = check(body); return m.wrong ? fail(400, m.wrong) : json(await trial(u, m)); }),
   'POST /news': owner(async (u, { body }) => { const m = check(body), r = !m.wrong && await publish(String(body.id), m); return r ? json(r) : fail(400, m.wrong || 'That didn’t work. Try again.'); }),
   'POST /news/gone': owner(async (u, { body }) => (await takeDown(body.id) ? json({ ok: true }) : fail(404, 'No such message.'))),
+
+  // Courses people ask for: requests.js. The open list comes from Vercel's copy for a day, and only at its one address, so reading it hardly ever wakes the database.
+  'POST /request': async (u, { body, request }) => { const r = await requests.ask(body, request); return r.ok ? json(r) : fail(r.status, r.message); },
+  'GET /wanted': async (u, { url }) => (url.search ? fail(400, 'Leave off everything after the question mark.') : Response.json({ at: Date.now(), courses: requests.open(await requests.wanted(lists())) }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=86400' } })),
+  'POST /wanted/off': owner(async (u, { body }) => { await requests.hide(body.keys, body.off !== false); return json({ ok: true }); }),
 
   // A round with friends: party.js. Looking comes from Vercel's copy for ten seconds, so four phones asking at once wake the database once.
   'GET /party': async (u, { url, request }) => { const r = await look(url.searchParams.get('code'), request); return r.status ? fail(r.status, r.message) : Response.json({ group: r.group }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=10' } }); },
@@ -73,9 +81,9 @@ const routes = {
   'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
 };
 /** What works without logging in. */
-const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'GET /news', 'GET /party', 'POST /party'];
+const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'GET /news', 'GET /party', 'POST /party', 'POST /request', 'GET /wanted'];
 /** And what never needs to know who's asking, so it doesn't look. */
-const NOBODY = ['GET /party', 'POST /party'];
+const NOBODY = ['GET /party', 'POST /party', 'POST /request', 'GET /wanted'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
 
 /** Roughly where a connection is, usually a city, as Vercel tells us in the request. For the first look at the course list, and never kept. Needs no database. */
