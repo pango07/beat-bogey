@@ -3,7 +3,7 @@
 <div id="phones"></div><pre id="log"></pre>
 <script type="module">
 // Three phones on one screen, each with its own storage, running the real app against this copy's own server and test tables. Never on the real site.
-// ?run=1 plays a round on them and checks it. &stop=3 stops after that part, to look at it. &w=390&h=844 is the size. &course=oak-creek. &dark=1 is the dark screen. &log=0 hides the list.
+// ?run=1 plays a round on them and checks it. &stop=3 stops after that part, to look at it, and &holes=7 stops the round there with the cards open. &w=390&h=844 is the size. &course=oak-creek. &dark=1 is the dark screen. &log=0 hides the list.
 import { flat } from './core/group.js';
 const q = new URLSearchParams(location.search), log = document.getElementById('log'), out = [], say = (t) => { out.push(t); log.textContent = out.join('\n'); }, ok = (v, what) => { say(`${v ? 'ok' : 'FAILED'}  ${what}`); if (!v) throw new Error(what); }, nap = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const course = q.get('course') || 'oak-creek', names = ['a', 'b', 'c'], F = {}, calls = { a: 0, b: 0, c: 0 }; document.body.style.setProperty('--w', `${q.get('w') || 390}px`); document.body.style.setProperty('--h', `${q.get('h') || 844}px`); log.hidden = q.get('log') === '0';
@@ -50,7 +50,7 @@ const parts = [
   },
   async () => { // the rest of the round
     const pars = [...D('a').querySelectorAll('#card tbody tr:not(.sum) small')].map((x) => +x.textContent.replace(/\D/g, '')); $('a', 'chip').click(); await nap(200); const p = [...D('a').querySelectorAll('#card tbody tr:not(.sum) small')].map((x) => +x.textContent.replace(/\D/g, '')); $('a', 'scoreBox').close(); const n = (p.length || pars.length), at = { a: [0, 1, 1, 0, 2, 0, 1, 0, 1, -1], b: [1, 1, 0, 1, 1, 2, 0, 1, 1, 0], c: [0, 0, 1, 1, 0, 1, 0, 0, 1, 1] };
-    for (let h = 3; h <= n; h++) await Promise.all(names.map((x) => score(x, h, p[h - 1] + at[x][h % 10]))); await Promise.all(names.map((x) => until(`${x} is finished`, () => $(x, 'roundBox').open, 20e3))); for (const x of names) F[x].contentWindow.dispatchEvent(new Event('online')); await until('everything went out', () => names.every((x) => !group(x).dirty), 20e3); await nap(500);
+    const to = +(q.get('holes') || n); for (let h = 3; h <= to; h++) await Promise.all(names.map((x) => score(x, h, p[h - 1] + at[x][h % 10]))); if (to < n) { await look(); return; } await Promise.all(names.map((x) => until(`${x} is finished`, () => $(x, 'roundBox').open, 20e3))); for (const x of names) F[x].contentWindow.dispatchEvent(new Event('online')); await until('everything went out', () => names.every((x) => !group(x).dirty), 20e3); await nap(500);
     await until('the last to look has the result', () => /won by|tied for the win/.test(D('a').querySelector('.party h3')?.textContent), 70e3); say(`    “${D('a').querySelector('.party h3').textContent}”`); await until('and so do the others', () => names.every((x) => /won by|tied for the win/.test(D(x).querySelector('.party h3')?.textContent)), 70e3); await same('the cards still match', 5e3);
     ok(names.every((x) => round(x).done && Object.keys(round(x).scores).length === n && get(x, 'rounds').length === 1), 'one full round each'); say(`    calls to the server: ${names.map((x) => calls[x]).join(', ')}, for ${n} holes in a hurry`);
   },
