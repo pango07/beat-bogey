@@ -59,7 +59,7 @@ A course doesn't need everything. It goes in with a gap when the player can be t
 
 - **A green nobody drew:** the hole's line still ends in the middle of it, so there's a distance to the middle and no front, back or slopes.
 - **No 1 m survey, or heights that can't be right:** yardages only. The 3D picture stands on a coarse grid that no number comes from.
-- **A par the map doesn't have, or that can't be right:** a guess from the length, shown with a question mark. On holes with a known par the guess is right 94 times in 100.
+- **A par the map doesn't have, or that can't be right:** a guess from the lengths (`pars.py`), shown with a question mark. On courses with known pars the guess is right 96 times in 100.
 
 Hole numbers get no such mercy. If the map doesn't settle which hole is which, the course stays out.
 
