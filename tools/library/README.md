@@ -92,4 +92,8 @@ The tags are OpenStreetMap's: `golf=green`, `tee`, `hole` with `ref`, `par` and 
 
 Use only photos whose terms allow it. Google's and Apple's don't.
 
-The hole numbers come from fitting the scorecard's 18 lengths to the tees and greens. From the tee that fits best, the drawing is 2.7 yards off the card on average, and 13 (11 yards), 15 (9) and 12 (7) are the furthest out. Greens 11 and 12, across the channel, are the pair that could be the wrong way round. The other 16 fit one way only.
+Published course maps and Google Maps were looked at to check which hole is which and where the tee mats are now. No shape or picture comes from them.
+
+The hole numbers come from fitting the scorecard's 18 lengths to the tees and greens. Two sets of numbers are around for the white tees: 3,206 yards, used here, and an older 3,180 that differs most on 13 (146 instead of 156). From the mats the drawing is 1.5 yards off that card on average, and 15 (5 yards) and 12 (4) are the furthest out. Some listings give 13 as 182, from a bare pad about 25 yards behind the mat. That pad is left out, so type 182 on the hole if you play from it.
+
+GolfTraxx's map of the course has 11 and 12 as here but 10 and 13 swapped. The lengths settle it: 207 yards only fits the green by the pond, and 156 and 182 only fit the one across the channel.

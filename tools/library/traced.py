@@ -1,14 +1,14 @@
 """Builds a course that was drawn by hand, from a GeoJSON in traced/, straight into the app's public folder.
   traced.py ID NAME CITY PUBLIC
 Tags are OpenStreetMap's: golf=green, tee and hole with ref, and par and handicap on the hole. Run build_index.py and stamp.mjs after it.
-Lines run from the longest tee to the middle of the green. SURVEY says which 1 m tiles to read, so none of the library's big downloads are needed."""
+Lines run from the first tee of each hole, the one the scorecard is measured from, to the middle of the green. SURVEY says which 1 m tiles to read, so none of the library's big downloads are needed."""
 import sys,os,json,collections,shapely
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from shapely.geometry import shape
 from build import build
 from run import check
 SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11'))}
-CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['Greens 11 and 12 are across the channel. Tell us if the app has them the wrong way round.'],**{'from':'traced'})}
+CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'})}
 class Tiles:
     def __init__(s,p,zone,at,when): s.when={p:when}; s.at=collections.defaultdict(list,{a:[(zone,p,f'StagedProducts/Elevation/1m/Projects/{p}/TIFF/USGS_1M_{zone}_x{a[0]}y{a[1]}_{p}.tif')] for a in at})
 def job(i,name,city):

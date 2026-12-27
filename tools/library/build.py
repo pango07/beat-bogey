@@ -43,8 +43,8 @@ def build(job,T):
         if not 55<gp.area<4000: raise Bad(f'green {n} is {gp.area:.0f} square metres')
         c=gp.centroid if gp.contains(gp.centroid) else gp.representative_point(); co=list(l.coords); co[-1]=(c.x,c.y); l=LineString(co); end=Point(co[-1])
         mine=sorted([loc(t) for t in h['tees']] if 'tees' in h else own.get(n,()),key=lambda t:-(l.project(end)-l.project(t.centroid)+(Point(co[0]).distance(t.centroid) if l.project(t.centroid)==0 else 0)))
-        # the map's line often starts at a middle tee: begin at the back one when it's drawn straight behind
-        p0=np.array(co[0]); u=np.array(co[1])-p0; u=u/(np.hypot(*u) or 1); back=[(float(np.hypot(*v)),t.centroid) for t in mine for v in [np.array(t.centroid.coords[0])-p0] if -100<v@u<-3 and abs(v@[-u[1],u[0]])<35]
+        # the map's line often starts at a middle tee: begin at the back one when it's drawn straight behind. A hand-drawn one starts where it should.
+        p0=np.array(co[0]); u=np.array(co[1])-p0; u=u/(np.hypot(*u) or 1); back=[(float(np.hypot(*v)),t.centroid) for t in mine for v in [np.array(t.centroid.coords[0])-p0] if -100<v@u<-3 and abs(v@[-u[1],u[0]])<35 and 'tees' not in h]
         if back: q=max(back,key=lambda b:b[0])[1]; co=[(q.x,q.y)]+co[(1 if len(co)>2 and max(back,key=lambda b:b[0])[0]<25 else 0):]; l=LineString(co)
         x0,y0,x1,y1=gp.buffer(4).bounds; x0,y0=math.floor(x0),math.floor(y0); nx,ny=math.ceil(x1)-x0+1,math.ceil(y1)-y0+1; X,Y=np.meshgrid(x0+np.arange(nx),y0+np.arange(ny)); z=at(X,Y)
         if np.isnan(z).any(): raise NoGround(f'green {n} is outside the survey')

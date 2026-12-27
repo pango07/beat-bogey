@@ -39,9 +39,9 @@ test('a course drawn by hand leaves the waiting list, and others of its name sta
   const [here, far] = [[33.66, -117.88], [40.1, -75.2]].map(([lat, lon], i) => waiting(['Newport Beach Golf Course', 'Somewhere', lat, lon, 'holes'], i));
   assert.deepEqual(still([here, far], own), [far]);
 });
-test('Newport Beach Golf Course, drawn by hand: every hole plays, and a tee box fits the card on each', () => {
+test('Newport Beach Golf Course, drawn by hand: every hole plays, and starts from the tee on the card', () => {
   const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), p = loadPack(rd('courses/newport-beach-gc.json'));
   assert.deepEqual(faults(p, loadScene(rd('scenes/newport-beach-gc.json'), rd('scenes/newport-beach-gc-trees.json').trees)), []);
-  const card = [146, 110, 89, 291, 112, 114, 276, 130, 152, 207, 129, 92, 146, 147, 316, 271, 235, 217];
-  p.holes.forEach((h, i) => { const off = Math.min(...h.tees.map((t) => Math.abs(lengthFrom(t.c, h) - card[i]))); assert.ok(off < 12, `hole ${h.n} is ${off} yards off`); });
+  const card = [146, 108, 90, 294, 113, 115, 279, 134, 152, 207, 129, 93, 156, 146, 320, 271, 235, 218];
+  p.holes.forEach((h, i) => { const off = Math.abs(lengthFrom(h.line[0], h) - card[i]); assert.ok(off < 6, `hole ${h.n} is ${off} yards off`); });
 });
