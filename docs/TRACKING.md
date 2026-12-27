@@ -8,13 +8,41 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `landing_viewed` | The first screen shows, in a browser | | `PageView` |
 | `start_chosen` | A button there | `choice`: `play`, `create_account` or `log_in` | `StartPlaying`, for `play` |
 | `account_created` | An account is made | | `CompleteRegistration` |
+| `$screen` | A screen or a box opens | `$screen_name`, like `find_course`, `hole`, `green`, `scorecard` or `sign_up`. Never which course, or whose round | |
+| `guide_shown` | The home screen guide comes up | `first`: by itself, before they play. `kind`: `steps` (by hand, like on an iPhone), `button` (Android's own install) or `move` (inside Facebook, Instagram and the like, which can't do it) | |
+| `guide_steps` | They tap Show me how | `kind` | |
+| `guide_moved` | They tap Open in Safari or Open in Chrome | | |
+| `guide_answered` | They answer Android's own install question | `yes` | |
+| `guide_skipped` | Not now, just play | `step`: `offer` or `steps` | |
+| `guide_left` | The page goes out of sight with the guide still up. On an iPhone that's leaving, or going to look for the new icon | `step` | |
 | `course_picked` | Someone taps Get on a course | `holes`, and `kind`: `library` or `built_in` | |
+| `course_saved` | It finished downloading | The same | |
 | `play_opened` | A course opens to play | `practice` | |
 | `round_started` | The first score of a round | `holes` | `RoundStarted` |
+| `holes_scored` | A round has 9 scores, and again at 18. Plenty of people never press Finish | `holes`, `played` | |
 | `round_finished` | A round is finished | `holes`, `played` | |
 | `app_installed` | It's put on a home screen. On an iPhone, the first time it opens from there | | |
 
-PostHog's events also carry the browser, device type, screen size, the site you came from and any `utm_` tags. Meta's carry whatever its own code adds: browser, screen size, its cookies, and the ad that was tapped.
+PostHog's events also carry the browser, device type, screen size, the site you came from and any `utm_` tags. We add:
+
+| On every event | What |
+| --- | --- |
+| `place` | `browser`, `home_screen`, `facebook_app`, `instagram_app` or `other_app` |
+| `first_source`, `first_medium`, `first_campaign`, `first_ad` | What first brought this person, from the link's `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`. Without tags `first_source` is `facebook`, `instagram`, `search`, `other_site` or `direct`. `earlier_visit` was here before we kept this, and `unknown` is a home screen app that couldn't tell |
+| `matched` | On the home screen only: whether it knows the browser visit it came from |
+
+Meta's carry whatever its own code adds: browser, screen size, its cookies, and the ad that was tapped.
+
+## One person, from the ad to the round
+
+PostHog tells people apart by a random number it keeps in the browser. Two moves would lose it, and then one person looks like two, the first of whom left right at the guide:
+
+- **From the browser to the home screen, on an iPhone.** The two keep separate storage. The number and what brought them go along with the scores, in cookies the server never gets ([how](HOME_SCREEN.md#bringing-scores-along)). The app has to be stored first, so PostHog waits up to 45 seconds for them, and events wait with it. Needs iOS 17.2, and the guide has to have been open: someone who adds the app from the first screen on their own comes through as new. `app_installed` with `matched` false counts the ones that didn't join up.
+- **From Facebook's or Instagram's browser to Safari or Chrome.** The number goes in the link our button opens, as `v`, good for an hour. Instagram opens the page's own address instead, so while the guide is up the address has it.
+
+On Android the home screen app and Chrome share storage, so nothing has to move. Two browsers, or a phone and a computer, still count as two people, and so does one phone after its storage is cleared.
+
+Nothing is handed over with Analytics off or outside the US.
 
 ## What never goes
 

@@ -58,7 +58,7 @@ export class Account {
     if (this.note) f.append(el('p', { className: 'bad', role: 'alert', textContent: this.note })); f.append(el('button', { className: 'bb-btn bb-btn-primary', textContent: label })); return f;
   }
   paintAccount() {
-    const box = $('accountBody'), fine = (t) => el('p', { className: 'fine', textContent: t }), out = [], email = ['email', 'Email', { type: 'email', autocomplete: 'username', inputMode: 'email', start: this.expired ? this.me.email : '' }];
+    this.io.seen?.(this.me && !this.expired ? 'account' : this.mode === 'up' || this.first ? 'sign_up' : 'log_in'); const box = $('accountBody'), fine = (t) => el('p', { className: 'fine', textContent: t }), out = [], email = ['email', 'Email', { type: 'email', autocomplete: 'username', inputMode: 'email', start: this.expired ? this.me.email : '' }];
     const pass = (text, fresh) => ['password', text, { type: 'password', autocomplete: fresh ? 'new-password' : 'current-password', minLength: 8 }];
     $('accountTitle').textContent = this.reset ? 'New password' : this.me && !this.expired ? this.me.name : this.mode === 'up' || this.first ? 'Create your account' : 'Log in';
     if (this.on === false) out.push(fine('Accounts aren’t switched on yet. Your scores are kept on this device.'));
