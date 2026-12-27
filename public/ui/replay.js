@@ -4,7 +4,7 @@
 
 /** The screens it may show. */
 export const SHOWN = ['start', 'phone'];
-/** Whatever else is on the page is a gray box in the recording, and so is anything someone adds to the page later. */
+/** Whatever else is on the page is an empty spot in the recording, and so is anything someone adds to the page later. */
 export const BLOCK = `body > ${[...SHOWN, 'cookies', 'cookieBox'].map((id) => `:not(#${id})`).join('')}`;
 /** Two lines on those screens can say how many rounds someone has. Then they're stars. */
 const LINES = '#guestNote, #phoneNote', stars = (t) => t.replace(/\S/g, '*');

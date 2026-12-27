@@ -59,7 +59,7 @@ Your position, course names, scores, shots, clubs, names, emails, invite links a
 
 `public/ui/replay.js` records the landing page and the home screen guide, because that's where people leave. PostHog plays them back under Session replay, and next to the person in a funnel.
 
-- **What's in it:** those two screens and the cookie banner, taps, and scrolling. Every other part of the page is a gray box, the sign-up and login forms included. The rule is a list of what may show, so a new screen or box is hidden until someone adds it. Nothing typed is ever recorded.
+- **What's in it:** those two screens and the cookie banner, taps, and scrolling. Every other part of the page is left out, the sign-up and login forms included: you see the tap on Create an account and then the first screen again. PostHog lists the visit's events beside the recording, and `$screen` there says which form was open. The rule is a list of what may show, so a new screen or box is hidden until someone adds it. Nothing typed is ever recorded.
 - **Hidden on those screens too:** the two lines that can say how many rounds someone has, where links go, and everything after a `?` in an address.
 - **When it ends:** at the first other screen, and not again until the app opens anew. So it never runs during a round. Also after ten minutes, or 2 MB.
 - **Where it never runs:** with Analytics off (switching it off partway throws away what hadn't gone yet), after Global Privacy Control or Do Not Track, from an invite or password link, on the home screen, or outside the US.
