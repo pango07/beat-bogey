@@ -34,7 +34,34 @@ Run from an empty working folder, calling the scripts by their path. First build
 
 Then `npm test`, and look at a sample in the app: `test-gps.html?course=ID&lib=1&hole=1&view=tabletop`.
 
-For another country, change the box in `pull.py` and find a height source. The hole lines are already worldwide. Outside the US there is no single 1 m elevation set, so greens would need each country's own.
+## Adding to the library, and other countries
+
+The steps above made the first 5,778 US courses in one go. This is the way to add to them. It reads the whole world once, then works on one area at a time, and never touches a course that's already in.
+
+```
+bash world/world.sh WORLD                         # 45 minutes: every golf shape, hole line, town and water on the map
+python3 area.py WORLD . country=CA                # in an empty folder: one area out of it, in the shape the rest reads
+python3 fixes.py path/to/tools/library/fixes      # pars and numbers read off a club's own card
+python3 fill.py && python3 group.py
+python3 jobs.py path/to/public/courses/index.json path/to/public/library/catalog.json
+GROUND=CA python3 run.py jobs lib 9               # US, CA or NZ: whose height survey
+node check.mjs lib 4
+python3 combine.py path/to/public/library .       # adds what passed, and takes it off the waiting list
+```
+
+`ground_world.py` knows Canada's and New Zealand's surveys. Another country needs its own class there: prove it with `prove_ground.py` before a big run. In the US, copy `tiles.json` and `wesm.csv` from WORLD into the area's folder, and put `division_area.parquet` from `pull.py divisions division_area` in WORLD first, so a course gets its town's name and not a housing tract's.
+
+`held.json` lists courses kept out by hand. `number.py` guesses hole numbers from a card's lengths. It's right too seldom to use alone.
+
+## Playing with less
+
+A course doesn't need everything. It goes in with a gap when the player can be told about it first ("With less" in [COURSE_FORMAT.md](../../docs/COURSE_FORMAT.md)):
+
+- **A green nobody drew:** the hole's line still ends in the middle of it, so there's a distance to the middle and no front, back or slopes.
+- **No 1 m survey, or heights that can't be right:** yardages only. The 3D picture stands on a coarse grid that no number comes from.
+- **A par the map doesn't have, or that can't be right:** a guess from the length, shown with a question mark. On holes with a known par the guess is right 94 times in 100.
+
+Hole numbers get no such mercy. If the map doesn't settle which hole is which, the course stays out.
 
 ## When a course counts as settled
 
@@ -47,9 +74,10 @@ For another country, change the box in `pull.py` and find a height source. The h
 
 ## When a build is thrown out
 
-- A green under 55 or over 4,000 square metres, or outside the survey.
-- A green that falls more than 4.8 m or tilts more than 11%: the survey is older than the green, or the outline is misplaced.
-- A green with under 12 cm of relief: it was water or a hole in the survey.
+A green under 55 or over 4,000 square metres counts as not drawn. One with under 12 cm of relief was water or a hole in the survey, and loses its slopes.
+
+- A third of the greens fall more than 4.8 m or tilt more than 11%: the shapes and the survey don't line up. When it's fewer, the survey is older than those greens, and only they lose their slopes.
+- A hole under 40 yards.
 - A walk with GPS wobble where the app shows the wrong hole on a quarter of any hole, or 3% of the round.
 
 ## How good is it

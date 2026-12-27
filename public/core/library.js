@@ -8,9 +8,9 @@ const PROVINCES = { AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: '
 /** The National Weather Service covers the US and nowhere else. */
 export const forecasts = (c) => { const r = region(c.city); return r.length === 2 && !PROVINCES[r]; };
 /** One line of the long list, in the shape the rest of the app uses. */
-export function expand([id, name, city, lat, lon, pars, yards, flight, kb, v, access], base = '') {
+export function expand([id, name, city, lat, lon, pars, yards, flight, kb, v, access, lacks], base = '') {
   const p = Array.from(pars, Number);
-  return { id, name, city, lat, lon, pars: p, par: p.reduce((a, b) => a + b, 0), yards, flight: String(flight).replace('-', ' to '), kb, v: [v], scene: id, lib: true, base, ...(access ? { access } : {}) };
+  return { id, name, city, lat, lon, pars: p, par: p.reduce((a, b) => a + b, 0), yards, flight: String(flight).replace('-', ' to '), kb, v: [v], scene: id, lib: true, base, ...(access ? { access } : {}), ...(lacks ? { lacks } : {}) };
 }
 /** Why a course can't be saved yet, in the player's words. */
 export const REASONS = {
@@ -27,7 +27,11 @@ export function find(list, text) {
   const want = plain(text).split(/[\s,.-]+/).filter(Boolean); if (!want.length) return list;
   return list.filter((c) => { const words = (c.words ||= ' ' + plain(`${c.name} ${c.city} ${PROVINCES[region(c.city)] ? `${PROVINCES[region(c.city)]} Canada` : ''}`).replace(/[\s,.()/&-]+/g, ' ')); return want.every((w) => words.includes(' ' + w)); });
 }
-export const miles = (c, here) => Math.hypot((c.lat - here.lat) * 69.1, (c.lon - here.lon) * 69.1 * Math.cos((here.lat * Math.PI) / 180));
+/** Good to a mile nearby, and across the date line too. Far away it's a true great circle, since a flat map would put New Zealand much too far. */
+export function miles(c, here) {
+  const r = Math.PI / 180, a = Math.sin(((c.lat - here.lat) * r) / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(here.lat * r) * Math.sin(((c.lon - here.lon) * r) / 2) ** 2;
+  return 7917.6 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
 /** Nearest first when we know where you are, or else by name. Ready courses come before ones that aren't, unless you searched. */
 export function order(list, here) {
   const d = here ? new Map(list.map((c) => [c, miles(c, here)])) : null;

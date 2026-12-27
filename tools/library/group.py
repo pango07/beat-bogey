@@ -1,9 +1,10 @@
-# hole lines -> courses. Keeps a course only when the map itself settles every hole.
+# hole lines -> courses. Keeps a course only when the map itself settles which hole is which.
+# A course that's only short of green outlines or pars is kept too, with what it lacks marked ("lite"), and the app tells the player.
 import pickle,shapely,numpy as np,re,sys
 from collections import Counter,defaultdict
 from shapely.strtree import STRtree
 C=pickle.load(open('C.pkl','rb')); G=pickle.load(open('G.pkl','rb')); H=pickle.load(open('H.pkl','rb'))
-H=[h for h in H if -161<h[2][0][0]<-66.8 and 18.8<h[2][0][1]<66]; L=[shapely.LineString(h[2]) for h in H]; M=shapely.points([l.interpolate(.5,True).coords[0] for l in L])
+L=[shapely.LineString(h[2]) for h in H]; M=shapely.points([l.interpolate(.5,True).coords[0] for l in L])
 gr=[g for g in G if g['cls']=='green']; T=STRtree([g['g'] for g in gr])
 CT=STRtree([c['g'] for c in C]); a,b=CT.query(M,predicate='within'); own={}
 for i,j in zip(a,b):
@@ -52,6 +53,12 @@ def settle(R,ix):
     """A few holes with two lines, or one line with the wrong number: decide by the walk from the last green and to the next tee. None when it isn't clear."""
     by=defaultdict(list); [by[r].append(i) for r,i in zip(R,ix)]; n=9 if max(R)<=9 else 18
     if min(R)<1 or max(R)>n: return None
+    if len(by)==n:   # every number is there, and one has a second line that stops short of any green: that one is a scrap
+        for k,v in by.items():
+            on=[i for i in v if ends(i)[1] is not None]
+            if len(v)>1 and len(on)==1: by[k]=on
+        ix=[i for v in by.values() for i in v]
+        if len(ix)==n: return [(k,by[k][0]) for k in range(1,n+1)]
     miss=[k for k in range(1,n+1) if k not in by]; dup=[k for k in by if len(by[k])>1]
     if len(miss)>1 or (miss and (len(dup)!=1 or len(by[dup[0]])!=2)) or len(ix)>n+4 or not dup: return None
     walk=lambda k,i:sum(min(xy(ends(q)[0].coords[-1],ends(i)[0].coords[0]) for q in by[a]) if a in by else 0 for a in [k-1])+sum(min(xy(ends(i)[0].coords[-1],ends(q)[0].coords[0]) for q in by[a]) if a in by else 0 for a in [k+1])
@@ -66,12 +73,12 @@ def settle(R,ix):
             if w[1][0]-w[0][0]<150: return None
             by[k]=[w[0][1]]
     return [(k,by[k][0]) for k in range(1,n+1)]
-def check(ix):
+def check(ix,lite=False):
     """list of reasons why these lines are not a course, and the holes"""
     bad=[]; R=[ref(H[i][1])[0] for i in ix]
     if None in R:
         rest=[(r,i) for r,i in zip(R,ix) if r is not None]; have={r for r,_ in rest}; none=[i for r,i in zip(R,ix) if r is None]
-        if len(have)==len(rest) and have in(set(range(1,10)),set(range(1,19))): R,ix=[r for r,_ in rest],[i for _,i in rest]      # a practice hole or a second line
+        if len(rest)-len(have)<=2 and have in(set(range(1,10)),set(range(1,19))): R,ix=[r for r,_ in rest],[i for _,i in rest]      # a practice hole or a second line
         elif len(none)==1 and len(rest)==len(have) and len(rest) in(8,17) and have<=set(range(1,len(rest)+2)):
             m=(set(range(1,len(rest)+2))-have).pop(); p={r:ends(i)[0] for r,i in rest}; l=ends(none[0])[0]   # the one line without a number is the one number without a line
             if (m-1 in p and xy(p[m-1].coords[-1],l.coords[0])>400) or (m+1 in p and xy(l.coords[-1],p[m+1].coords[0])>400): return ['a hole has no number'],None
@@ -85,19 +92,29 @@ def check(ix):
             if sorted(R)==list(range(10,19)): return ['back nine alone'],None
             d=[k for k,v in Counter(R).items() if v>1]; return ['two holes share a number' if d else f'{n} holes numbered'],None
         n=len(P)
-    ho=[]; odd=0; none=[r for r,i in P if num(H[i][1],'par') is None]
+    ho=[]; odd=0; off=0; none=[r for r,i in P if num(H[i][1],'par') is None]
     for r,i in P:
         t=H[i][1]; l,g=ends(i)
-        if g is None: bad.append('no green drawn'); continue
+        if g is None and not lite: bad.append('no green drawn'); continue
         p=num(t,'par'); y=yards(l); guess=False
         if p is None and len(none)<=2: p=3 if y<215 else 4 if 300<y<430 else 5 if 500<y<650 else None; guess=True   # one or two missing, and the length leaves no doubt
+        if p is None and lite and 40<=y<=820: p=3 if y<=235 else 4 if y<=465 else 5; guess='weak'   # right on 94 of 100 holes with a known par. Shown as a guess until the player reads the card
+        if lite and p and not guess and 40<=y<=820 and not WIDE.get(p,(0,0))[0]<=y<=WIDE.get(p,(0,0))[1]: p=3 if y<=235 else 4 if y<=465 else 5; guess='weak'; off+=1   # a slip in the map's par, like the stroke index typed there
         if p is None: bad.append('par missing')
         elif not WIDE.get(p,(0,0))[0]<=y<=WIDE.get(p,(0,0))[1]: bad.append('length does not fit the par')
-        elif not TIGHT[p][0]<=y<=TIGHT[p][1]: odd+=1
-        ho.append(dict(n=r,par=p,guess=guess,si=num(t,'handicap') or num(t,'handicap:men'),y=y,line=np.array(l.coords),way=H[i][0],green=int(g)))
-    if odd>2: bad.append('length does not fit the par')
+        elif not TIGHT[p][0]<=y<=TIGHT[p][1]:
+            odd+=1
+            if lite: guess=guess or 'odd'
+        ho.append(dict(n=r,par=p,guess=guess,si=num(t,'handicap') or num(t,'handicap:men'),y=y,line=np.array(l.coords),way=H[i][0],green=None if g is None else int(g)))
+    for k,h in enumerate(ho):   # no green to say which end is which: turn it round only when the walk clearly says so
+        if h['green'] is None:
+            a,b=(ho[k-1]['line'][-1] if k else None),(ho[k+1]['line'][0] if k+1<len(ho) else None); w=lambda s,e:(xy(a,s) if a is not None else 0)+(xy(e,b) if b is not None else 0)
+            if w(h['line'][-1],h['line'][0])+150<w(h['line'][0],h['line'][-1]): h['line']=h['line'][::-1]
+    if odd>(6 if lite else 2) or off>4: bad.append('length does not fit the par')
+    for h in ho:   # one or two like this are normal. More, and those pars are shown as a guess
+        if h['guess']=='odd': h['guess']='weak' if odd>2 else False
     if not bad:
-        gs=Counter(h['green'] for h in ho)
+        gs=Counter(h['green'] for h in ho if h['green'] is not None) or Counter([0])
         if max(gs.values())>1:   # fine for a double green, or nine greens played twice
             twice=all(ho[k]['green']==ho[k+9]['green'] for k in range(9)) if n==18 else False
             for g,k in gs.items():
@@ -145,7 +162,9 @@ for j,c in enumerate(C):
     g=defaultdict(list)
     for i in ix: g[cname(H[i][1])].append(i)
     if len(g)>1 and '' in g and len(ix) in(9,18): g={'':ix}
-    if len(g)==1: g={'':ix}
+    whole=(set(range(1,10)),set(range(1,19))); nums=lambda I:{ref(H[i][1])[0] for i in I}-{None}
+    if len(g)>1 and len(ix)-len(nums(ix))<=2 and nums(ix) in whole and not any(nums(I) in whole for I in g.values()): g={'':ix}   # one round, with a stray label on a hole or two
+    if len(g)==1 and not all('fixed' in H[i][1] for i in ix): g={'':ix}
     for sub,I in g.items():
         bad,ho=check(I); q=part(I) if bad in(['two holes share a number'],['27 holes numbered'],['36 holes numbered']) else None
         for lab,K in q or [('',I)]:
@@ -153,9 +172,11 @@ for j,c in enumerate(C):
                 if lab.startswith('19'):
                     for i in K: H[i]=(H[i][0],{**H[i][1],'ref':str(ref(H[i][1])[0]-18)},H[i][2])
                 bad,ho=check(K)
-            OUT.append(dict(c=j,sub=', '.join(x for x in(sub,lab) if x),why=bad,holes=None if bad else ho,n=len(K)))
+            strict=bad; b2,h2=check(K,True) if bad else (bad,ho)
+            OUT.append(dict(c=j,sub=', '.join(x for x in(sub,lab) if x),why=strict,holes=None if b2 else h2,lite=bool(bad),still=b2,n=len(K)))
 for o in OUT: WHY[tuple(o['why'])]+=1
-print(len(H),'lines in the US,',len(own),'on a course;',len(OUT),'course entries;',sum(1 for o in OUT if o['holes']),'pass')
+print(len(H),'lines in the US,',len(own),'on a course;',len(OUT),'course entries;',sum(1 for o in OUT if o['holes'] and not o.get('lite')),'pass,',sum(1 for o in OUT if o['holes'] and o.get('lite')),'more with less')
 for k,v in WHY.most_common(30): print(v,k)
+print('with less, by what the map lacks:',Counter(tuple(o['why']) for o in OUT if o['holes'] and o.get('lite')).most_common(12)); print('still out:',Counter(tuple(o['still']) for o in OUT if not o['holes'] and o.get('still')).most_common(25))
 pickle.dump(OUT,open('OUT.pkl','wb'),4)
 ok=[o for o in OUT if o['holes']]; print('with index',sum(all(h['si'] for h in o['holes']) for o in ok),'18 holes',sum(len(o['holes'])==18 for o in ok)); print(Counter(C[o['c']].get('st') for o in ok).most_common(55))

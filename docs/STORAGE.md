@@ -68,7 +68,7 @@ Already how it works: rounds live in `gg.rounds` and stay until the player delet
 
 ## Courses that came off
 
-`public/retired.json` names courses that shipped once and don't anymore. Rounds played there still open, sync and show their total. They count for the handicap when the pars are known: from the round itself, or from a copy of the course still saved on the phone. Taking a course out of `courses/index.json` means adding a line here: id, name, city and hole count.
+`public/retired.json` names courses that shipped once and don't anymore. Rounds played there still open, sync and show their total. They count for the handicap when the pars are known: from the round itself, or from a copy of the course still saved on the phone. Taking a course out of `courses/index.json` means adding a line here: id, name, city and hole count. A line is only used when the library doesn't have that id: seven of these courses came back from the open map under the same ids, so the rounds played there are whole again.
 
 ## Where course files live
 

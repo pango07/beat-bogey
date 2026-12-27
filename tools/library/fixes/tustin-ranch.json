@@ -1,0 +1,30 @@
+{
+ "id": "w107144106",
+ "sources": [
+  "https://www.tustinranchgolf.com/wp-content/uploads/sites/8960/2026/06/2026-Tustin-Ranch-Scorecard.pdf"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 72
+ },
+ "holes": [
+  {"n": 1, "par": 4, "si": 3, "way": 1206990969},
+  {"n": 2, "par": 5, "si": 11, "way": 1206990970},
+  {"n": 3, "par": 3, "si": 15, "way": 1206990971},
+  {"n": 4, "par": 4, "si": 9, "way": 1206990972},
+  {"n": 5, "par": 4, "si": 17, "way": 1206990973},
+  {"n": 6, "par": 3, "si": 7, "way": 1206990974},
+  {"n": 7, "par": 4, "si": 13, "way": 1206990975},
+  {"n": 8, "par": 4, "si": 1, "way": 1206990976},
+  {"n": 9, "par": 5, "si": 5, "way": 1206990977},
+  {"n": 10, "par": 5, "si": 16, "way": 1206990978},
+  {"n": 11, "par": 3, "si": 6, "way": 1206990979},
+  {"n": 12, "par": 4, "si": 2, "way": 1206990980},
+  {"n": 13, "par": 4, "si": 18, "way": 1206990981},
+  {"n": 14, "par": 4, "si": 12, "way": 1206990982},
+  {"n": 15, "par": 5, "si": 8, "way": 1206990983},
+  {"n": 16, "par": 4, "si": 14, "way": 1206990984},
+  {"n": 17, "par": 3, "si": 10, "way": 1206990985},
+  {"n": 18, "par": 4, "si": 4, "way": 1206990986}
+ ]
+}

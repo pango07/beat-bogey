@@ -1,0 +1,30 @@
+{
+ "id": "r14867600",
+ "sources": [
+  "https://marbellacc.net/files/Marbella_CA_SCORECARD-6.17.pdf"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 70
+ },
+ "holes": [
+  {"n": 1, "par": 4, "way": 1522122637},
+  {"n": 2, "par": 4, "way": 1522122638},
+  {"n": 3, "par": 4, "way": 1522122639},
+  {"n": 4, "par": 3, "way": 1522122640},
+  {"n": 5, "par": 5, "way": 1522122641},
+  {"n": 6, "par": 4, "way": 1522122642},
+  {"n": 7, "par": 3, "way": 1522122643},
+  {"n": 8, "par": 4, "way": 1522122644},
+  {"n": 9, "par": 4, "way": 1522122645},
+  {"n": 10, "par": 4, "way": 1522122646},
+  {"n": 11, "par": 3, "way": 1522122647},
+  {"n": 12, "par": 4, "way": 1522122648},
+  {"n": 13, "par": 4, "way": 1522122649},
+  {"n": 14, "par": 5, "way": 1522122650},
+  {"n": 15, "par": 4, "way": 1522122651},
+  {"n": 16, "par": 3, "way": 1522122652},
+  {"n": 17, "par": 4, "way": 1522122653},
+  {"n": 18, "par": 4, "way": 1522122654}
+ ]
+}

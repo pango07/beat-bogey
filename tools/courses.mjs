@@ -19,10 +19,10 @@ const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has =
 const save = (f, list) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]}\n');
 const stop = (why) => { console.error(why); process.exit(1); };
 
-async function get(name) {
-  if (!/^https?:/.test(FROM)) { try { return readFileSync(join(resolve(FROM), name)); } catch { stop(`There's no ${name} in ${FROM}.`); } }
+async function get(name, maybe) { // maybe: it's fine if it isn't there
+  if (!/^https?:/.test(FROM)) { try { return readFileSync(join(resolve(FROM), name)); } catch { if (maybe) return null; stop(`There's no ${name} in ${FROM}.`); } }
   for (let i = 0; ; i++) {
-    try { const r = await fetch(`${FROM}/${name}`); if (r.ok) return Buffer.from(await r.arrayBuffer()); if (r.status === 404) stop(`${FROM}/${name} isn't there.`); throw new Error(`the server said ${r.status}`); }
+    try { const r = await fetch(`${FROM}/${name}`); if (r.ok) return Buffer.from(await r.arrayBuffer()); if (r.status === 404) { if (maybe) return null; stop(`${FROM}/${name} isn't there.`); } throw new Error(`the server said ${r.status}`); }
     catch (e) { if (i === 3) stop(`Couldn't download ${name}: ${e.message}. Run it again to carry on.`); await new Promise((f) => setTimeout(f, 1000 * 2 ** i)); }
   }
 }
@@ -40,10 +40,15 @@ if (want.length) {
     const rows = all.filter((r) => state(r) === s); if (rows.every(right)) { console.log(`${s}: ${rows.length} courses, already here`); continue; }
     const tmp = mkdtempSync(join(tmpdir(), 'bogey-'));
     try {
-      writeFileSync(join(tmp, 'x.tar.gz'), await get(`${s}.tar.gz`)); const t = spawnSync('tar', ['-xzf', 'x.tar.gz'], { cwd: tmp }); if (t.status !== 0) stop(`Couldn't unpack ${s}: ${t.error?.message || t.stderr}`);
-      for (const r of rows) {
-        const f = join(tmp, r[0] + '.json'), data = existsSync(f) && readFileSync(f); if (!data || createHash('sha256').update(data).digest('hex').slice(0, 8) !== r[9]) stop(`${r[1]} in ${s} didn't arrive whole. Run it again.`);
-        writeFileSync(`${dir}${r[0]}.part`, data); renameSync(`${dir}${r[0]}.part`, `${dir}${r[0]}.json`);
+      // CA.tar.gz first, then CA-2.tar.gz and so on, which hold what was added or changed later, until every course is here
+      for (let n = 1, need = rows.filter((r) => !right(r)); need.length; n++) {
+        const name = n === 1 ? s : `${s}-${n}`, data = await get(`${name}.tar.gz`, n > 1); if (!data) stop(`${need[0][1]} in ${s} didn't arrive whole. Run it again.`);
+        const at = join(tmp, String(n)); mkdirSync(at); writeFileSync(join(at, 'x.tar.gz'), data); const t = spawnSync('tar', ['-xzf', 'x.tar.gz'], { cwd: at }); if (t.status !== 0) stop(`Couldn't unpack ${name}: ${t.error?.message || t.stderr}`);
+        need = need.filter((r) => {
+          const f = join(at, r[0] + '.json'), data = existsSync(f) && readFileSync(f); if (!data || createHash('sha256').update(data).digest('hex').slice(0, 8) !== r[9]) return true;
+          writeFileSync(`${dir}${r[0]}.part`, data); renameSync(`${dir}${r[0]}.part`, `${dir}${r[0]}.json`); return false;
+        });
+        rmSync(at, { recursive: true, force: true });
       }
       console.log(`${s}: ${rows.length} courses`);
     } finally { rmSync(tmp, { recursive: true, force: true }); }

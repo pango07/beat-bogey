@@ -37,7 +37,7 @@ export class GreenMap {
     c.fillStyle = dark ? '#2d3d26' : '#a9c983'; c.fillRect(0, 0, v.w, v.h);
     c.fillStyle = dark ? '#cdb98a' : '#f4e2b5'; c.strokeStyle = '#6b5320'; c.lineWidth = 2;
     for (const b of bunkers) if (dist(b[0], g.center) < 60) { v.path(b); c.fill(); c.stroke(); }
-    const f = this.field(hole, id);
+    const f = hideSlope ? null : this.field(hole, id);
     c.save(); v.path(g.poly); c.clip();
     if (hideSlope) { c.fillStyle = '#e9f7c4'; c.fillRect(0, 0, v.w, v.h); } else { c.imageSmoothingEnabled = true; v.image(f.img, f.x0, f.y0, CELL / FINE); }
     c.restore(); v.path(g.poly); c.strokeStyle = '#000'; c.lineWidth = 3; c.stroke();

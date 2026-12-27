@@ -1,0 +1,30 @@
+{
+ "id": "w65251672",
+ "sources": [
+  "https://www.invitedclubs.com/clubs/aliso-viejo-country-club/golf/golf-course"
+ ],
+ "why_sure": "Hole order, lengths and pars on the map agree with the club's own scorecard.",
+ "card": {
+  "total_par": 72
+ },
+ "holes": [
+  {"n": 1, "par": 4, "way": 1019877673},
+  {"n": 2, "par": 4, "way": 1019877681},
+  {"n": 3, "par": 4, "way": 1019877693},
+  {"n": 4, "par": 4, "way": 1019877702},
+  {"n": 5, "par": 3, "way": 1019877709},
+  {"n": 6, "par": 4, "way": 1019877721},
+  {"n": 7, "par": 3, "way": 1019885801},
+  {"n": 8, "par": 4, "way": 1019885815},
+  {"n": 9, "par": 5, "way": 1019885816},
+  {"n": 10, "par": 4, "way": 1546463124},
+  {"n": 11, "par": 4, "way": 1546463125},
+  {"n": 12, "par": 3, "way": 1546463126},
+  {"n": 13, "par": 4, "way": 1546463127},
+  {"n": 14, "par": 5, "way": 1546463128},
+  {"n": 15, "par": 5, "way": 1546463129},
+  {"n": 16, "par": 3, "way": 1546463130},
+  {"n": 17, "par": 4, "way": 1546463131},
+  {"n": 18, "par": 5, "way": 1546463132}
+ ]
+}
