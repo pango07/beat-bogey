@@ -26,7 +26,8 @@ export class Tape {
     this.send = send; this.held = []; this.size = this.all = 0; this.began = Date.now(); this.end = setTimeout(() => this.stop(), LONGEST);
     this.away = () => { if (document.visibilityState === 'hidden') this.flush(true); }; document.addEventListener('visibilitychange', this.away);
     this.off = record({
-      emit: (e) => this.take(e), blockSelector: BLOCK, maskAllInputs: true, maskTextSelector: LINES, maskTextFn: words, maskAttributeFn: attribute, recordCanvas: false, collectFonts: false, recordCrossOriginIframes: false,
+      emit: (e) => this.take(e), blockSelector: BLOCK, maskAllInputs: true, maskTextSelector: LINES, maskTextFn: words, maskAttributeFn: attribute, recordCanvas: false, collectFonts: false, inlineStylesheet: false, // the styles come from the site when it's played. The recorder's own copy of them loses fonts and ticks, and doubles the size
+      recordCrossOriginIframes: false,
       slimDOMOptions: { script: true, comment: true, headFavicon: true, headMetaDescKeywords: true, headMetaSocial: true, headMetaRobots: true, headMetaVerification: true }, sampling: { mousemove: 100, scroll: 150, input: 'last' },
     });
   }

@@ -66,6 +66,8 @@ Your position, course names, scores, shots, clubs, names, emails, invite links a
 - **How many:** `POST /api/replay` lets the first 90 visits a day through, so it stays inside PostHog's 5,000 free a month with room for other projects. `REPLAYS_PER_DAY` changes that, and `0` turns it off. Without a database there are none, because nothing keeps the count.
 - **What it weighs:** about 51 KB, fetched once the page has loaded, and only for a visit that gets recorded. It isn't part of the app that's stored on the phone.
 
+The styles, fonts and pictures aren't in the recording. PostHog's player gets them from the site, so `vercel.json` lets other sites load those files. After a redesign, old recordings show the new styles.
+
 It uses the recorder that comes with `posthog-js` directly, because PostHog's own way of starting it needs the remote settings. The recordings go through `posthog.capture('$snapshot')` like PostHog's do. That isn't in their docs, so try `/test-count.html?replay=1` before moving to a newer version: it shows each piece and plays the recording back. "Record user sessions" has to be on in the PostHog project, or PostHog drops them.
 
 ## When it's off
