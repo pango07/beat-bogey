@@ -2,6 +2,7 @@
 // hiding the button for everyone else is just tidiness.
 import { $, el, btn } from './bits.js';
 import { Push } from './push.js';
+import { wanted } from './requests.js';
 
 const n = (v) => v.toLocaleString('en-US'), s = (v, one, many = `${one}s`) => `${n(v)} ${v === 1 ? one : many}`, DAY = (d) => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'Just now' : m < 60 ? `${s(m, 'minute')} ago` : m < 1440 ? `${s(Math.round(m / 60), 'hour')} ago` : m < 2880 ? 'Yesterday' : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
@@ -13,7 +14,7 @@ export class Growth {
   /** io: { store, api(path, body), today(), push, seen() } */
   constructor(io) { this.io = io; this.d = io.store.get('growth', null); this.note = ''; this.box = $('growthBox'); $('growthClose').onclick = () => this.box.close(); }
   async open() {
-    this.note = ''; this.old = !!this.d; this.paint(); if (!this.box.open) this.box.showModal(); this.io.push.warm().catch(() => { /* says so when it's tapped */ });
+    this.note = ''; this.all = false; this.old = !!this.d; this.paint(); if (!this.box.open) this.box.showModal(); this.io.push.warm().catch(() => { /* says so when it's tapped */ });
     try { this.d = await this.io.api(`/growth?day=${this.io.today()}`); this.old = false; this.io.store.set('growth', this.d); this.paint(); await this.io.api('/growth/seen', { at: this.d.at }); this.io.seen(); } catch { this.missed = true; this.paint(); } finally { this.missed = false; }
   }
 
@@ -40,7 +41,7 @@ export class Growth {
       this.missed || this.old ? el('p', { className: 'fine', textContent: `From ${ago(d.at).toLowerCase()}. ${this.missed ? 'No signal right now.' : 'Getting the latest…'}` }) : '',
       el('div', { className: 'big' }, el('b', { textContent: n(p.all) }), el('span', { textContent: p.all === 1 ? 'player' : 'players' })),
       el('p', { className: 'lead', textContent: p.week || p.before ? `${n(p.week)} new in the last 7 days, ${than(p.week, p.before, '7')}.` : 'Nobody new in the last 7 days.' }),
-      this.chart(d.days), this.alerts(),
+      this.chart(d.days), wanted(d.wanted, { all: this.all, more: () => { this.all = true; this.paint(); }, off: (g) => this.io.api('/wanted/off', { keys: g.keys }).then(() => { d.wanted = d.wanted.filter((x) => x !== g); this.io.store.set('growth', d); this.paint(); }, () => this.paint()) }), this.alerts(),
       el('dl', { id: 'growthRows' }, row('Played or looked in this week', n(d.active.week), `${n(d.active.before)} the week before`), row('Rounds started this week', n(d.rounds.started), `${n(d.rounds.finished)} finished`),
         row('Came back another day', d.back.of ? `${Math.round(d.back.n / d.back.of * 100)}%` : '–', d.back.of ? `${n(d.back.n)} of the ${n(d.back.of)} who joined over a week ago` : 'Shows once someone has been here a week'),
         row('On a home screen', n(p.app), p.all ? `${Math.round(p.app / p.all * 100)}% of players` : ''), row('Accounts', n(d.accounts), 'Besides yours')),

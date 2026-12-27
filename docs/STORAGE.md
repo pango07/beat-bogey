@@ -1,6 +1,6 @@
 # What the app keeps on the device
 
-For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.js` sends for a signed-in player (rounds, clubs, a few settings), a round someone chose to share with friends ([FRIENDS.md](FRIENDS.md)), and the events and player count in [TRACKING.md](TRACKING.md).
+For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.js` sends for a signed-in player (rounds, clubs, a few settings), a round someone chose to share with friends ([FRIENDS.md](FRIENDS.md)), the courses they request ([REQUESTS.md](REQUESTS.md)), and the events and player count in [TRACKING.md](TRACKING.md).
 
 Storage belongs to one web address. The app's first address, `golf-gps-seven.vercel.app`, and `www.beatbogey.com` each have their own. `ui/move.js` offers to carry rounds, clubs and the list of saved courses over in a link, and asks on the new side before adding them.
 
@@ -18,6 +18,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.groups` | Cards with friends on them, the last 150. [FRIENDS.md](FRIENDS.md). `me` is my player, `dev` this phone's number in that group, `round` my own round, `code` there once it's shared, `dirty` when something hasn't gone out. Dropped with their round, and all of them on sign-out | see the top of `core/group.js`, plus `{ me, dev, round?, done?, code?, made?, seen?, dirty?, ended? }` |
 | `gg.friends`, `gg.myname` | Names typed before, to add with one tap, and my own name on a shared card | `["Ann"]`, `"Jo"` |
 | `gg.join` | A code from a link that hasn't been used yet | `"K7RM2P"` |
+| `gg.asks` | Courses they requested, up to 30, and a random number used for nothing else. `dirty` while something hasn't gone out. A course leaves the list when it's in the app and they've seen that. Stays on sign-out, because it isn't tied to an account. [REQUESTS.md](REQUESTS.md) | `{ id, list: [{ name, city, lat?, lon?, at }], dirty }` |
 | `gg.pins` | Today's pin positions | `{ day, "oak-creek\|7": ... }`, dropped the next day |
 | `gg.hand` | Wind set by hand, good for 4 hours | `{ speed, from, at }` |
 | `gg.wx`, `gg.wxgrid` | Saved forecasts | by place |
