@@ -30,6 +30,7 @@ Run from an empty working folder, calling the scripts by their path. First build
 | 8 | `run.py jobs lib 9` | Builds and checks. Safe to stop and restart | about 2 a second |
 | 9 | `check.mjs lib 4` | Runs the app's own code over each build | 6 a second |
 | 10 | `publish.py lib path/to/public` | One file a course, the catalog, and the list of what isn't ready | 3 min |
+| 11 | `tees.py path/to/public/library path/to/public/courses path/to/public/tees.json` | Tee colors, where the map has them. Uses step 3's `land_use.parquet` | 1 min |
 
 Then `npm test`, and look at a sample in the app: `test-gps.html?course=ID&lib=1&hole=1&view=tabletop`.
 

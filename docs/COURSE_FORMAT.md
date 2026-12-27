@@ -28,7 +28,7 @@ The two scales are WGS84 values at the course, stored so no projection library i
 
 A hole: `n`, `par`, `si` (stroke index, missing when nobody mapped it), `yards` by tee, `line` (back tee to middle of green), `lineSource`, `tees` (`poly`, `c`, `colors`), and `green`: `poly`, `center`, `grid` (1 m cells, 1 cm units, 4 m of fringe).
 
-`tees` can be empty where the map has none drawn. Use the start of `line` then.
+`tees` can be empty where the map has none drawn. Use the start of `line` then. `colors` is always empty: the colors we have are in `tees.json`, below.
 
 Outlines are not closed: the last point joins the first.
 
@@ -49,6 +49,10 @@ These grids are packed smaller than the course ones. Each cell is a whole number
 `scenes/<name>-trees.json` (`golftrees/1`): `trees` is `[x, y, height, crown radius]` in metres.
 
 In the library the ground cells are 3 m with 5 cm units, the land around is 40 m, and past 125 m from any hole the ground is eased to a 40 m weave, because nobody stands there. `edge: 4` means the `slabs` outlines hold only their corners: add a point every 4 m before draping them on the ground.
+
+# golftees/1
+
+`tees.json`: `courses` is `{ id: { boxes, White, Blue, … } }`, for courses where OpenStreetMap has tee colors. Each value has one character a hole, in base 36: `boxes` counts the hole's `tees`, and a color gives the place of its box in that list, or `-`. If `boxes` doesn't match the course file, don't use the row. [TEES.md](TEES.md) says how the rest get matched.
 
 # golflibrary/1
 

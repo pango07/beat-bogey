@@ -2,6 +2,7 @@
 <script type="module">
 // Runs the real app with a scripted GPS. ?course=oak-creek&hole=1&speed=8&noise=3&start=0.5
 // &soft=1 draws the 3D without a graphics chip (soft=2 also lets the slow-3D fallback happen). &view=tabletop, behind or book.
+// &home=1 is somebody looking at the course from 12 miles away.
 // &rounds=9&played=7&clubs=1 fills in made-up rounds and clubs. &tag=0 hides the corner note.
 // &accounts=out, player or owner shows the account screens with sample people. &wx=off makes the forecast unreachable. &pinch=1 pinches the hole map three seconds in.
 // &ride=1 plays a cart ride instead, with real wobble, stops and taps on the app's own button. &until=300 jumps to that second and holds there. &x=10 plays it ten times as fast.
@@ -16,7 +17,7 @@ if (q.get('fresh')) { // drop the saved copy first, so the newest files are test
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); q.delete('fresh'); location.search = q; await new Promise(() => {});
 }
 const got = await (await fetch(q.has('lib') ? `library/${id}.json` : `courses/${id}.json`)).json(), pack = loadPack(got.course || got); // &lib=1 for a library course
-if (!q.has('lib') && q.has('course')) { const { Saved } = await import('./ui/saved.js'), all = await (await fetch('courses/index.json')).json(); await new Saved().save(all.find((c) => c.id === id)); } // a course has to be saved before it opens
+if (q.has('course')) { const { Saved } = await import('./ui/saved.js'), lib = q.has('lib') && await import('./core/library.js'), d = await (await fetch(lib ? 'library/catalog.json' : 'courses/index.json')).json(), c = lib ? lib.expand(d.courses.find((r) => r[0] === id), d.base) : d.find((c) => c.id === id); await new Saved().save(c); if (lib) localStorage.setItem('gg.known', JSON.stringify({ [id]: c })); } // a course has to be saved before it opens
 let n = +(q.get('hole') || 1), s = (+q.get('start') || 0) * pack.holes[n - 1].length, wait = 0, now = null;
 const haversine = (a, b) => { const r = Math.PI / 180, R = 6371008.8, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 // The ride: made up in test-ride.js, the same one the tests use. The clock runs with it, so waiting on a tee takes no time here.
@@ -47,7 +48,7 @@ const fake = {
       return setInterval(() => { if (more()) step(); else if (held) ok(held); }, 1000 / x);
     }
     const send = () => {
-      const h = pack.holes[n - 1], p = pointAlong(h.line, s), j = () => (Math.random() - .5) * 2 * noise, at = unproject(pack.origin, [p[0] + j(), p[1] + j()]);
+      const h = pack.holes[n - 1], p = pointAlong(h.line, s), j = () => (Math.random() - .5) * 2 * noise, at = unproject(pack.origin, [p[0] + j() + (q.has('home') ? 2e4 : 0), p[1] + j()]);
       now = { hole: n, truth: Math.round(haversine(at, unproject(pack.origin, h.green.center)) / .9144) };
       tag.textContent = `h${now.hole} true ${now.truth}${window.soft3dFrames ? ` f${window.soft3dFrames}` : ''}`;
       ok({ coords: { latitude: at.lat, longitude: at.lon, accuracy: 4 }, timestamp: Date.now() });
@@ -68,6 +69,7 @@ if (q.has('rounds')) { // &rounds=9&played=7 fills in nine made-up rounds here, 
   for (let i = +q.get('rounds'); i > 0; i--) put(i * 6, [3, 0, 5, 1, 7, 2][i % 6], pars.length); if (q.get('played')) put(0, 0, +q.get('played'));
   localStorage.setItem('gg.rounds', JSON.stringify(out));
 }
+if (q.has('tees')) { const [use, y] = q.get('tees').split(':'); localStorage.setItem('gg.teebox', JSON.stringify(use ? { [id]: { use, set: { [use]: y ? { yards: +y } : {} } } } : {})); } // &tees=White:6104, or &tees=White where the map has them, or &tees= for none
 if (q.get('clubs')) localStorage.setItem('gg.clubs', JSON.stringify({ Driver: 245, '3 wood': 225, '5 iron': 185, '6 iron': 175, '7 iron': 162, '8 iron': 150, '9 iron': 138, 'Pitching wedge': 125, 'Sand wedge': 95 }));
 const doc = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html');
 document.head.append(...[...doc.head.children].filter((e) => !['TITLE', 'NOSCRIPT'].includes(e.tagName)).map((e) => document.importNode(e, true)));

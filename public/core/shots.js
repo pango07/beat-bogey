@@ -5,6 +5,7 @@
 // about: the app filled the spot in, nobody measured it. skip: don't count the shot that ended here. done: the last spot is on the green.
 import { YARD, dist, distToPolygon, locateOnLine, pointInPolygon, unproject, project } from './geo.js';
 import { ON_TEE, teeDistance } from './autohole.js';
+import { teeSpot } from './tees.js';
 
 const GONE = 14, BACK = 8;      // metres from a spot before you count as having left it, and close enough to count as back
 const LOOK = 10e3, CALM = 3;    // standing still: over this many ms your average position moved less than this many metres
@@ -58,11 +59,11 @@ export class Shots {
 
   /** Where you are, steadier than the last fix alone. */
   here(p) { const s = this.spell; if (s && dist(p, s.c) < 6) return s.c; const t = this.fixes.at(-1)?.t, l = this.fixes.filter((f) => f.t > t - 4e3 && dist(f.p, p) < 5); return l.length ? mean(l) : p; }
-  /** The shot on its way: metres from where you last hit. When the app never saw you on the tee, it counts from the back tee and says so. null when there's nothing to follow. */
+  /** The shot on its way: metres from where you last hit. When the app never saw you on the tee, it counts from the tee you picked, or the back one, and says so. null when there's nothing to follow. */
   live(n, p) {
     const s = this.spots(n), v = this.now(n), h = this.hole(n); if (this.log[n]?.done) return null;
     if (s.length) return v.gone ? { d: dist(s.at(-1).p, p), from: s.at(-1).p, k: s.length, about: !!s.at(-1).about } : null;
-    const l = locateOnLine(p, h.line); return l.dist < 45 && l.along > 80 && teeDistance(p, h) > 30 ? { d: dist(h.line[0], p), from: h.line[0], k: 1, about: true, guess: true } : null;
+    const l = locateOnLine(p, h.line), tee = teeSpot(h); return l.dist < 45 && l.along - locateOnLine(tee, h.line).along > 80 && teeDistance(p, h) > 30 ? { d: dist(tee, p), from: tee, k: 1, about: true, guess: true } : null;
   }
   /** Teed off here and not at the green yet. */
   open(n) { const L = this.log[n]; return !!L && !L.done && !L.green && (this.now(n).out || L.s.length > 1); }
@@ -79,7 +80,7 @@ export class Shots {
   /** Your ball is at p, and you're standing at me. Closes the shot, and the next one starts there. */
   mark(n, p, me = p, about = false) {
     const h = this.hole(n), v = this.now(n); if (this.log[n]?.done) return null; if (this.log[n] && dist(this.log[n].s.at(-1).p, p) < 3) return null;
-    this.keep(n); const L = (this.log[n] ||= { s: [{ p: [...h.line[0]], about: 1 }] }); L.s.push({ p: [...p], ...(about && { about: 1 }) }); if (this.on(n, p)) L.done = 1;
+    this.keep(n); const L = (this.log[n] ||= { s: [{ p: [...teeSpot(h)], about: 1 }] }); L.s.push({ p: [...p], ...(about && { about: 1 }) }); if (this.on(n, p)) L.done = 1;
     v.key = L.s.length; v.gone = false; v.far = dist(me, p) > BACK ? dist(me, p) : 0; return this.list(n).at(-1);
   }
   /** Leaving the hole. If you never said where the last one finished, it went to the flag, as long as that's one believable shot. */
@@ -97,7 +98,7 @@ export class Shots {
   skip(n, i) { this.keep(n); const s = this.log[n].s[i]; if (s.skip) delete s.skip; else s.skip = 1; }
   /** A shot you forgot to mark, put into shot k: at the longest stop you made on the way, or half way. Drag it from there. */
   add(n, k, end) {
-    this.keep(n); const L = (this.log[n] ||= { s: [{ p: [...this.hole(n).line[0]], about: 1 }] }), a = L.s[k - 1].p, b = L.s[k]?.p || end, D = dist(a, b);
+    this.keep(n); const L = (this.log[n] ||= { s: [{ p: [...teeSpot(this.hole(n))], about: 1 }] }), a = L.s[k - 1].p, b = L.s[k]?.p || end, D = dist(a, b);
     const at = this.now(n).stops.filter((x) => dist(x.p, a) > 20 && dist(x.p, b) > 20 && dist(x.p, a) < D + 20 && dist(x.p, b) < D + 20).sort((x, y) => y.ms - x.ms)[0]?.p || [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     L.s.splice(k, 0, { p: [...at], about: 1 }); return k;
   }

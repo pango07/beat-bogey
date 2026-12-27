@@ -2,6 +2,7 @@ import { View, pill, font, range } from './view.js';
 import { dist, pointInPolygon, locateOnLine, pointAlong, distToPolygon } from '../core/geo.js';
 import { yards } from '../core/yardage.js';
 import { ownFairways } from '../core/scene.js';
+import { teeSpot } from '../core/tees.js';
 
 // The yardage book page: near-white rough, strong edges, big shapes. Made to be read in full sun.
 const DAY = { rough: '#f6f9ef', fairway: '#c5e594', edge: '#3c5a20', other: '#e4eed2', otherEdge: '#b9c4a4', fringe: '#dcebc2', green: '#8ed35c', bunker: '#f6e3ae', bunkerEdge: '#5d4714', water: '#2f86d6', waterEdge: '#0a3f77', tee: '#c5e594', tree: '#d0e0be', treeEdge: '#7d9668', path: '#c9c6ba', arc: '#000', halo: '#fff', shade: .3 };
@@ -29,7 +30,7 @@ export class HoleMap {
   frame(hole, me, onHole, extra = [], solo = false) {
     // Hold the picture still until you've moved a real distance, so it doesn't swim with GPS noise.
     const size = `${hole.n}|${this.v.w}x${this.v.h}|${this.strip}`; if (this.v.user && this.sizeKey === size) return; // zoomed in by hand: leave it alone
-    const start = onHole ? me : hole.line[0], key = `${size}|${onHole}`;
+    const start = onHole ? me : teeSpot(hole), key = `${size}|${onHole}`;
     if (this.frameKey === key && this.frameAt && dist(this.frameAt, start) < 12 && !this.force) return;
     if (this.dragging && this.frameKey === key) return;
     this.frameKey = key; this.sizeKey = size; this.frameAt = start; this.force = false;
@@ -119,7 +120,7 @@ export class HoleMap {
     if (strip && !v.user) this.profile(hole, me, onHole, P, dark);
     if (ball) { c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.arc(m[0], m[1], 9, 0, 7); c.fill(); c.stroke(); return; } // your ball, not you
     if (acc && !sim) { c.fillStyle = '#0b57d033'; c.beginPath(); c.arc(m[0], m[1], acc * v.k, 0, 7); c.fill(); }
-    if (!live) { c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.roundRect(m[0] - 9, m[1] - 9, 18, 18, 4); c.fill(); c.stroke(); return; } // the tee, not you
+    if (!live) { const tee = hole.from?.paint; if (tee) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(m[0] - 12, m[1] - 12, 24, 24, 6); c.fill(); } c.fillStyle = tee || '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.roundRect(m[0] - 9, m[1] - 9, 18, 18, 4); c.fill(); c.stroke(); return; } // the tee, not you
     c.fillStyle = '#fff'; c.beginPath(); c.arc(m[0], m[1], sim ? 17 : 13, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = '#000'; c.stroke();
     c.fillStyle = '#0b57d0'; c.beginPath(); c.arc(m[0], m[1], sim ? 12 : 9, 0, 7); c.fill();
   }

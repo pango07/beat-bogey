@@ -263,6 +263,7 @@
         <button id="chip" aria-label="Scorecard"><b id="chipOver"></b><small id="chipBogey"></small></button>
         <button id="menuBtn" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
+      <button id="teeBtn" aria-haspopup="dialog" hidden></button>
       <div id="greenInfo" hidden><div id="legend"></div><p id="flight"></p></div>
       <div id="pills">
         <span id="gps" role="status"></span>
@@ -299,7 +300,7 @@
 </main>
 
 <dialog id="menu"><h2 class="bb-h2" id="menuTitle">Menu</h2>
-  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuFriends" class="bb-btn">Play with friends</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
+  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuTees" class="bb-btn">Pick your tees</button><button id="menuFriends" class="bb-btn">Play with friends</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
 </dialog>
 <dialog id="settings"><h2 class="bb-h2">Settings</h2>
   <label><input type="checkbox" id="setPlays"><span><b>Uphill and downhill yardage</b><small>One yard of climb adds one yard.</small></span></label>
@@ -337,6 +338,7 @@
 </dialog>
 <dialog id="viewBox"><h2 class="bb-h2">View</h2><div id="views"></div><div class="row"><button id="fly" class="bb-btn">Fly the hole</button><button id="over" class="bb-btn">From above</button></div><button id="viewClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="scoreBox"><h2 id="scoreTitle" class="bb-h2"></h2><div id="scoreWho" hidden></div><div id="strokes"></div><div id="card"></div><p id="scoreSum" class="lead"></p><p id="scoreNote" class="fine"></p><details id="parFix"><summary class="fine">Is the par wrong?</summary><div id="parPick" class="seg"></div></details><button id="scoreFriends" class="bb-btn wide">Play with friends</button><button id="scoreClose" class="bb-btn wide">Done</button></dialog>
+<dialog id="teesBox" aria-labelledby="teesTitle"><h2 id="teesTitle" class="bb-h2" tabindex="-1" autofocus></h2><div id="teesBody"></div><button id="teesClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="holes"><h2 class="bb-h2">Go to a hole</h2><div id="holeGrid"></div><p class="fine" id="holesNote"></p><button id="holesClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="clubsBox"><h2 class="bb-h2">My clubs</h2><p class="fine">How far you carry each one on a calm, flat day, in yards. Leave out the ones you don’t have.</p><div id="clubList"></div><button id="clubsClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="friendsBox" aria-labelledby="friendsTitle"><h2 id="friendsTitle" class="bb-h2" tabindex="-1" autofocus>Who’s playing?</h2><div id="friendsBody"></div><button id="friendsGo" class="bb-btn bb-btn-primary wide">Play</button><button id="friendsJoin" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button><button id="friendsClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>

@@ -3,6 +3,7 @@
 import { clean } from '../core/rounds.js';
 import { CLUBS } from '../core/clubs.js';
 import { teeOk } from '../core/handicap.js';
+import { teesOk } from '../core/tees.js';
 export const HOME = 'https://www.beatbogey.com', OLD = /^golf-gps-seven\.vercel\.app$/;
 const pipe = async (bytes, T) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
 
@@ -17,6 +18,7 @@ export async function read(hash, courses, now = Date.now()) {
     const d = await unzip(m[1]); if (d.v !== 1) return null;
     const rounds = (Array.isArray(d.rounds) ? d.rounds : []).slice(0, 1000).map((r) => clean(r, courses, now)).filter(Boolean), clubs = Object.fromEntries(CLUBS.filter((c) => d.clubs?.[c] >= 10 && d.clubs[c] <= 400).map((c) => [c, Math.round(d.clubs[c])]));
     const has = new Set(courses.map((c) => c.id)), tees = Object.fromEntries(Object.entries(d.tees || {}).filter(([k, t]) => has.has(k) && teeOk(t)).map(([k, t]) => [k, { rating: t.rating, ...(t.slope && { slope: t.slope }) }]));
-    return { rounds, clubs, tees, courses: (Array.isArray(d.courses) ? d.courses : []).filter((c) => has.has(c)).slice(0, 60), lost: (d.rounds?.length || 0) - rounds.length };
+    const teebox = Object.fromEntries(Object.entries(d.teebox || {}).filter(([k]) => has.has(k)).map(([k, t]) => [k, teesOk(t)]));
+    return { rounds, clubs, tees, teebox, courses: (Array.isArray(d.courses) ? d.courses : []).filter((c) => has.has(c)).slice(0, 60), lost: (d.rounds?.length || 0) - rounds.length };
   } catch { return null; }
 }
