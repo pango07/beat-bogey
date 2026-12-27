@@ -20,7 +20,7 @@ import { ShotTracker } from './shots.js';
 import { TeePicker } from './tees.js';
 import { teeSpot } from '../core/tees.js';
 import { Saved, readPart, keptPars } from './saved.js';
-import { Library, find, order, miles as milesTo, area, still } from '../core/library.js';
+import { Library, find, order, miles as milesTo, area, still, forecasts } from '../core/library.js';
 import { windOnShot, windAt, bearing, compassName } from '../core/wind.js';
 import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
 import * as move from './move.js';
@@ -210,7 +210,7 @@ $('findBtn').onclick = () => openLibrary();
 function openCourse(c) {
   const box = $('courseBox'), cv = el('canvas', { width: 440, height: 170, style: 'display:block;width:100%;height:170px;border-radius:12px;margin-bottom:14px' }), go = (sim) => () => { box.close(); open(c.id, sim); }; let sure = false; cv.setAttribute('aria-hidden', 'true');
   const drop = btn('Remove from this device', () => { if (!sure) { sure = true; drop.textContent = 'Tap again to remove it'; return; } saved.remove(c, courses).then(() => { delete packs[c.id]; box.close(); repaint(); }); }, 'bb-btn-quiet bb-btn wide');
-  $('courseBody').replaceChildren(cv, el('h2', { className: 'bb-h2', textContent: c.name, style: 'margin-bottom:4px' }), el('p', { textContent: [c.city, c.access, facts(c), away(c)].filter(Boolean).join('. ') }), el('p', { className: 'fine', textContent: `Greens measured ${c.flight}. Built from open maps, so check hole numbers and pars against the card.`, style: 'margin:4px 0 16px' }),
+  $('courseBody').replaceChildren(cv, el('h2', { className: 'bb-h2', textContent: c.name, style: 'margin-bottom:4px' }), el('p', { textContent: [c.city, c.access, facts(c), away(c)].filter(Boolean).join('. ') }), el('p', { className: 'fine', textContent: `${c.flight ? `Greens measured ${c.flight}. ` : ''}Built from open maps, so check hole numbers and pars against the card.`, style: 'margin:4px 0 16px' }),
     el('div', { className: 'stack' }, btn('Play', go(false), 'bb-btn bb-btn-primary'), btn('Play with friends', () => { box.close(); friends.open(c.id); }, 'bb-btn'), btn('Practice round', go(true), 'bb-btn')), el('details', {}, el('summary', { textContent: ASK }), book.tee(null, c, (t) => book.setTee(null, c, t))), ...(saved.ready ? [drop] : []), btn('Close', () => box.close(), 'bb-btn-quiet bb-btn wide'));
   box.showModal(); picture(cv, c);
 }
@@ -227,7 +227,7 @@ function paintLibrary() {
   }));
   $('nothing').hidden = !!list.length || wait; $('near').hidden = !!here || !navigator.geolocation;
   const n = own.length + library.ready.length; $('restNote').textContent = wait ? 'Finding courses around you.' : `${noFix || (here || text ? '' : spot ? `Starting ${spot.city ? `around ${spot.city}` : 'in your area'}, a guess from your connection. Tap Near me for the closest. ` : navigator.geolocation ? 'Tap Near me to see the closest first. ' : '')}${n > own.length ? `${n.toLocaleString()} courses. ` : library.state === 'missing' ? 'The full list needs signal the first time. ' : ''}Get one on Wi-Fi and it works with no signal.`;
-  $('showMore').hidden = list.length <= shown; $('showMore').textContent = `Show more of ${list.length.toLocaleString()}`; $('landCount').textContent = `${n.toLocaleString()} US courses`;
+  $('showMore').hidden = list.length <= shown; $('showMore').textContent = `Show more of ${list.length.toLocaleString()}`; $('landCount').textContent = `${n.toLocaleString()} courses`;
 }
 async function keep(list) {
   navigator.storage?.persist?.(); const queue = [...list], next = async () => { for (let c; (c = queue.shift());) { failed.delete(c.id); const job = saved.save(c); repaint(); try { await job; note([c]); } catch { failed.add(c.id); } repaint(); } };
@@ -365,8 +365,8 @@ function paintWindBox() {
   const feel = !w || Math.round(w.speed) === 0 ? '' : [Math.abs(e.head) < 1.5 ? '' : e.head > 0 ? 'into you' : 'behind you', sideOf(e).replace('pushes', 'pushing')].filter(Boolean).join(', ');
   text('windNow', !w ? 'No wind saved for right now.' : Math.round(w.speed) === 0 ? 'Calm.' : `${Math.round(w.speed)} mph from the ${compassName(w.from)}${w.gust >= w.speed + 3 ? `, gusts ${Math.round(w.gust)}` : ''}. On this shot it’s ${feel || 'barely a factor'}.`);
   const st = { busy: 'Getting the forecast…', failed: 'Couldn’t get a new one just now. ' }[weather.state] || '';
-  text('windAge', manual ? `You set this ${ago(hand.at)}. It goes back to the forecast after 4 hours.` : weather.state === 'busy' ? st : st + (weather.for(S.course) ? `Forecast saved ${ago(weather.for(S.course).at)}.` : 'Nothing saved yet. Open the app on Wi-Fi before you leave, or set it by hand.'));
-  $('windAuto').setAttribute('aria-pressed', !manual); $('windHand').setAttribute('aria-pressed', manual); $('hand').hidden = !manual; $('windGet').hidden = manual;
+  text('windAge', manual ? `You set this ${ago(hand.at)}. It goes back to the forecast after 4 hours.` : weather.state === 'busy' ? st : st + (weather.for(S.course) ? `Forecast saved ${ago(weather.for(S.course).at)}.` : S.course && !forecasts(S.course) ? 'The forecast only covers the US. Set the wind by hand here.' : 'Nothing saved yet. Open the app on Wi-Fi before you leave, or set it by hand.'));
+  $('windAuto').setAttribute('aria-pressed', !manual); $('windHand').setAttribute('aria-pressed', manual); $('hand').hidden = !manual; $('windGet').hidden = manual || (!!S.course && !forecasts(S.course));
   if (!manual) return; text('mph', `${hand.speed} mph`);
   const now = Math.round((((hand.from + 180 - up) % 360) + 360) % 360 / 45) % 8; for (const b of $('dial').children) if (b.dataset.k) b.setAttribute('aria-pressed', +b.dataset.k === now);
 }
@@ -483,8 +483,8 @@ function defaultBall(h) { const l = h.line, a = l[l.length - 2], c = h.green.cen
 const compass = 14;
 function paintGreen(h, p, pinSet) {
   const pin = pinSet || h.green.center, ball = S.ball[h.n] || defaultBall(h);
-  const f = S.pack.flight, fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), a = fmt(f.start), b = fmt(f.end), age = Math.round((Date.now() - new Date(f.end)) / 31557600000);
-  $('flight').classList.toggle('old', age >= 8); text('flight', `Scanned ${a === b ? a : `${a.replace(/ \d+$/, '')} to ${b}`}${age >= 8 ? `, ${age} years old. Trust your eyes first.` : ''}`);
+  const f = S.pack.flight, fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), a = f.start && fmt(f.start), b = f.start && fmt(f.end), age = f.start ? Math.round((Date.now() - new Date(f.end)) / 31557600000) : 0;
+  $('flight').classList.toggle('old', age >= 8); text('flight', !f.start ? 'The survey doesn’t say when it was flown. Trust your eyes first.' : `Scanned ${a === b ? a : `${a.replace(/ \d+$/, '')} to ${b}`}${age >= 8 ? `, ${age} years old. Trust your eyes first.` : ''}`);
   green.draw({ top: opt.tour ? 20 : $('greenInfo').offsetHeight + 22, hole: h, id: S.pack.id, pin, ball, me: p, meNear: standing().live && distToPolygon(p, h.green.poly) < 12, dark: opt.dark, hideSlope: opt.tour, bunkers: S.pack.features.bunkers });
   const q = puttLine(h.green.grid, ball, pin), ft = q.length / .3048, inch = q.climb / .0254, side = Math.abs(q.cross) < .3 ? 'No side tilt' : `${Math.abs(q.cross).toFixed(1)}%`;
   const box = $('putt'), row = opt.tour ? [[`${Math.round(ft)} ft`, 'Ball to pin'], ['–', 'Slope hidden'], ['–', 'Tournament mode']] : [[`${Math.round(ft)} ft`, 'Ball to pin'], [Math.abs(inch) < .5 ? 'Level' : `${Math.abs(inch).toFixed(0)} in`, Math.abs(inch) < .5 ? 'Up or down' : inch > 0 ? 'Uphill' : 'Downhill'], [side, Math.abs(q.cross) < .3 ? 'Across the line' : `Falls to the ${q.cross > 0 ? 'right' : 'left'}`]];
@@ -619,7 +619,7 @@ $('menuShots').onclick = () => { $('menu').close(); track.open(); }; $('menuCard
 $('finish').onclick = () => { const r = current(rounds, S.pack.id, today()); $('menu').close(); store.set('last', null); home('roundsBox').then(() => book.finish(r)); };
 function openSettings() {
   $('setPlays').checked = opt.plays; $('setTour').checked = opt.tour; $('setWind').checked = opt.wind; $('setDark').checked = opt.dark; $('setAwake').checked = opt.awake; $('setClubs').checked = opt.clubs; $('setShots').checked = opt.shots;
-  $('about').textContent = !S.pack ? '' : ['map', 'traced'].includes(S.pack.card.from) ? `${S.pack.card.from === 'traced' ? `${S.pack.name} was drawn by hand from USDA aerial photos and USGS terrain, with greens and paths from OpenStreetMap. Lengths are measured on the drawing, and par and stroke index are from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}` : `${S.pack.name} was built from open maps, not from the club’s scorecard. Hole numbers and pars are what OpenStreetMap’s volunteers entered, and lengths are measured along the map’s lines, so check them against the card on the first tee.`} Greens and ground: USGS 1 m heights, flown ${S.course.flight}. ${S.pack.treeSurvey === 'canopy' ? 'Trees: Meta and World Resources Institute canopy height map, CC BY 4.0.' : `Trees: USGS laser survey from ${S.pack.treeSurvey || '2011'}.`} Tabletop raises heights 1.6 times.` : `${S.pack.name}: greens ${S.pack.flight.source}. The 3D ground is USGS laser data too; its trees are from a ${S.pack.treeSurvey || '2011'} survey, so some have grown or gone. Their shapes, the sky and ball flight are drawn for looks, and Tabletop raises heights 1.6 times. Par and stroke index from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}`; $('settings').showModal();
+  $('about').textContent = !S.pack ? '' : ['map', 'traced'].includes(S.pack.card.from) ? `${S.pack.card.from === 'traced' ? `${S.pack.name} was drawn by hand from USDA aerial photos and USGS terrain, with greens and paths from OpenStreetMap. Lengths are measured on the drawing, and par and stroke index are from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}` : `${S.pack.name} was built from open maps, not from the club’s scorecard. Hole numbers and pars are what OpenStreetMap’s volunteers entered, and lengths are measured along the map’s lines, so check them against the card on the first tee.`} Greens and ground: ${forecasts(S.course) ? 'USGS 1 m heights' : S.pack.flight.source}, ${S.course.flight ? `flown ${S.course.flight}` : 'no flight date given'}. ${S.pack.treeSurvey === 'canopy' ? 'Trees: Meta and World Resources Institute canopy height map, CC BY 4.0.' : `Trees: USGS laser survey from ${S.pack.treeSurvey || '2011'}.`} Tabletop raises heights 1.6 times.` : `${S.pack.name}: greens ${S.pack.flight.source}. The 3D ground is USGS laser data too; its trees are from a ${S.pack.treeSurvey || '2011'} survey, so some have grown or gone. Their shapes, the sky and ball flight are drawn for looks, and Tabletop raises heights 1.6 times. Par and stroke index from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}`; $('settings').showModal();
 }
 $('settingsClose').onclick = () => $('settings').close();
 for (const [id, k] of [['setPlays', 'plays'], ['setWind', 'wind'], ['setTour', 'tour'], ['setDark', 'dark'], ['setAwake', 'awake'], ['setClubs', 'clubs'], ['setShots', 'shots']]) $(id).onchange = (e) => { opt[k] = e.target.checked; store.set('opt', opt); look(); if (k === 'awake' && S.pack) stayAwake(); render(); };

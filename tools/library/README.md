@@ -69,7 +69,7 @@ So expect about one wrong par in every eight courses or so, and tell the player 
 
 ## Sharing a new build
 
-`node tools/library/pack.mjs OUT` packs `public/library` into one archive a state. Commit everything in `OUT` to [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). Start that repo over with a single commit each time, or it grows by 730 MB a build. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.
+`node tools/library/pack.mjs OUT` packs `public/library` into one archive a state, province or country. Commit everything in `OUT` to [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses), then put that commit's number in `VERSION` in `tools/courses.mjs`. The app takes its courses from there, so a commit to the courses repo changes nothing by itself. Only replace the archives that changed, or the repo grows by 810 MB a build. Don't rewrite its history: older versions of the app point at older commits. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.
 
 ## Drawing a course by hand
 

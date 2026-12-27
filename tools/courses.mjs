@@ -1,6 +1,6 @@
 // Gets course files from github.com/pango07/beat-bogey-courses and puts them in public/library, where the app looks for them.
-//   npm run courses -- CA NV      the courses in those states
-//   npm run courses -- all        every state, about 730 MB to download and 2.2 GB on disk
+//   npm run courses -- CA NV      the courses in those states. Canadian provinces work too, and NZ is New Zealand
+//   npm run courses -- all        everything, about 810 MB to download and 2.5 GB on disk
 //   npm run courses               says what you have
 // The build runs it too, with the states in the COURSES setting ("CA,NV" or "all"). With none, the app has the courses in public/courses.
 // COURSES_FROM points it at a copy somewhere else: a web address, or a folder.
@@ -10,9 +10,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { archive } from './library/archive.mjs';
 
-const FROM = process.env.COURSES_FROM || 'https://raw.githubusercontent.com/pango07/beat-bogey-courses/main';
-const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f)), state = (row) => row[2].slice(-2);
+// The exact version of the course files this version of the app goes with. Going back to an older app brings its courses back too.
+const VERSION = 'c84a216067cc141fe25b8022a9b35f494956f392';
+const FROM = process.env.COURSES_FROM || `https://raw.githubusercontent.com/pango07/beat-bogey-courses/${VERSION}`;
+const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f)), state = (row) => archive(row[2]);
 const save = (f, list) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]}\n');
 const stop = (why) => { console.error(why); process.exit(1); };
 
@@ -31,7 +34,7 @@ const quiet = process.argv.includes('--quiet'), asked = process.argv.slice(2).fi
 
 if (want.length) {
   const all = JSON.parse(await get('catalog.json')).courses, states = [...new Set(all.map(state))].sort(), pick = want.includes('ALL') ? states : [...new Set(want)], odd = pick.filter((s) => !states.includes(s));
-  if (odd.length) stop(`No courses for ${odd.join(', ')}. Use two-letter states: ${states.join(' ')}`);
+  if (odd.length) stop(`No courses for ${odd.join(', ')}. Use the two-letter codes: ${states.join(' ')}`);
   const right = (row) => has(row[0] + '.json') && createHash('sha256').update(readFileSync(`${dir}${row[0]}.json`)).digest('hex').slice(0, 8) === row[9];
   for (const s of pick) {
     const rows = all.filter((r) => state(r) === s); if (rows.every(right)) { console.log(`${s}: ${rows.length} courses, already here`); continue; }
@@ -46,7 +49,7 @@ if (want.length) {
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
   save('catalog.json', all.filter((r) => has(r[0] + '.json')));
-  save('waiting.json', JSON.parse(await get('waiting.json')).courses.filter((r) => pick.includes(r[1].slice(-2)) || read('catalog.json').courses.some((c) => state(c) === r[1].slice(-2))));
+  save('waiting.json', JSON.parse(await get('waiting.json')).courses.filter((r) => pick.includes(archive(r[1])) || read('catalog.json').courses.some((c) => state(c) === archive(r[1]))));
 }
 if (!quiet || want.length) {
   const n = read('catalog.json').courses.length, own = readdirSync(new URL('../public/courses/', import.meta.url)).length - 1;

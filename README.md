@@ -30,7 +30,7 @@
 - **Leaderboards:** for you and your friends, if you turn accounts on.
 - **Growth page:** for whoever runs it, with an alert when someone new starts playing.
 - **News:** whoever runs it can write to everyone who plays. Notifications are up to each player.
-- **Over 5,800 US courses.**
+- **Over 6,500 courses** in the US, Canada and New Zealand.
 
 ## Try it
 
@@ -55,7 +55,7 @@ Open http://localhost:4173. You get 27 courses in Orange County, California.
 npm run courses -- NY
 ```
 
-Use any two-letter state, or a few, like `CA NV AZ`. Then refresh the page.
+Use any two-letter state or province, or a few, like `CA NV AZ`. `NZ` is New Zealand. Then refresh the page.
 
 **Not on a golf course?** Tap **Get** on any course, go back, tap **More**, then **Practice round**. It walks the course for you.
 
@@ -65,14 +65,14 @@ It runs on [Vercel](https://vercel.com) as it is, and the free plan is enough to
 
 1. Fork this repo.
 2. In Vercel, add a new project and pick your fork. Leave the settings alone.
-3. To include more courses, add an environment variable named `COURSES` with your states, like `CA,NV`.
+3. To include more courses, add an environment variable named `COURSES` with your states or provinces, like `CA,NV`.
 4. Deploy.
 
 That gives you the whole app, with scores kept on each phone. Accounts and leaderboards need a database. [docs/DEPLOY.md](docs/DEPLOY.md) has those steps, and what to change before other people use your copy.
 
 ## Where the courses come from
 
-Holes, greens and pars come from [OpenStreetMap](https://www.openstreetmap.org), which volunteers draw. Heights come from the U.S. Geological Survey's laser surveys. No scorecard sites are used.
+Holes, greens and pars come from [OpenStreetMap](https://www.openstreetmap.org), which volunteers draw. Heights come from public laser surveys by the U.S. Geological Survey, Natural Resources Canada and Land Information New Zealand. No scorecard sites are used.
 
 So check the card on the first tee. About one course in eight has a wrong par, and you can fix a par on your own scorecard.
 
