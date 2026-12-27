@@ -544,7 +544,7 @@ function paintScores() {
 function fixPar(n, par) {
   S.pack.holes[n - 1].par = par; fixes[S.pack.id] = S.pack.holes.map((h) => h.par); store.set('pars', fixes); if (group()) friends.setPars(group(), fixes[S.pack.id]); const r = !S.sim && current(rounds, S.pack.id, today()); if (r) { r.pars = fixes[S.pack.id]; changed(r); } render(); paintScores();
 }
-function openScores(n) { scoring = n; scorer = null; allScores = false; paintScores(); $('scoreBox').showModal(); $('scoreBox').scrollTop = 0; friends.catchUp(); }
+function openScores(n) { scoring = n; scorer = null; allScores = false; paintScores(); $('scoreBox').showModal(); $('scoreBox').scrollTop = 0; friends.catchUp(true); }
 $('scoreFriends').onclick = $('menuFriends').onclick = () => { $('scoreBox').close(); $('menu').close(); friends.open(S.pack.id, true); };
 $('scoreBtn').onclick = () => openScores(S.ask || S.n); $('chip').onclick = () => openScores(S.n); $('scoreClose').onclick = () => $('scoreBox').close();
 /** After you walk off a green, one tap saves the score for it. It takes the buttons' place, so it covers nothing. */

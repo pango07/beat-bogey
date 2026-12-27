@@ -23,8 +23,8 @@ async function score(n, hole, ...v) {
   for (const x of v) { const b = [...D(n).querySelectorAll('#strokes button')].find((s) => parseInt(s.textContent, 10) === x) || (D(n).querySelector('#strokes button:last-child').click(), [...D(n).querySelectorAll('#strokes button')].find((s) => parseInt(s.textContent, 10) === x)); b.click(); } if ($(n, 'scoreBox').open) $(n, 'scoreClose').click();
 }
 const same = (what, ms = 20e3) => until(what, () => card('a') === card('b') && card('b') === card('c'), ms);
-/** Everyone looks at the card, which is what gets the newest scores. */
-const look = async () => { for (const n of names) { const g = get(n, 'groups'); D(n).querySelector('#chip:not([hidden]),#scoreBtn').click(); F[n].contentWindow.dispatchEvent(new Event('online')); if (!g) continue; } };
+/** Everyone looks at the card, once the last look is old enough for a new one. */
+const look = async () => { for (const n of names) $(n, 'scoreBox').close(); await nap(Math.max(0, ...names.map((n) => group(n).seen + 15.2e3 - Date.now()))); for (const n of names) { $(n, 'chip').click(); await until('the card opens', () => $(n, 'scoreBox').open); } };
 
 const parts = [
   async () => { // one phone, no signal, nobody asks the server anything

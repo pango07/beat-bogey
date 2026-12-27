@@ -38,7 +38,7 @@ The database only sleeps when nobody has asked it anything for five minutes, and
 | --- | --- |
 | A score changes | One call. It sends the card and brings back everybody else's scores |
 | Two minutes later | One look, if somebody's score for that hole wasn't in yet |
-| Someone opens the scorecard, or a round with friends | One look, then one a minute while it stays open |
+| Someone opens the scorecard, or a round with friends | One look, unless the last was under 15 seconds ago, then one a minute while it stays open |
 | The phone wakes up on the hole screen | One look, if the last was over ten minutes ago |
 | The code is on screen | A look every 15 seconds, for five minutes |
 

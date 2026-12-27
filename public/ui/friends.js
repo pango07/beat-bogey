@@ -83,7 +83,8 @@ export class Friends {
   }
   /** Taken off the card on another phone. My own round stays. */
   left(g) { this.all = this.all.filter((x) => x !== g); this.keep(); }
-  catchUp() { for (const g of this.all.slice(-6)) if (g.code && !g.ended && (g.dirty || !g.made)) this.sync(g); const open = this.box || this.io.reading(), g = open || this.live(this.io.here()); if (g?.code && !g.ended && Date.now() - (g.seen || 0) > (open ? OPEN : PLAYING)) this.sync(g, true); }
+  /** opened: somebody just opened the card, so they want to know now. */
+  catchUp(opened) { for (const g of this.all.slice(-6)) if (g.code && !g.ended && (g.dirty || !g.made)) this.sync(g); const open = this.box || this.io.reading(), g = open || this.live(this.io.here()); if (g?.code && !g.ended && Date.now() - (g.seen || 0) > (opened ? WAITING : open ? OPEN : PLAYING)) this.sync(g, true); }
   tick() {
     if (document.visibilityState !== 'visible') return; const waiting = this.all.slice(-6).find((g) => g.code && !g.ended && (g.dirty || !g.made) && Date.now() - (g.missed || 0) > OPEN); if (waiting && Date.now() - (this.tried || 0) > OPEN) { this.tried = Date.now(); this.sync(waiting); }
     const g = this.box || this.io.reading(); if (!g?.code || g.ended) return; const every = this.box && Date.now() - this.shown < SHOW ? WAITING : OPEN; if (Date.now() - Math.max(g.seen || 0, g.missed || 0) > every) this.sync(g, true); // waiting for friends to scan the code
