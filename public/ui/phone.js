@@ -3,6 +3,7 @@
 // Which taps: core/phone.js. Why it works this way: docs/HOME_SCREEN.md.
 import { phone, bars, another, WAYS } from '../core/phone.js';
 import { $, el, still } from './bits.js';
+import { count, ticketLink } from './count.js';
 
 // Our own drawings, close enough to recognise.
 const ICONS = {
@@ -50,7 +51,8 @@ export class PhoneGuide {
     $('phoneSkip').onclick = () => (this.pic ? this.picture(this.pic - 1) : this.quit()); $('phoneQuit').onclick = () => this.quit(); $('phoneOther').onclick = () => this.steps(another(this.way, this.first)); $('phonePics').onclick = () => this.picture(1); $('phoneBack').onclick = () => this.begin();
     $('phoneClip').onclick = () => { this.hold(!this.held); if (!this.held) this.clip(this.scene); };
     this.flat = matchMedia('(orientation:landscape) and (max-height:480px)'); this.flat.onchange = () => { if (!$('phone').hidden && this.turned !== undefined && this.p?.safari) setTimeout(() => this.begin(), 400); };
-    $('phoneOut').onclick = () => { $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.watched) { this.watched = false; count('guide_left', { at: this.at }); } });
+    $('phoneOut').onclick = () => { this.watched = false; count('guide_moved'); $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
   }
   /** On a phone or tablet, in a browser. Once it's on the home screen nobody sees any of this. */
   get can() { return !!this.p && !document.documentElement.classList.contains('app'); }
@@ -60,23 +62,33 @@ export class PhoneGuide {
   hide() { this.store.set('phone', 'hide'); }
   part(id) { for (const s of $('phoneIn').children) s.hidden = s.id !== id; $('phoneIn').scrollTop = 0; this.pic = 0; clearTimeout(this.timer); this.turned = undefined; const h = $(id).querySelector('h1'); h.focus({ preventScroll: true }); return h; }
   buttons(go, skip, act) { $('phoneBar').hidden = !go; $('phoneOut').hidden = true; $('phoneGo').hidden = !go; $('phoneGo').textContent = go || ''; $('phoneGo').onclick = act; $('phoneSkip').hidden = !skip; $('phoneSkip').textContent = skip || ''; $('phoneArrow').hidden = true; }
-  quit() { if (this.stuck) { this.stuck = false; return this.begin(); } if (!this.store.get('phone')) this.store.set('phone', 'asked'); clearTimeout(this.timer); this.then(); }
+  /** Which part of the guide they're at, for ui/count.js. */
+  get at() { return $('phoneOffer').hidden ? 'steps' : 'offer'; }
+  /** Instagram opens this same address in the other browser, so while the guide is up the address says who's coming. */
+  address(on) { if (this.p?.way === 'instagram') history.replaceState(null, '', location.pathname + (on ? this.link() : '')); }
+  /** What a link to the other browser takes along, so one person isn't counted as two. */
+  link() { const id = this.io.card()?.id; return `?phone${id ? `=${id}` : ''}${ticketLink()}`; }
+  /** PostHog has its number now, which may be after the guide came up. */
+  ready() { if ($('phone').hidden) return; this.io.leave(); this.address(true); if (!$('phoneOffer').hidden) this.paintOffer(); }
+  quit() { if (this.stuck) { this.stuck = false; return this.begin(); } this.watched = false; count('guide_skipped', { at: this.at }); this.address(false); if (!this.store.get('phone')) this.store.set('phone', 'asked'); clearTimeout(this.timer); this.then(); }
 
   /** Why, and one button. `then` is where they were headed. */
-  offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.paintOffer(); this.part('phoneOffer'); }
+  offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.address(true); this.paintOffer(); this.part('phoneOffer');
+    this.kind = this.prompt ? 'button' : /^(instagram|inside|chrome)$/.test(this.way) ? 'move' : 'steps'; this.watched = true; count('guide_shown', { kind: this.kind, first: !this.store.get('phone') });
+  }
   paintOffer() {
-    const ios = this.p.os === 'ios', n = this.io.rounds(), me = this.io.me(), id = this.io.card()?.id, card = id ? `=${id}` : '', out = { inside: ['Open in Safari', `x-safari-${location.origin}/?phone${card}`], chrome: ['Open in Chrome', `intent://${location.host}/?phone${card}#Intent;scheme=https;package=com.android.chrome;end`] }[this.p.way];
+    const ios = this.p.os === 'ios', n = this.io.rounds(), me = this.io.me(), link = this.link(), out = { inside: ['Open in Safari', `x-safari-${location.origin}/${link}`], chrome: ['Open in Chrome', `intent://${location.host}/${link}#Intent;scheme=https;package=com.android.chrome;end`] }[this.p.way];
     $('phoneWhy').replaceChildren(...['Opens with one tap, like your other apps', 'Fills the whole screen', ios && 'Keeps your scores. A browser can erase them after a week.', 'Free, with no app store'].filter(Boolean).map((t) => el('li', { textContent: t })));
     $('phoneNote').textContent = out ? `You’re inside another app right now, and it can’t do this. ${ios ? 'Safari' : 'Chrome'} can.` : ios && n && !me ? (this.p.carries ? `Your ${n === 1 ? 'round comes' : `${n} rounds come`} along too.` : `Your ${n === 1 ? 'round stays' : `${n} rounds stay`} here in the browser. The app starts fresh.`) : '';
     this.buttons(this.prompt ? 'Put it on my phone' : 'Show me how', 'Not now, just play', () => this.go());
     if (out) { $('phoneGo').hidden = true; $('phoneOut').hidden = false; [$('phoneOut').textContent, $('phoneOut').href] = out; }
   }
   async go() {
-    if (!this.prompt) return this.begin(); const p = this.prompt; this.prompt = null; p.prompt(); // a prompt works once
-    if ((await p.userChoice).outcome !== 'accepted') this.paintOffer();
+    if (!this.prompt) { count('guide_steps', { kind: this.kind }); return this.begin(); } const p = this.prompt; this.prompt = null; p.prompt(); // a prompt works once
+    const yes = (await p.userChoice).outcome === 'accepted'; count('guide_answered', { yes }); if (!yes) this.paintOffer();
   }
   /** Android says when it's done. An iPhone never does. */
-  done() { if ($('phone').hidden) return; this.part('phoneDone'); this.buttons('Keep going', '', () => this.then()); }
+  done() { this.watched = false; if ($('phone').hidden) return; this.part('phoneDone'); this.buttons('Keep going', '', () => this.then()); }
 
   /** The steps for this phone. Safari's buttons depend on where it has its address bar, so on an iPhone that's measured first, and asked when it isn't clear. */
   begin() {

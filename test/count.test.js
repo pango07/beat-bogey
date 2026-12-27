@@ -5,9 +5,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const root = new URL('../', import.meta.url).pathname; let nth = 0;
 /** count.js on a pretend browser. */
-async function browser(url = 'https://www.beatbogey.com/', { nav = {}, kept = {} } = {}) {
+async function browser(url = 'https://www.beatbogey.com/', { nav = {}, kept = {}, app = false, referrer = '', cookie = '' } = {}) {
   const u = new URL(url), store = Object.assign(Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } }), kept);
-  for (const [k, value] of Object.entries({ location: { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, hostname: u.hostname }, navigator: { onLine: false, ...nav }, localStorage: store, sessionStorage: store, addEventListener() {}, document: { cookie: '' } })) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+  for (const [k, value] of Object.entries({ location: { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, hostname: u.hostname }, navigator: { onLine: false, ...nav }, localStorage: store, sessionStorage: store, addEventListener() {}, document: { cookie, referrer }, matchMedia: () => ({ matches: app }) })) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   return { ...(await import(`../public/ui/count.js?${++nth}`)), kept: store };
 }
 const sent = (event, properties = {}) => ({ uuid: 'u', event, timestamp: new Date(0), properties, $set: { email: 'jo@example.com' }, $set_once: { $initial_current_url: 'https://x/?reset=abc' } });
@@ -15,7 +15,7 @@ const sent = (event, properties = {}) => ({ uuid: 'u', event, timestamp: new Dat
 test('PostHog gets only what’s on the list', async () => {
   const { clean } = await browser('https://www.beatbogey.com/?utm_source=ig&lat=33.654');
   const e = clean(sent('round_started', { holes: 18, lat: 33.654, lon: -117.765, course: 'Oak Creek', name: 'Jo', email: 'jo@example.com', $session_id: 's', $current_url: 'https://www.beatbogey.com/?lat=33.654', $referrer: 'https://mail.example.com/inbox/jo?token=abc', $referring_domain: 'mail.example.com', $timezone: 'America/Los_Angeles', $raw_user_agent: 'x', utm_source: 'ig', utm_campaign: 'spring@<b>33' }));
-  assert.deepEqual(e, { uuid: 'u', event: 'round_started', timestamp: new Date(0), properties: { $current_url: 'https://www.beatbogey.com/', $session_id: 's', $referring_domain: 'mail.example.com', $referrer: 'https://mail.example.com/', utm_source: 'ig', utm_campaign: 'springb33', holes: 18 } });
+  assert.deepEqual(e, { uuid: 'u', event: 'round_started', timestamp: new Date(0), properties: { $current_url: 'https://www.beatbogey.com/', $session_id: 's', $referring_domain: 'mail.example.com', $referrer: 'https://mail.example.com/', utm_source: 'ig', utm_campaign: 'springb33', holes: 18, place: 'browser', first_source: 'ig' } });
   assert.equal(clean(sent('course_picked', { kind: 'Oak Creek, Irvine' })).properties.kind, undefined, 'a listed detail can’t carry a name'); assert.equal(clean(sent('course_picked', { holes: { lat: 1 } })).properties.holes, undefined);
   for (const other of ['$autocapture', '$snapshot', '$identify', '$exception', '$web_vitals', 'anything']) assert.equal(clean(sent(other)), null, other);
   const old = clean(sent('round_finished', { holes: 18, late: true, at: 5e11, $session_id: 's', $window_id: 'w' })), late = old.properties; assert.equal(late.late, true); assert.equal(+old.timestamp, 5e11, 'it keeps the time it happened'); assert.ok(!('at' in late)); assert.ok(!('$session_id' in late || '$window_id' in late), 'yesterday’s round isn’t part of this visit');
@@ -64,9 +64,30 @@ test('the cookie banner shows until they pick, and only when something is on', a
   for (const [why, given, more] of [['no IDs', {}], ['said OK', on, { kept: { 'gg.nocount': '0' } }], ['said no', on, { kept: { 'gg.nocount': '1' } }], ['turned one off', on, { kept: { 'gg.nocount': 'ads' } }], ['the browser says no', on, { nav: { globalPrivacyControl: true } }]]) assert.notEqual((await show(given, more)).el.cookies?.hidden, false, why);
 });
 
+const zoned = async (timeZone, job) => { const real = Intl.DateTimeFormat.prototype.resolvedOptions; Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...real.call(this), timeZone }; }; try { return await job(); } finally { Intl.DateTimeFormat.prototype.resolvedOptions = real; } };
+const AD = '?utm_source=meta&utm_medium=paid_social&utm_campaign=free_test&utm_content=no_paywall&fbclid=abc', facts = (b, p = {}) => Object.fromEntries(Object.entries(b.clean(sent('round_finished', p)).properties).filter(([k]) => /^(first_|place|matched)/.test(k)));
+
+test('what brought someone stays with them', () => zoned('America/Los_Angeles', async () => {
+  const ad = { first_source: 'meta', first_medium: 'paid_social', first_campaign: 'free_test', first_ad: 'no_paywall' }, b = await browser(`https://www.beatbogey.com/${AD}`); assert.deepEqual(facts(b), { place: 'browser', ...ad });
+  const later = await browser('https://www.beatbogey.com/', { kept: { 'gg.first': b.kept['gg.first'] } }); assert.deepEqual(facts(later), { place: 'browser', ...ad }, 'a visit next week still belongs to the ad'); assert.deepEqual(facts(later, { late: true }), ad, 'and so does a round that waited for a signal');
+  later.choose({ analytics: false, ads: true }); assert.equal(later.kept['gg.first'], undefined, 'Analytics off throws it away');
+  const FB = 'Mozilla/5.0 (iPhone) Mobile/15E148 [FBAN/FBIOS;FBAV/1]', IG = 'Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 455.0';
+  for (const [why, url, more, source, place = 'browser'] of [['an untagged Facebook link', '?fbclid=abc', { nav: { userAgent: FB } }, 'facebook', 'facebook_app'], ['Instagram', '', { nav: { userAgent: IG } }, 'instagram', 'instagram_app'], ['a search', '', { referrer: 'https://www.google.com/' }, 'search'], ['another site', '', { referrer: 'https://news.example.com/x?email=jo@example.com' }, 'other_site'], ['our own redirect', '', { referrer: 'https://beatbogey.com/' }, 'direct'], ['typed in', '', {}, 'direct'], ['here before we kept this', '', { kept: { 'gg.started': '1' } }, 'earlier_visit'], ['the home screen, with nothing to go by', '', { app: true }, 'unknown', 'home_screen']])
+    assert.deepEqual(facts(await browser(`https://www.beatbogey.com/${url}`, more)), { place, ...(more.app && { matched: false }), first_source: source }, why);
+}));
+
+test('outside the US it isn’t kept', () => zoned('Europe/Paris', async () => { const b = await browser(`https://www.beatbogey.com/${AD}`); assert.equal(facts(b).first_ad, 'no_paywall'); assert.equal(b.kept['gg.first'], undefined); assert.equal(b.ticketLink(), ''); }));
+
+test('the home screen app takes over the browser’s number, unless it has one or they said no', () => zoned('America/Los_Angeles', async () => {
+  const id = '01a2b340-ce07-7354-9541-dea45cfd0277', first = { source: 'meta', medium: 'paid_social', campaign: 'x', ad: 'y', at: 'browser' }, app = (kept = {}) => browser(undefined, { app: true, cookie: 'bb_go=2.0', kept });
+  const b = await app(); b.adopt({ id, first }); assert.equal(JSON.parse(b.kept['gg.first']).id, id); assert.deepEqual(facts(b), { place: 'home_screen', matched: true, first_source: 'meta', first_medium: 'paid_social', first_campaign: 'x', first_ad: 'y' });
+  const no = await app({ 'gg.nocount': 'analytics' }); no.adopt({ id, first }); assert.equal(no.kept['gg.first'], undefined); const has = await app({ ph_x_posthog: '{}' }); has.adopt({ id, first }); assert.equal(has.kept['gg.first'], undefined);
+  const bad = await app(); bad.adopt({ id: '<b>', first }); assert.equal(JSON.parse(bad.kept['gg.first']).id, undefined);
+}));
+
 test('the app only counts events and details that are listed, and the docs list them all', async () => {
   const { EVENTS } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), used = new Set();
-  for (const f of readdirSync(root + 'public/ui').filter((x) => x !== 'count.js')) for (const m of readFileSync(`${root}public/ui/${f}`, 'utf8').matchAll(/\bcount\('(\w+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }
+  for (const f of readdirSync(root + 'public/ui').filter((x) => x !== 'count.js')) for (const m of readFileSync(`${root}public/ui/${f}`, 'utf8').matchAll(/\bcount\('([$\w]+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }
   assert.deepEqual([...used].sort(), Object.keys(EVENTS).sort()); for (const e of used) assert.ok(docs.includes(`\`${e}\``), `docs/TRACKING.md is missing ${e}`);
 });
 

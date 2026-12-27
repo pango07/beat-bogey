@@ -32,6 +32,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.news` | Messages from the owner, when the newest one closed was sent, and `off` when they don't want them on the Play screen | `{ list, seen, off? }` |
 | `gg.draft` | The owner's unsent message. Gone on sign-out | `{ title, body, link }` |
 | `gg.growth` | The owner's growth page as last seen. Gone on sign-out | see `ui/growth.js` |
+| `gg.first` | What first brought this person: the link's tags, or the kind of site. On an iPhone's home screen, also the PostHog number that came from the browser. Gone when Analytics is switched off. [TRACKING.md](TRACKING.md) | `{ source, medium, campaign, ad, at, id? }` |
 | `gg.later` | Things to count once there's a signal, the last 50. [TRACKING.md](TRACKING.md) | `[{ name, details, at }]` |
 | `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.js` |
 

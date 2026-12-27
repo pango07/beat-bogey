@@ -52,15 +52,16 @@
 <ul>
 <li>opens the app or leaves it, or sees the first screen, and which button they pick there</li>
 <li>makes an account</li>
+<li>opens a screen, like the scorecard or the leaderboard</li>
 <li>gets a course, opens one, or starts practice</li>
-<li>starts a round or finishes one, with how many holes</li>
-<li>puts the app on their home screen</li>
+<li>starts a round, gets to 9 or 18 holes, or finishes</li>
+<li>sees how to put the app on their home screen, and whether they do it, skip it or leave</li>
 </ul>
 <p>It doesn’t note which course, your scores, your shots, your GPS position, your name or your email. If you have no signal, the note waits on your device and goes later.</p>
 <ul>
-<li><b>PostHog</b> gets all of those, to show us how the app is used. It also gets the kind of browser, device and screen, the site or ad that sent you here, your internet address, and a random number that stands for your browser. That number isn’t tied to your account.</li>
+<li><b>PostHog</b> gets all of those, to show us how the app is used. It also gets the kind of browser, device and screen, the site or ad that sent you here, your internet address, whether you’re in a browser, on your home screen or inside another app, and a random number that stands for your browser. That number isn’t tied to your account. We remember which site or ad first brought you, so a round next week still counts for it. The number and that note come along when you put the app on your home screen, or go from Facebook’s or Instagram’s browser to Safari or Chrome.</li>
 <li><b>Meta</b>, the company behind Facebook and Instagram, gets four of them, to show us if our ads work: you saw the first screen, picked “Just get playing”, made an account, or started a round. It also gets your internet address, your kind of browser and screen, and the ad you tapped. Meta can match that to your Facebook or Instagram account and use it for ads, as its <a href="https://www.facebook.com/privacy/policy/" rel="noopener">own policy</a> says. California law calls that “sharing”.</li>
-<li><b>We</b> keep a count of our own, to see how many people play and whether they come back: a random number for your browser, the days it opened the app, how many rounds it started and finished on each, whether the app is on your home screen, and which of our messages it showed. It isn’t tied to your account, or to PostHog’s number. So nobody can make up players, we also keep a scrambled form of your internet address for about an hour.</li>
+<li><b>We</b> keep a count of our own, to see how many people play and whether they come back: a random number for your browser, the days it opened the app, how many rounds it started and finished on each, whether the app is on your home screen, and which of our messages it showed. It isn’t tied to your account, and we don’t keep it with PostHog’s number. So nobody can make up players, we also keep a scrambled form of your internet address for about an hour.</li>
 </ul>
 <p>Outside the US, Meta gets nothing, PostHog keeps nothing on your device, and we keep no count of our own. We go by your device’s time zone. A visit that starts from an invite or a password link isn’t counted at all.</p>
 <h2 id="choices">Your privacy choices</h2>
@@ -74,8 +75,8 @@
 <p>It can’t take back what was counted before you switched it off. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
 <p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no, and none of it runs.</p>
 <h2>Cookies</h2>
-<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, shots, settings and saved courses, and the random number from our own count, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
-<p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser. Our own count keeps another one there.</p>
+<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, shots, settings and saved courses, and, with Analytics on, the random numbers it uses and what first brought you, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
+<p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser, with a note of which site or ad first brought you. Our own count keeps another one there.</p>
 <p><b>Advertising.</b> Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped.</p>
 <p>Switching a kind off removes what it kept. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>
 <h2>Deleting it</h2>

@@ -2,7 +2,7 @@
 // Where the taps come from: Apple's iPhone User Guide for iOS 26 and 27, and Google's and Samsung's help. docs/HOME_SCREEN.md.
 
 /** Browsers inside other apps. They can't add anything to the home screen. */
-const INSIDE = /FBAN|FBAV|FB_IAB|IABMV|Instagram|Barcelona|Snapchat|Pinterest|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Line\/|GSA\/|Twitter/i;
+export const INSIDE = /FBAN|FBAV|FB_IAB|IABMV|Instagram|Barcelona|Snapchat|Pinterest|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Line\/|GSA\/|Twitter/i;
 
 /** { os, way, version, safari, carries } for a phone or tablet, or null for a computer. `touch` tells an iPad from a Mac, because it says it is one.
     `safari`: it's Safari on an iPhone, the one place we point at a button. `carries`: from iOS 17.2, a home screen app starts with a copy of the browser's cookies, and of nothing else. ui/carry.js uses that. */

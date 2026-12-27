@@ -24,7 +24,7 @@ import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
 import * as move from './move.js';
 import * as carry from './carry.js';
 import { PhoneGuide } from './phone.js';
-import { count, start as startCounting } from './count.js';
+import { count, start as startCounting, ticket, adopt, onChoice } from './count.js';
 import { Players } from './players.js';
 import { Push } from './push.js';
 import { Growth, joined } from './growth.js';
@@ -53,7 +53,7 @@ const account = new Account(store, {
   boards: () => { const near = nearest(courses).slice(0, 30); return [...new Set([...courses.filter((c) => mineIds().has(c.id)), ...near])]; }, mine: () => mineIds(),
   clubs: () => (Object.keys(store.get('clubs', {})).length || store.get('bagAt', 0) ? { clubs: store.get('clubs', {}), edited: store.get('bagAt', 0) || 1 } : undefined),
   setClubs(b) { store.set('clubs', b?.clubs || {}); store.set('bagAt', b?.edited || 0); clubs = bag(b?.clubs || {}); S.club = null; render(); },
-  painted: () => { if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); },
+  painted: () => { if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, seen: (name) => saw(name), entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); },
 });
 /** A course with the pars the player corrected. A round keeps the pars it was played with. A retired course has pars only if this device still does. */
 const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
@@ -75,7 +75,12 @@ const HAND_LASTS = 4 * 3600e3;
 const hole = () => S.pack.holes[S.n - 1];
 const pinKey = () => `${S.pack.id}|${S.n}`;
 const ON_COURSE = 400; // metres from any hole that still count as being at the course
-const SCREENS = ['start', 'phone', 'home', 'library', 'play'], screen = (id) => { for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; };
+const SCREENS = ['start', 'phone', 'home', 'library', 'play'], screen = (id) => { if (id === 'library') saw('find_course'); if (id === 'play') saw('hole'); for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; };
+
+/** Which screen they're on, by name only: never which course, or whose round. */
+let onScreen = ''; const TABS = { tabPlay: 'home', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', hcpBox: 'handicap', newsBox: 'news' };
+function saw(name) { if (name === onScreen) return; onScreen = name; count('$screen', { $screen_name: name }); }
+for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.showModal; box.showModal = function () { show.call(box); saw(name); }; }
 
 /* ---------- first screen ---------- */
 /** Installed on the home screen, it's an app: no landing page under it. */
@@ -95,13 +100,13 @@ $('phoneCardGo').onclick = () => guide.offer(() => home()); $('phoneCardNo').onc
 /** On an iPhone, leaves a copy of what's here where the home screen app will find it. */
 function leave() {
   if (app || !guide.p?.carries) return; const known = store.get('known', {}), ids = [...mineIds()];
-  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, opt, shots: track.all, saved: [...saved.ids], player: players.card(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
-  carry.pack(ids.length || Object.keys(d.clubs).length || d.player ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
+  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, opt, shots: track.all, saved: [...saved.ids], player: players.card(), visit: ticket(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
+  carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
 }
-const came = app ? carry.left() : null; // in the home screen app, the first time
+onChoice(leave); const came = app ? carry.left() : null; // in the home screen app, the first time
 if (came) { if (came.choice && localStorage.getItem('gg.nocount') === null) localStorage.setItem('gg.nocount', came.choice); started(); if (!came.pieces) carry.clear(); }
 async function bring() {
-  if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
+  if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); adopt(d?.visit); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
   const have = new Set(rounds.map((r) => r.id)), fresh = (d.rounds || []).filter((r) => !have.has(r.id)); rounds = [...rounds, ...fresh].sort((a, b) => a.at - b.at); keepRounds();
   tees = { ...d.tees, ...tees }; store.set('tees', tees); fixes = { ...d.pars, ...fixes }; store.set('pars', fixes); store.set('known', { ...d.known, ...store.get('known', {}) }); if (!store.get('opt')) { Object.assign(opt, d.opt); store.set('opt', opt); }
   if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); gather(); carry.clear(); account.soon();
@@ -125,9 +130,9 @@ async function load() {
 }
 const repaint = () => { if (!$('home').hidden) paintTab(); if (!$('library').hidden) paintLibrary(); };
 async function home(to = 'tabPlay') {
-  gps.stop(); sleepOk(); three.stop(); S.pack = null; S.course = null; stopWalk(); tab = to; screen('home'); await load(); paintTab(); weather.refresh(windy()); locate(false); freshen();
+  gps.stop(); sleepOk(); three.stop(); S.pack = null; S.course = null; stopWalk(); tab = to; screen('home'); saw(TABS[to]); await load(); paintTab(); weather.refresh(windy()); locate(false); freshen();
 }
-function showTab(id) { tab = id; document.documentElement.scrollTop = 0; paintTab(); }
+function showTab(id) { tab = id; saw(TABS[id]); document.documentElement.scrollTop = 0; paintTab(); }
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { showTab(b.dataset.tab); if (tab === 'boardBox') account.openBoard(); };
 function paintTab() {
   for (const b of document.querySelectorAll('#tabs button')) { b.toggleAttribute('aria-current', false); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); $(b.dataset.tab).hidden = b.dataset.tab !== tab; }
@@ -180,7 +185,7 @@ function paintLibrary() {
   const text = $('find').value.trim(), hits = nearest(find(courses, text)), late = text ? find(library.wait, text) : [], list = [...hits, ...nearest(late)];
   $('found').replaceChildren(...list.slice(0, shown).map((c) => {
     if (c.why) return el('li', { className: 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: `${c.city}. ${c.why}` })));
-    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { count('course_picked', { holes: c.pars.length, kind: c.lib ? 'library' : 'built_in' }); keep([c]); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
+    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
     return el('li', {}, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ') }), el('span', { className: 'end' }, b), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
   }));
   $('nothing').hidden = !!list.length; $('near').hidden = !!here || !navigator.geolocation;
@@ -488,7 +493,7 @@ async function saveScore(n, v) {
     r = current(rounds, S.pack.id, today()); if (!r) rounds.push(r = { id: newId(), course: S.pack.id, day: today(), at: Date.now(), scores: {}, ...(teeOk(tees[S.pack.id]) && { tee: tees[S.pack.id] }), ...(fixes[S.pack.id] && { pars: fixes[S.pack.id] }) }); track.joined(r);
     if (v) r.scores[n] = v; else delete r.scores[n]; r.edited = Date.now(); if (!Object.keys(r.scores).length) { rounds = rounds.filter((q) => q !== r); if (r.synced) account.dropped(r.id); } keepRounds(); account.soon();
   }
-  if (r && v && !before && Object.keys(r.scores).length === 1) count('round_started', { holes: S.pack.holes.length });
+  if (r && v && !before) { const played = Object.keys(r.scores).length, holes = S.pack.holes.length; if (played === 1) count('round_started', { holes }); if (played === 9 || played === 18) count('holes_scored', { holes, played }); }
   if (S.ask === n) S.ask = null; render(); if (!v || v === before) return;
   const w = versus(v, h.par), name = called(v, h.par), full = Object.keys(scores()).length === S.pack.holes.length, pack = S.pack;
   if (w >= 0) await cheer($('cheer'), { word: w ? `${name}!` : 'Bogey', line: S.sim ? 'Practice, so it isn’t kept' : w ? `You beat Bogey on ${n}` : `Halved with Bogey on ${n}`, party: v < h.par }); else say(`Hole ${n}: ${v}. Bogey takes this one.`);
@@ -546,7 +551,7 @@ $('menuClubs').onclick = () => { $('menu').close(); openClubs(); }; $('clubsClos
 
 /* ---------- controls ---------- */
 $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
-$('tabGreen').onclick = () => { S.tab = S.tab === 'green' ? 'hole' : 'green'; map.force = true; render(); };
+$('tabGreen').onclick = () => { S.tab = S.tab === 'green' ? 'hole' : 'green'; saw(S.tab); map.force = true; render(); };
 $('auto').onclick = () => { S.manual = false; S.auto.n = null; if (S.me) autoHole(S.me, Date.now()); render(); };
 $('walk').onclick = walk;
 $('holeBtn').onclick = () => {
@@ -608,7 +613,7 @@ $('installBtn').onclick = () => { if (guide.p) guide.offer(() => home('tabMe'));
 look(); document.fonts?.ready.then(() => { map.force = true; homeSig = ''; repaint(); render(); });
 const last = store.get('last', null), midRound = last && Date.now() - last.at < 6 * 3600e3;
 const sentTo = new URLSearchParams(location.search).get('open'); if (sentTo) history.replaceState(null, '', location.pathname);
-startCounting(); if (app) installed();
+startCounting()?.then(() => guide.ready()); if (app) installed();
 (async () => {
   const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
   if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
