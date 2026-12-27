@@ -2,6 +2,7 @@
 // Nothing here runs until the numbers are on screen, and nothing redraws unless something moved.
 import { dist, lineLength, pointAlong, pointInPolygon } from '../core/geo.js';
 import { loadScene, sceneForHole } from '../core/scene.js';
+import { teeSpot } from '../core/tees.js';
 import { range } from './view.js';
 import { readPart } from './saved.js';
 
@@ -97,7 +98,7 @@ export class Scene3D {
   }
   ballFrame(w, s, tag) {
     // Hold the picture still until you've moved a few steps, so GPS noise doesn't shake it.
-    const from = w.h.has(s.me) && s.onHole ? s.me : s.hole.line[0]; if (!this.eye || this.eye.w !== w || dist(this.eye.p, from) > (s.steady ? 3 : 0)) this.eye = { w, p: from };
+    const from = w.h.has(s.me) && s.onHole ? s.me : teeSpot(s.hole); if (!this.eye || this.eye.w !== w || dist(this.eye.p, from) > (s.steady ? 3 : 0)) this.eye = { w, p: from };
     const p = this.eye.p, t = s.goal, D = Math.max(20, dist(p, t)), v = this.look, b = w.pos(...p), T = w.pos(...t), dir = Math.atan2(t[0] - p[0], t[1] - p[1]) + v.yaw, f = [Math.sin(dir), Math.cos(dir)], back = Math.min(29 + D * 0.035, 12 + D * 0.6), up = Math.min(11 + D * 0.028, 7 + D * 0.12) + v.pitch * 24, side = 4.5, C = w.cam;
     C.fov = 46 / v.zoom; C.updateProjectionMatrix(); C.position.set(b.x - f[0] * back + f[1] * side, 0, b.z + f[1] * back + f[0] * side); const gx = [C.position.x + w.c[0], w.c[1] - C.position.z]; C.position.y = Math.max(b.y, w.h.has(gx) ? w.pos(...gx).y : b.y) + up;
     const A = new THREE.Vector3(b.x + f[0] * D, T.y + D * (0.02 - v.pitch * 0.12), b.z - f[1] * D), k = clamp((v.zoom - 1) / 0.7, 0, 1); if (k) A.y = lerp(A.y, T.y, k); C.up.set(0, 1, 0); C.lookAt(A); w.openView(f, back + 3);

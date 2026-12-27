@@ -25,7 +25,8 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.last` | The round to resume | `{ id, n, at }` |
 | `gg.known` | The list entry of every saved or played library course, so it opens and scores without the list | `{ id: course }` |
 | `gg.started` | The start screen has been passed. Without it, the app opens there | `1` |
-| `gg.tees` | Course rating the player typed in, and a slope from versions that asked for one. New rounds take a copy | `{ id: { rating, slope? } }` |
+| `gg.tees` | Course rating the player typed in, for the tees they play now, and a slope from versions that asked for one. New rounds take a copy | `{ id: { rating, slope? } }` |
+| `gg.teebox` | The tees they play at each course, and the numbers typed from the card: the color's total, single holes, and the rating while another color is in use. [TEES.md](TEES.md) | `{ id: { use: "White", set: { "White": { yards: 6104, fix?: { "7": 155 }, rating? } } } }` |
 | `gg.pars` | Pars the player corrected. New rounds take a copy, so an old round keeps its own | `{ id: [4, 3, ...] }` |
 | `gg.phone` | The home screen guide: `asked` once they've seen it, `hide` once they've hidden its card. [HOME_SCREEN.md](HOME_SCREEN.md) | `"asked"` |
 | `gg.installed` | It has been opened from the home screen, so that's only counted once | `1` |

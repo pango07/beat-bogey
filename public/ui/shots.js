@@ -6,6 +6,7 @@ import { pointers, grab } from './pointers.js';
 import { Shots, freeze, thaw, lengths } from '../core/shots.js';
 import { dist } from '../core/geo.js';
 import { yards } from '../core/yardage.js';
+import { teeSpot } from '../core/tees.js';
 
 const KEEP = 150; // rounds of shots kept on the device
 const NEAR = 60;  // metres: a spot you tap this close to you can be your ball. Farther off, you're aiming.
@@ -13,7 +14,7 @@ const name = (k) => (k === 1 ? 'Tee shot' : `Shot ${k}`);
 const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
 
 export class ShotTracker {
-  /** io: { on(), rounds(), today(), id(), hole(n), n(), me(), live(), steady(), age(), sim(), manual(), target(), aimed(clear), flag(n), judge(p), say(t, ms), render(), dark(), left() } */
+  /** io: { on(), rounds(), today(), id(), hole(n), n(), me(), live(), steady(), age(), sim(), manual(), target(), from(), aimed(clear), flag(n), judge(p), say(t, ms), render(), dark(), left() } */
   constructor(store, io) {
     Object.assign(this, { store, io, all: store.get('shots', []), at: null, t: null, sheet: null, want: 0, away: 0 });
     $('ballBtn').onclick = () => this.tap(); $('shotsBtn').onclick = () => this.open(); $('trackClose').onclick = () => $('trackBox').close(); $('trackUndo').onclick = () => { const n = this.t.undo(); if (n) { this.view = n; this.pick = 0; this.touched(true); } };
@@ -49,6 +50,8 @@ export class ShotTracker {
   /* ---------- the ride ---------- */
   /** Practice starts each hole on its tee. */
   tee() { const n = this.io.n(); this.last = null; if (!this.t.spots(n).length) this.t.tee(n, this.io.me(), 2); }
+  /** You picked other tees before hitting: practice starts from the new ones. */
+  teed() { const n = this.io.n(); this.last = null; if (this.t.spots(n).length < 2) this.t.tee(n, this.io.me(), 2); }
   moved(p, t) {
     if (!this.t || !this.io.on()) return; const n = this.io.n(), gap = this.seen && t - this.seen, was = this.last; this.seen = t; this.last = p;
     if (this.t.update(n, p, t)) this.save();
@@ -65,7 +68,7 @@ export class ShotTracker {
     if (!this.t || !this.io.on()) return null; const n = this.io.n(), t = this.t, me = this.io.me(); if (!me) return null;
     const v = t.now(n), L = t.live(n, me), s = t.spots(n), stale = this.io.age() > 15;
     if (v.again) return { kind: 'again', big: '', note: 'Back on the tee?', act: 'Tee off again' };
-    if (L && !(L.guess && this.io.manual())) return { kind: 'live', big: stale ? '–' : `${L.about ? '~' : ''}${yards(L.d)}`, note: stale ? 'Waiting for GPS' : `from ${L.guess ? 'the back tee' : L.k === 1 ? 'the tee' : 'your last shot'}`, act: this.want ? 'Hold on…' : this.there && this.io.target() ? 'My ball’s there' : 'I’m at my ball' };
+    if (L && !(L.guess && this.io.manual())) return { kind: 'live', big: stale ? '–' : `${L.about ? '~' : ''}${yards(L.d)}`, note: stale ? 'Waiting for GPS' : `from ${L.guess ? this.io.from() : L.k === 1 ? 'the tee' : 'your last shot'}`, act: this.want ? 'Hold on…' : this.there && this.io.target() ? 'My ball’s there' : 'I’m at my ball' };
     if (s.length > 1 && !v.gone) { const q = t.list(n).at(-1); return { kind: 'done', big: `${q.about ? '~' : ''}${yards(q.d)}`, note: name(q.k).toLowerCase(), act: t.past.at(-1)?.n === n ? 'Undo' : '' }; }
     return null;
   }
@@ -107,7 +110,7 @@ export class ShotTracker {
     });
   }
   add() {
-    const t = this.t, n = this.view, me = n === this.io.n() ? this.io.me() : null, live = me && t.live(n, me), from = t.spots(n).at(-1)?.p || this.io.hole(n).line[0], end = live ? me : this.io.flag(n);
+    const t = this.t, n = this.view, me = n === this.io.n() ? this.io.me() : null, live = me && t.live(n, me), from = t.spots(n).at(-1)?.p || teeSpot(this.io.hole(n)), end = live ? me : this.io.flag(n);
     // It goes into the longest gap, because that's the one that hides a shot.
     const gaps = [...t.list(n).map((q) => [q.k, q.d]), ...(t.log[n]?.done ? [] : [[Math.max(1, t.spots(n).length), dist(from, end)]])].sort((a, b) => b[1] - a[1]);
     this.pick = t.add(n, gaps[0][0], end); this.touched(true);
@@ -115,7 +118,7 @@ export class ShotTracker {
   paintSheet() {
     if (!$('trackBox').open || !this.t) return; const n = this.view, h = this.io.hole(n), t = this.t, flag = this.io.flag(n), L = t.list(n, flag), here = n === this.io.n(), me = here ? this.io.me() : null, live = me && t.live(n, me), spots = t.spots(n);
     text('trackTitle', `Hole ${n}`); $('trackUndo').hidden = !t.past.length;
-    this.sheet.draw({ solo: true, plain: true, hole: h, me: h.line[0], live: false, onHole: false, hazards: [], pin: flag, dark: this.io.dark(), extra: spots.map((s) => s.p), shots: { pts: spots.map((s) => s.p), list: L, live: live ? { from: live.from, to: me } : null, pick: this.pick, handles: true } });
+    this.sheet.draw({ solo: true, plain: true, hole: h, me: teeSpot(h), live: false, onHole: false, hazards: [], pin: flag, dark: this.io.dark(), extra: spots.map((s) => s.p), shots: { pts: spots.map((s) => s.p), list: L, live: live ? { from: live.from, to: me } : null, pick: this.pick, handles: true } });
     const row = (q) => {
       const on = this.pick === q.k, b = el('button', { type: 'button', onclick: () => { this.pick = on ? 0 : q.k; this.paintSheet(); } }, el('span', {}, el('b', { textContent: name(q.k) }), el('small', { textContent: q.skip ? 'Not counted' : t.on(n, q.to) ? 'On the green' : `${yards(q.left)} left` })), el('span', { className: 'end num', textContent: q.skip ? '–' : `${q.about ? '~' : ''}${yards(q.d)}` })); b.setAttribute('aria-expanded', on);
       return el('li', {}, b, on && el('div', { className: 'row' }, btn('That wasn’t my ball', () => { t.drop(n, q.k); this.pick = 0; this.touched(true); }), btn(q.skip ? 'Count it' : 'Don’t count it', () => { t.skip(n, q.k); this.touched(true); })));

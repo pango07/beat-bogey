@@ -37,6 +37,10 @@ Constants to keep in step: ring 7% of the shot, 5 to 16 m. wind 1% of the shot p
 
 Constants: left a spot at 14 m, back at 8 m, still when the average moves under 3 m in 10 s, on the tee after 10 s, a spot tapped within 60 m can be the ball, last shot closed at the flag up to 230 yards.
 
+## Tees
+
+`core/tees.js` moves with `core/`, and `tees.json` ships in `assets/`. `test/tees.json` holds 14 courses with the right answers. Constants: 15 yards between boxes before they count as a choice, 25 to the nearest box or it's an estimate, 12 on a hole with one box, 12 between two boxes that fit alike.
+
 ## Accounts
 
 `core/rounds.js` moves with `core/`. The app talks to the same `/api`: sign in at `/api/auth/sign-in/email`, then `POST /api/sync` with the rounds that changed and `GET /api/board`. Keep the session cookie in encrypted storage, or add Better Auth's bearer plugin. Room holds the rounds, WorkManager sends them when there's a signal.

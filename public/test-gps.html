@@ -68,6 +68,7 @@ if (q.has('rounds')) { // &rounds=9&played=7 fills in nine made-up rounds here, 
   for (let i = +q.get('rounds'); i > 0; i--) put(i * 6, [3, 0, 5, 1, 7, 2][i % 6], pars.length); if (q.get('played')) put(0, 0, +q.get('played'));
   localStorage.setItem('gg.rounds', JSON.stringify(out));
 }
+if (q.has('tees')) { const [use, y] = q.get('tees').split(':'); localStorage.setItem('gg.teebox', JSON.stringify(use ? { [id]: { use, set: { [use]: y ? { yards: +y } : {} } } } : {})); } // &tees=White:6104, or &tees=White where the map has them, or &tees= for none
 if (q.get('clubs')) localStorage.setItem('gg.clubs', JSON.stringify({ Driver: 245, '3 wood': 225, '5 iron': 185, '6 iron': 175, '7 iron': 162, '8 iron': 150, '9 iron': 138, 'Pitching wedge': 125, 'Sand wedge': 95 }));
 const doc = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html');
 document.head.append(...[...doc.head.children].filter((e) => !['TITLE', 'NOSCRIPT'].includes(e.tagName)).map((e) => document.importNode(e, true)));
