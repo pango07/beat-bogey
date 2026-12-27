@@ -30,11 +30,91 @@
   },
   {
    "source": "/(.*)",
+   "missing": [
+    {
+     "type": "host",
+     "value": "www.beatbogey.com"
+    }
+   ],
    "headers": [
     {
      "key": "X-Robots-Tag",
      "value": "noindex"
-    },
+    }
+   ]
+  },
+  {
+   "source": "/((?!$|(?:privacy|terms)\\.html$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)",
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "has": [
+    {
+     "type": "query",
+     "key": "join"
+    }
+   ],
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "has": [
+    {
+     "type": "query",
+     "key": "invite"
+    }
+   ],
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "has": [
+    {
+     "type": "query",
+     "key": "reset"
+    }
+   ],
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "has": [
+    {
+     "type": "query",
+     "key": "phone"
+    }
+   ],
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "headers": [
     {
      "key": "Referrer-Policy",
      "value": "no-referrer"

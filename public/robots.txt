@@ -1,0 +1,6 @@
+# Everything may be read. What shouldn't show up in a search says so itself, with X-Robots-Tag in vercel.json:
+# blocking it here would keep a search engine from seeing that.
+User-agent: *
+Disallow:
+
+Sitemap: https://www.beatbogey.com/sitemap.xml

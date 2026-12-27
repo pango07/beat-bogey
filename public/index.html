@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Beat Bogey</title>
+<title>Beat Bogey · Free golf GPS that works with no signal</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Free golf GPS that works with no signal: yardages, 3D holes, green slopes, scores and a handicap estimate. An open source alternative to 18Birdies.">
-<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.beatbogey.com/">
 <meta name="theme-color" content="#0b1f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Beat Bogey">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<meta property="og:site_name" content="Beat Bogey">
 <meta property="og:title" content="Beat Bogey">
 <meta property="og:description" content="Free golf GPS that works with no signal. Open source.">
 <meta property="og:type" content="website">
@@ -42,6 +43,7 @@
 <link rel="stylesheet" href="brand/tokens.css">
 <link rel="stylesheet" href="brand/components.css">
 <link rel="stylesheet" href="app.css">
+<noscript><style>#start[hidden]{display:block!important}#start button{display:none}</style></noscript>
 </head>
 <body>
 
@@ -64,6 +66,7 @@
     <div id="pitch">
       <h1><img src="brand/title.svg" alt="Beat Bogey" width="794" height="471"></h1>
       <p class="line">Golf GPS that plays like a game.</p>
+      <noscript><p>Turn on JavaScript in your browser to play.</p></noscript>
       <div class="go">
         <button id="goPlay" class="bb-btn bb-btn-primary">Just get playing</button>
         <button id="goUp" class="bb-btn">Create an account</button>
