@@ -9,14 +9,14 @@ import own from '../public/courses/index.json' with { type: 'json' };
 import retired from '../public/retired.json' with { type: 'json' };
 import library from '../public/library/catalog.json' with { type: 'json' };
 import later from '../public/library/waiting.json' with { type: 'json' };
-import { expand } from '../public/core/library.js';
+import { expand, rows } from '../public/core/library.js';
 import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.js';
 import { look, save } from './party.js';
 import * as requests from './requests.js';
 import { check, news, publish, seen, sent, takeDown, trial } from './news.js';
 
-const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...courses, ...retired]; // rounds on a course that came off still get saved
-let known; const lists = () => (known ||= requests.lists(courses, later.courses));
+const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...rows(library).map((r) => expand(r)).filter((c) => c.open), ...courses, ...retired]; // rounds on a course that came off, or whose holes the player numbered, still get saved. Those two have no leaderboard: nobody can check that two players meant the same hole 7
+let known; const lists = () => (known ||= requests.lists([...courses, ...ever.filter((c) => c.open)], later.courses));
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status, message) => json({ message }, status);
 const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, listed: u.listed !== false };

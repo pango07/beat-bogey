@@ -19,6 +19,8 @@ export class Scene3D {
     this.touch();
   }
   drop() { this.intro = null; this.cancel?.(); this.cancel = null; for (const k in this.worlds) this.worlds[k].free(); this.worlds = {}; this.pic = null; this.renderer?.dispose(); this.renderer = null; this.sig = ''; }
+  /** A hole was given another green: build what's shown again. */
+  forget() { this.cancel?.(); this.cancel = this.building = this.H = this.pic = this.w = null; for (const k in this.worlds) this.worlds[k].free(); this.worlds = {}; this.reset(); }
   reset() { this.orbit = null; this.look = { yaw: 0, pitch: 0, zoom: 1 }; this.eye = null; this.sig = ''; }
   get zoomed() { return this.s?.view === 'behind' ? this.look.zoom > 1.02 || this.look.yaw || this.look.pitch : (this.orbit?.zoom || 1) > 1.02 || !!this.orbit?.turned; }
 

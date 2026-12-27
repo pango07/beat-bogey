@@ -10,8 +10,10 @@ export const forecasts = (c) => { const r = region(c.city); return r.length === 
 /** One line of the long list, in the shape the rest of the app uses. */
 export function expand([id, name, city, lat, lon, pars, yards, flight, kb, v, access, lacks], base = '') {
   const p = Array.from(pars, Number);
-  return { id, name, city, lat, lon, pars: p, par: p.reduce((a, b) => a + b, 0), yards, flight: String(flight).replace('-', ' to '), kb, v: [v], scene: id, lib: true, base, ...(access ? { access } : {}), ...(lacks ? { lacks } : {}) };
+  return { id, name, city, lat, lon, pars: p, par: p.reduce((a, b) => a + b, 0), yards, flight: String(flight).replace('-', ' to '), kb, v: [v], scene: id, lib: true, base, ...(access ? { access } : {}), ...(lacks ? { lacks } : {}), ...(/\bn$/.test(lacks || '') ? { open: true } : {}) };
 }
+/** Every course that plays. The ones the player numbers have a list of their own, `open`, because versions of the app from before them can't play those. */
+export const rows = (json) => [...json.courses, ...(json.open || [])];
 /** Why a course can't be saved yet, in the player's words. */
 export const REASONS = {
   holes: 'The map doesn’t have its holes drawn yet.', numbers: 'The map doesn’t say which hole is which yet.', greens: 'The map is missing some of its greens.',
@@ -49,7 +51,7 @@ export class Library {
   constructor() { this.ready = []; this.wait = []; this.state = 'none'; }
   take(key, json) {
     if (json.format !== 'golflibrary/1') throw new Error('not a course library');
-    if (key === 'ready') this.ready = json.courses.map((r) => expand(r, json.base)); else this.wait = json.courses.map(waiting);
+    if (key === 'ready') this.ready = rows(json).map((r) => expand(r, json.base)); else this.wait = json.courses.map(waiting);
   }
   /** The copy kept on this device first, then a fresh one when there's signal. changed() runs after each that brings something new. */
   async load(changed) {

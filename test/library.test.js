@@ -14,7 +14,7 @@ const own = JSON.parse(readFileSync(new URL('../public/courses/index.json', impo
 
 test('every library course has a file, one id each, and none repeats a course the app already has', () => {
   const have = new Set(readdirSync(dir)), ids = new Set([...own, ...list].map((c) => c.id)); assert.equal(ids.size, own.length + list.length);
-  assert.deepEqual(list.filter((c) => !have.has(c.id + '.json')).map((c) => c.id), []); assert.equal(have.size, list.length + 2);
+  assert.deepEqual(list.filter((c) => !have.has(c.id + '.json')).map((c) => c.id), []); assert.equal(have.size, list.length + (cat.open || []).length + 2);
   for (const c of list) assert.ok([9, 18].includes(c.pars.length) && c.pars.every((p) => p >= 3 && p <= 6) && (forecasts(c) ? c.lat > 18 && c.lat < 72 && c.lon < -66 : (c.lat > 41 && c.lon < -52) || (c.lat < -34 && c.lat > -48 && c.lon > 166)) && /^[a-z0-9-]+$/.test(c.id) && c.kb > 0, c.id);
   assert.ok(late.every((c) => c.why && !/undefined/.test(c.why)));
 });

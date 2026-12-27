@@ -69,6 +69,18 @@ In the library the ground cells are 3 m with 5 cm units, the land around is 40 m
 | `s2` | 2 greens have an outline but no slopes, because the heights there can't be right: older than the green, or water | No `green.grid` |
 | `p18` | 18 pars aren't on the map, and are a guess from the length. Right on 96 of 100 holes where the par is known | `parGuess` is true. Show the par with a question mark until the player changes it |
 
+**Not numbered.** `open` in the catalog holds the same kind of rows for courses whose greens are on the map but whose hole numbers aren't. `lacks` ends in `n`, which the app words as "You number the holes, by tapping each green once". They sit in a list of their own so that a version of the app that can't number holes never shows them. `pars` is all guesses there and only its length counts.
+
+Their file says `golfopen/1`, which `loadPack` refuses. It has no `holes`. Instead:
+
+| Field | What it holds |
+| --- | --- |
+| `size` | 9 or 18, the holes to number |
+| `greens` | `poly`, `center`, `grid`, as in a hole. `line` and `tees` when the map has a line that ends there. `n`, `par`, `si` in the few cases it has those. There can be more greens than holes, like one out of use |
+| `tees` | Tee boxes that belong to no line: `poly`, `c` |
+
+`slabs` has one outline a green, `null` where there's no line. The app cuts those itself once the player shows the tee. `core/numbering.js` turns the file and the player's numbers into an ordinary pack with holes, so nothing after it has to know. Pars are guessed from the length and shown as "Par 4?".
+
 `library/waiting.json` lists courses that aren't ready: `[name, city, lat, lon, reason]`. Reasons are `holes`, `numbers`, `greens`, `par`, `survey` and `check`; `core/library.js` has the words for each.
 
 Read both with `core/library.js`. It is plain logic with no browser parts except `Library`, so it moves to Kotlin with the rest of `core/`.

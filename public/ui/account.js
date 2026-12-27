@@ -110,7 +110,7 @@ export class Account {
   /* ---------- leaderboard ---------- */
   openBoard() {
     if (!this.io.courses().length) return; const mine = this.io.mine(), all = this.io.boards().sort((a, b) => a.name.localeCompare(b.name)), group = (label, list) => list.length && el('optgroup', { label }, ...list.map((c) => el('option', { value: c.id, textContent: c.name, selected: c.id === this.course })));
-    this.course = this.io.course() || this.course || [...this.io.rounds()].sort((a, b) => b.at - a.at)[0]?.course || (all.find((c) => mine.has(c.id)) || all[0]).id; $('boardCourse').replaceChildren(...[group('Played or saved', all.filter((c) => mine.has(c.id))), group('Nearby', all.filter((c) => !mine.has(c.id)))].filter(Boolean));
+    this.course = [this.io.course(), this.course, [...this.io.rounds()].sort((a, b) => b.at - a.at)[0]?.course].find((id) => all.some((c) => c.id === id)) || (all.find((c) => mine.has(c.id)) || all[0]).id; $('boardCourse').replaceChildren(...[group('Played or saved', all.filter((c) => mine.has(c.id))), group('Nearby', all.filter((c) => !mine.has(c.id)))].filter(Boolean));
     this.paintBoard(); this.loadBoard();
   }
   async loadBoard() {

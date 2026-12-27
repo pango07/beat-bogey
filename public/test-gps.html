@@ -9,16 +9,24 @@
 // &case= dark (signal lost on the way), wrong (marked a partner's ball), retee (back to the tee for another), far (tapped the ball on the map from the cart), forgot (no taps). &do=undo, sheet or there taps that at the end.
 // &asked=Oak Creek|Irvine, CA;Sample Creek|Reno, NV has asked for those already, so a course that's in shows its card on Play. &nosend=1 keeps requests from going out.
 // The course list: &area=33.7,-117.9,Costa Mesa is what the connection says (off for no answer), &spot=33.66,-117.93 is where Near me finds you (no when they refuse). Add &phone=x and leave out course to come in new.
+// A course the player numbers: &nums=5 has the first five holes numbered already (made-up numbers), and &pick=2 taps the answers for the next two. &half=1 taps the green and stops at the tee.
 // &phone=a keeps this page's storage apart from the others', so test-friends.html can have several phones on one screen. &join=K7RM2P comes in on a friend's link.
 import { loadPack } from './core/pack.js';
+import { entry, isOpen, openPack, canStart } from './core/numbering.js';
 import { pointAlong, unproject, lineLength, dist } from './core/geo.js';
 { const name = new URLSearchParams(location.search).get('phone'), all = window.localStorage; if (name) { const pre = `phone-${name}:`, keys = () => Object.keys(all).filter((k) => k.startsWith(pre)); Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => all.getItem(pre + k), setItem: (k, v) => all.setItem(pre + k, v), removeItem: (k) => all.removeItem(pre + k), clear: () => keys().forEach((k) => all.removeItem(k)) } }); } }
 const q = new URLSearchParams(location.search), id = q.get('course') || 'oak-creek', speed = +(q.get('speed') || 0), noise = +(q.get('noise') || 0);
 if (q.get('fresh')) { // drop the saved copy first, so the newest files are tested
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); q.delete('fresh'); location.search = q; await new Promise(() => {});
 }
-const got = await (await fetch(q.has('lib') ? `library/${id}.json` : `courses/${id}.json`)).json(), pack = loadPack(got.course || got); // &lib=1 for a library course
-if (q.has('course')) { const { Saved } = await import('./ui/saved.js'), lib = q.has('lib') && await import('./core/library.js'), d = await (await fetch(lib ? 'library/catalog.json' : 'courses/index.json')).json(), c = lib ? lib.expand(d.courses.find((r) => r[0] === id), d.base) : d.find((c) => c.id === id); await new Saved().save(c); if (lib) localStorage.setItem('gg.known', JSON.stringify({ [id]: c })); } // a course has to be saved before it opens
+const got = await (await fetch(q.has('lib') ? `library/${id}.json` : `courses/${id}.json`)).json(), J = got.course || got; let pack = isOpen(J) ? openPack(J) : loadPack(J), plan = null; // &lib=1 for a library course
+if (pack.open) { // hole 1 is the first green in the file, and so on
+  const O = pack.open, tee = (g) => O.tees.map((t) => t.c).filter((c) => canStart(c, g)).sort((a, b) => dist(a, g.center) - dist(b, g.center))[3] || [g.center[0], g.center[1] - 300]; plan = O.greens.slice(0, J.size).map((g, i) => ({ g: i, tee: g.line ? null : tee(g) }));
+  const all = Object.fromEntries(plan.map((p, i) => [i + 1, entry(pack, p.g, p.tee)])), k = +(q.get('nums') || 0); pack = openPack(J, all); if (!q.has('keep')) { localStorage.setItem('gg.nums', JSON.stringify({ [id]: Object.fromEntries(Object.keys(all).map((n) => [n, +n <= k ? all[n] : 0])) })); localStorage.removeItem('gg.pars'); }
+  const { HolePicker } = await import('./ui/pick.js'), paint = HolePicker.prototype.paint; let me = null, todo = +(q.get('pick') || 0); HolePicker.prototype.paint = function (...a) { me = this; return paint.apply(this, a); };
+  if (todo) setTimeout(function next() { if (!me || !todo) return; const at = me.io.n(), p = plan[at - 1]; me.tap(me.v.to(O.greens[p.g].center)); if (p.tee && !q.has('half')) setTimeout(() => (me.io.me() ? document.querySelector('#pickPanel .bb-btn-primary')?.click() : me.start(p.tee)), 300); if (--todo) setTimeout(next, 900); }, 2500);
+}
+if (q.has('course')) { const { Saved } = await import('./ui/saved.js'), lib = q.has('lib') && await import('./core/library.js'), d = await (await fetch(lib ? 'library/catalog.json' : 'courses/index.json')).json(), c = lib ? lib.expand(lib.rows(d).find((r) => r[0] === id), d.base) : d.find((c) => c.id === id); await new Saved().save(c); if (lib) localStorage.setItem('gg.known', JSON.stringify({ [id]: c })); } // a course has to be saved before it opens
 let n = +(q.get('hole') || 1), s = (+q.get('start') || 0) * pack.holes[n - 1].length, wait = 0, now = null;
 const haversine = (a, b) => { const r = Math.PI / 180, R = 6371008.8, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 // The ride: made up in test-ride.js, the same one the tests use. The clock runs with it, so waiting on a tee takes no time here.

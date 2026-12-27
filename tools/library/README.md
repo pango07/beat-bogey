@@ -61,7 +61,23 @@ A course doesn't need everything. It goes in with a gap when the player can be t
 - **No 1 m survey, or heights that can't be right:** yardages only. The 3D picture stands on a coarse grid that no number comes from.
 - **A par the map doesn't have, or that can't be right:** a guess from the lengths (`pars.py`), shown with a question mark. On courses with known pars the guess is right 96 times in 100.
 
-Hole numbers get no such mercy. If the map doesn't settle which hole is which, the course stays out.
+Hole numbers are never guessed. If the map doesn't settle which hole is which, the course goes in without them or stays out.
+
+## Letting the player number the holes
+
+`unnumbered.py` goes through the waiting courses, after `jobs.py` and with the same files beside it, and keeps those with all their greens drawn: 9 to 11 greens for nine holes, 18 to 24 for eighteen. It leaves out a nine on more ground than nine holes take or with hole lines that end where no green is drawn (half an eighteen, usually), and a course that's already in.
+
+```
+python3 unnumbered.py path/to/public/library/ ojobs
+GROUND=CA python3 run.py ojobs olib 9
+node check.mjs olib 4
+python3 combine.py --open path/to/public/library .
+node settled.mjs path/to/public/library
+```
+
+`settled.mjs` finds the ones whose every number was on the map after all, and makes them ordinary courses.
+
+Why not pair each tee with a green for them? It was tried on courses with known holes. The nearest sensible tee is the right one 52 times in 100, and 76 at best with the order known. So the app asks.
 
 ## When a course counts as settled
 

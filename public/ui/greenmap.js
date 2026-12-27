@@ -11,7 +11,7 @@ export class GreenMap {
   constructor(canvas) { this.v = new View(canvas); this.v.maxK = 90; this.cache = new Map(); }
   /** Slope field and its picture. Depends only on the green, so it is worked out once. */
   field(hole, id) {
-    const key = id + hole.n; if (this.cache.has(key)) return this.cache.get(key);
+    const key = id + hole.green.center; if (this.cache.has(key)) return this.cache.get(key);
     const g = hole.green, xs = g.poly.map((p) => p[0]), ys = g.poly.map((p) => p[1]), x0 = Math.min(...xs) - 1, y0 = Math.min(...ys) - 1;
     const nx = Math.ceil((Math.max(...xs) + 1 - x0) / CELL) + 1, ny = Math.ceil((Math.max(...ys) + 1 - y0) / CELL) + 1, S = new Float32Array(nx * ny);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S[j * nx + i] = slopeAt(g.grid, [x0 + i * CELL, y0 + j * CELL])?.percent ?? 0;

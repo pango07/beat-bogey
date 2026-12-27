@@ -21,7 +21,7 @@ export function unpackHeights(g) {
 /** What a course goes without, in the player's words: `lacks` from the course list, like "h g4 p18". docs/COURSE_FORMAT.md, "With less". */
 export function missing({ lacks = '', pars }) {
   const n = Object.fromEntries((lacks || '').split(' ').filter(Boolean).map((x) => [x[0], +x.slice(1) || 0])), all = pars.length, on = (k) => (k === all ? '' : k === 1 ? ' on 1 hole' : ` on ${k} holes`);
-  return [n.g && `Middle of the green only${on(n.g)}`, 'h' in n ? 'No green slopes or hills' : n.s && (n.s === all ? 'No green slopes' : n.s === 1 ? 'No slope map on 1 green' : `No slope map on ${n.s} greens`), n.p && (n.p === all ? 'Pars are a guess' : n.p === 1 ? '1 par is a guess' : `${n.p} pars are a guess`)].filter(Boolean);
+  return ['n' in n && 'You number the holes, by tapping each green once', n.g && `Middle of the green only${on(n.g)}`, 'h' in n ? 'No green slopes or hills' : n.s && (n.s === all ? 'No green slopes' : n.s === 1 ? 'No slope map on 1 green' : `No slope map on ${n.s} greens`), n.p && (n.p === all ? 'Pars are a guess' : n.p === 1 ? '1 par is a guess' : `${n.p} pars are a guess`)].filter(Boolean);
 }
 
 /** A height grid. Row 0 is the south edge. Heights are base + cell * unit, in metres. */

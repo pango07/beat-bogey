@@ -24,7 +24,7 @@ export class TeePicker {
   lay(holes) { const c = this.use(), P = c && this.spots(c, holes); holes.forEach((h, i) => { if (P) h.from = { ...P[i], paint: PAINT[c] }; else delete h.from; }); }
   /** The color that's being measured from on the course on screen, or ''. */
   get on() { return (this.io.holes()?.[0].from && this.use()) || ''; }
-  get name() { return this.on ? `the ${this.on} tee` : 'the back tee'; }
+  get name() { return this.on ? `the ${this.on} tee` : this.io.plain?.() ? 'the tee' : 'the back tee'; }
 
   dot() { return dot(this.on); }
 
