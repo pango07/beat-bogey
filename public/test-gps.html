@@ -82,6 +82,9 @@ const lib = document.createElement('script'); lib.type = 'module'; lib.src = 'ui
 if (q.get('with')) (async () => { // &with=Ann,Bo puts friends on the round, the way a person does
   const $ = (id) => document.getElementById(id), box = $('friendsBox'); while (!$('scoreBtn').offsetParent) await new Promise((r) => { setTimeout(r, 100); }); $('menuFriends').click();
   for (const name of q.get('with').split(',')) { const i = box.querySelector('[aria-label="Friend’s name"]'); if (!i) break; i.value = name; i.form.requestSubmit(); } if (!q.has('stay')) box.close();
+  const holes = (q.get('scores') || '').split(',').filter(Boolean); for (const [h, row] of holes.entries()) for (const [who, v] of [...row].entries()) { // &scores=4543,5434 fills in the card, a number for each player on each hole
+    if (!$('scoreBox').open) document.querySelector('#chip:not([hidden]),#scoreBtn').click(); [...document.querySelectorAll('#card tbody tr:not(.sum)')][h].querySelectorAll('button')[who].click(); [...document.querySelectorAll('#strokes button')].find((b) => parseInt(b.textContent, 10) === +v).click(); await new Promise((r) => { setTimeout(r, 20); });
+  } if (holes.length && !$('scoreBox').open) $('chip').click();
 })();
 if (q.get('pinch')) setTimeout(() => {
   const cv = document.getElementById('map'), r = cv.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 3;
