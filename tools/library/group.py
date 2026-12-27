@@ -1,6 +1,6 @@
 # hole lines -> courses. Keeps a course only when the map itself settles which hole is which.
 # A course that's only short of green outlines or pars is kept too, with what it lacks marked ("lite"), and the app tells the player.
-import pickle,shapely,numpy as np,re,sys
+import pickle,shapely,numpy as np,re,sys,pars
 from collections import Counter,defaultdict
 from shapely.strtree import STRtree
 C=pickle.load(open('C.pkl','rb')); G=pickle.load(open('G.pkl','rb')); H=pickle.load(open('H.pkl','rb'))
@@ -98,7 +98,7 @@ def check(ix,lite=False):
         if g is None and not lite: bad.append('no green drawn'); continue
         p=num(t,'par'); y=yards(l); guess=False
         if p is None and len(none)<=2: p=3 if y<215 else 4 if 300<y<430 else 5 if 500<y<650 else None; guess=True   # one or two missing, and the length leaves no doubt
-        if p is None and lite and 40<=y<=820: p=3 if y<=235 else 4 if y<=465 else 5; guess='weak'   # right on 94 of 100 holes with a known par. Shown as a guess until the player reads the card
+        if p is None and lite and 40<=y<=820: p=3 if y<=235 else 4 if y<=465 else 5; guess='weak'   # a first idea, settled below. Shown as a guess until the player reads the card
         if lite and p and not guess and 40<=y<=820 and not WIDE.get(p,(0,0))[0]<=y<=WIDE.get(p,(0,0))[1]: p=3 if y<=235 else 4 if y<=465 else 5; guess='weak'; off+=1   # a slip in the map's par, like the stroke index typed there
         if p is None: bad.append('par missing')
         elif not WIDE.get(p,(0,0))[0]<=y<=WIDE.get(p,(0,0))[1]: bad.append('length does not fit the par')
@@ -110,6 +110,9 @@ def check(ix,lite=False):
         if h['green'] is None:
             a,b=(ho[k-1]['line'][-1] if k else None),(ho[k+1]['line'][0] if k+1<len(ho) else None); w=lambda s,e:(xy(a,s) if a is not None else 0)+(xy(e,b) if b is not None else 0)
             if w(h['line'][-1],h['line'][0])+150<w(h['line'][0],h['line'][-1]): h['line']=h['line'][::-1]
+    free=[h for h in ho if h['guess']=='weak']
+    if free and len(ho) in(9,18):
+        for h,p in zip(ho,pars.guess([h['y'] for h in ho],[None if h['guess']=='weak' else h['par'] for h in ho])): h['par']=p
     if odd>(6 if lite else 2) or off>4: bad.append('length does not fit the par')
     for h in ho:   # one or two like this are normal. More, and those pars are shown as a guess
         if h['guess']=='odd': h['guess']='weak' if odd>2 else False

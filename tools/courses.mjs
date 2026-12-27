@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { archive } from './library/archive.mjs';
 
 // The exact version of the course files this version of the app goes with. Going back to an older app brings its courses back too.
-const VERSION = '30ad7bafae5866c56a760f092aabac825e3bc765';
+const VERSION = '582d64c7650bb8f0d81e6e0720ab16da1aca4ded';
 const FROM = process.env.COURSES_FROM || `https://raw.githubusercontent.com/pango07/beat-bogey-courses/${VERSION}`;
 const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f)), state = (row) => archive(row[2]);
 const save = (f, list) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]}\n');
