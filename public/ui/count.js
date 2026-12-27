@@ -15,6 +15,7 @@ export const EVENTS = {
   landing_viewed: [], start_chosen: ['choice'], account_created: [], $screen: ['$screen_name'],
   guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['step'], guide_left: ['step'], app_installed: [],
   course_picked: ['holes', 'kind'], course_saved: ['holes', 'kind'], play_opened: ['practice'], round_started: ['holes'], holes_scored: ['holes', 'played'], round_finished: ['holes', 'played'],
+  friends_added: [], friends_shared: [], friends_joined: [],
 };
 /** These happen as someone goes, so they're sent that moment instead of with the next few. */
 const GOING = ['guide_left', 'guide_moved'];
@@ -51,7 +52,7 @@ const query = new URLSearchParams(location.search), words = (v) => (typeof v ===
 /** What brought them, from the tags on the link, or else from the site they came from. Read as the app opens, before the address gets tidied. */
 function arrival() {
   const host = (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })(), tag = (k) => words(query.get(`utm_${k}`)), old = read('gg.started') !== null || known();
-  const source = tag('source') || (query.has('fbclid') ? (place === 'instagram_app' ? 'instagram' : 'facebook') : home ? 'unknown' : /(^|\.)instagram\.com$/.test(host) || place === 'instagram_app' ? 'instagram' : /(^|\.)facebook\.com$/.test(host) || place === 'facebook_app' ? 'facebook'
+  const source = tag('source') || (query.has('join') ? 'friend' : query.has('fbclid') ? (place === 'instagram_app' ? 'instagram' : 'facebook') : home ? 'unknown' : /(^|\.)instagram\.com$/.test(host) || place === 'instagram_app' ? 'instagram' : /(^|\.)facebook\.com$/.test(host) || place === 'facebook_app' ? 'facebook'
     : /(^|\.)(google|bing|duckduckgo|yahoo|googlequicksearchbox)(\.|$)/.test(host) ? 'search' : host && host.replace(/^www\./, '') !== location.hostname.replace(/^www\./, '') ? 'other_site' : old ? 'earlier_visit' : 'direct');
   return { source, medium: tag('medium'), campaign: tag('campaign'), ad: tag('content'), at: home ? 'home_screen' : 'browser' };
 }

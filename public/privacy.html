@@ -18,7 +18,11 @@
 <p class="fine">In effect from December 26, 2026</p>
 <p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you <a href="#choices">switch that off</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
 <h2>Without an account</h2>
-<p>Your scores, shots, clubs, settings and saved courses stay in your browser, on your device. We can’t see them. Clear the browser’s data and they’re gone.</p>
+<p>Your scores, shots, clubs, settings and saved courses stay in your browser, on your device. We can’t see them, unless you share a round with friends. Clear the browser’s data and they’re gone.</p>
+<h2 id="friends">Playing with friends</h2>
+<p>Names and scores you type in for friends stay on your device, until you tap “Share the round” or join a friend’s. Then we keep that round’s card: the course, the day, everyone’s scores, the name typed for each player, and a random number for each phone. You don’t need an account, and we don’t note it if you have one.</p>
+<p>Anyone with the code or the link can see the card and change it, so only give it to people you’re playing with. A first name or a nickname is enough. If you add somebody else, check it’s OK with them.</p>
+<p>We delete the card after a week. Every phone that joined keeps its own copy. Take a player off the card and their name and scores come off ours too. So nobody can guess codes, we keep a scrambled form of the internet address behind wrong ones, and behind new rounds, for about an hour.</p>
 <h2>Your location</h2>
 <p>Your device works out the yardages itself. Your GPS position is never sent to us, with or without an account. The app remembers roughly where you last were, only on your device, so it can list nearby courses first.</p>
 <p>If you let it measure your shots, it also remembers the spots you hit from on each hole. Those stay on your device too, and an account doesn’t send them. They go when you delete the round or sign out, and you can switch it off in Settings.</p>
@@ -37,11 +41,12 @@
 <p>Your phone only gets a notification if you turn that on, under You, then News. Then we keep the address your browser gives us for it, and the keys that scramble what we send, so only your phone can read it. They aren’t tied to your account. The notification travels through the service of the company behind your browser: Apple, Google, Mozilla or Microsoft. Turn it off in the same place and we delete them.</p>
 <h2>Who can see it</h2>
 <p><b>Other players:</b> if you’re on the leaderboard, everyone with an account can see your name and scores. It’s a box on the sign-up form, and it’s already ticked when you join with an invite. You can turn it off any time under You, then your account. Your email never shows.</p>
+<p><b>Friends in a round you share:</b> they see the names and scores on that round’s card, and so does anyone they give the code to.</p>
 <p><b>The person who runs Beat Bogey:</b> they can see names, email addresses and how many rounds each person has saved, and they look after the database. They can remove an account, or make a link for a new password when someone forgets theirs. They can’t see your password. They can get a notification when someone starts playing, which doesn’t say who, and when someone makes an account, with the name that’s on it.</p>
 <h2>Companies we rely on</h2>
 <ul>
 <li><b>Vercel</b> runs the website. Like any web host, it sees your internet address and what your browser asks for, including the courses you download.</li>
-<li><b>Neon</b> stores the account database.</li>
+<li><b>Neon</b> stores the database, with accounts and shared rounds.</li>
 <li><b>Resend</b> sends the email when someone asks for a new password. It gets their email address and the email itself, with the link to set a new one.</li>
 <li><b>The National Weather Service</b> gives us the wind. Your browser asks it about the courses you play or save, so it sees your internet address and where those courses are. It isn’t told where you are.</li>
 <li><b>Apple, Google, Mozilla or Microsoft</b> deliver notifications, if you turned them on. They can’t read them.</li>
@@ -56,9 +61,10 @@
 <li>opens a screen, like the scorecard or the leaderboard</li>
 <li>gets a course, opens one, or starts practice</li>
 <li>starts a round, gets to 9 or 18 holes, or finishes</li>
+<li>adds a friend to a round, shares one or joins one</li>
 <li>sees how to put the app on their home screen, and whether they do it, skip it or leave</li>
 </ul>
-<p>It doesn’t note which course, your scores, your shots, your GPS position, your name or your email. If you have no signal, the note waits on your device and goes later.</p>
+<p>It doesn’t note which course, your scores, your shots, your GPS position, your name, your friends’ names or your email. If you have no signal, the note waits on your device and goes later.</p>
 <p><b>We may record the first screen and the steps for your home screen.</b> PostHog can play that back to us, so we see where people get stuck. The recording shows those two screens and the cookie banner: what was on them, where you tapped and how you scrolled. It ends when you go on to pick a course. If you open the sign-up or login form from there, the recording leaves it out. We can’t see what you type, and neither can PostHog, because your device leaves it out before anything is sent. Your courses, yardages, scores and position are never in it. We don’t record the app once it’s on your home screen, or anyone outside the US. PostHog deletes a recording after 30 days. To stop it, switch off Analytics <a href="#choices">below</a>.</p>
 <ul>
 <li><b>PostHog</b> gets all of those, to show us how the app is used. It also gets the kind of browser, device and screen, the site or ad that sent you here, your internet address, whether you’re in a browser, on your home screen or inside another app, and a random number that stands for your browser. That number isn’t tied to your account. We remember which site or ad first brought you, so a round next week still counts for it. The number and that note come along when you put the app on your home screen, or go from Facebook’s or Instagram’s browser to Safari or Chrome.</li>
@@ -77,7 +83,7 @@
 <p>It can’t take back what was counted before you switched it off. Do it once in each browser you use. If you clear the browser’s data, we’ll ask again.</p>
 <p>If your browser sends a Global Privacy Control or “Do Not Track” signal, we take that as a no, and none of it runs.</p>
 <h2>Cookies</h2>
-<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, shots, settings and saved courses, and, with Analytics on, the random numbers it uses and what first brought you, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
+<p><b>Necessary.</b> These are ours. One is only there once you log in, and keeps you logged in until you’ve been away for 90 days. On an iPhone or iPad, a few more help Beat Bogey move from the browser to your home screen. They hold a copy of your rounds, clubs, shots, settings, saved courses and rounds with friends, and, with Analytics on, the random numbers it uses and what first brought you, for a week at most. Only the app on your device opens that copy, and it isn’t sent to us. A small one that is sent says how many pieces the copy has and what you picked in the cookie settings.</p>
 <p><b>Analytics.</b> PostHog uses no cookies. It keeps a random number in your browser’s storage, so it can tell two visits from the same browser, with a note of which site or ad first brought you. Our own count keeps another one there.</p>
 <p><b>Advertising.</b> Meta sets up to two, <code>_fbp</code> and <code>_fbc</code>, to recognize your browser and the ad you tapped.</p>
 <p>Switching a kind off removes what it kept. Your choice itself stays in your browser’s storage, so we don’t keep asking.</p>

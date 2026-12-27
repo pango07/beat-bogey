@@ -15,7 +15,7 @@ export const ASK = own ? 'Course rating, for your handicap estimate' : 'Rating a
 
 export class Rounds {
   /** io: { rounds(), change(round), remove(round), course(id, round), gone(id), today(), tee(id), setTee(id, tee), account, resume(round) } */
-  constructor(io) { this.io = io; $('hcpClose').onclick = () => $('hcpBox').close(); $('hcp').onclick = () => { this.paintHcp(); $('hcpBox').showModal(); }; }
+  constructor(io) { this.io = io; $('roundBox').addEventListener('close', () => { this.now = null; }); $('hcpClose').onclick = () => $('hcpBox').close(); $('hcp').onclick = () => { this.paintHcp(); $('hcpBox').showModal(); }; }
   get estimate() { return handicap(this.io.rounds(), (r) => this.io.course(r.course, r)?.pars || null); }
 
   paint() {
@@ -24,7 +24,7 @@ export class Rounds {
     $('roundsNote').textContent = a.me ? a.state() : list.length ? 'Only on this device. Create an account to keep them safe.' : '';
     $('roundsList').replaceChildren(...(list.length ? list.map((r) => {
       const c = this.io.course(r.course, r), t = c ? tally(r.scores, c.pars) : null, live = this.live(r), res = h.results[r.id];
-      return el('li', {}, el('button', { onclick: () => this.open(r) }, el('b', { textContent: c?.name || this.io.gone(r.course)?.name || 'A course that left the library' }), el('small', { textContent: `${dayName(r)}. ${live && t ? `Through ${t.thru}. ` : t && t.thru < c.pars.length ? `${t.thru} holes. ` : ''}${t ? tell({ ...match(r.scores, c.pars), over: !live }) : ''}${res && h.used.has(r.id) ? '. Counts' : ''}` }), el('span', { className: 'end num' }, String(t?.total ?? strokes(r)), t && el('small', { textContent: over(t.over) }))));
+      return el('li', {}, el('button', { onclick: () => this.open(r) }, el('b', { textContent: c?.name || this.io.gone(r.course)?.name || 'A course that left the library' }), el('small', { textContent: `${dayName(r)}. ${live && t ? `Through ${t.thru}. ` : t && t.thru < c.pars.length ? `${t.thru} holes. ` : ''}${t ? tell({ ...match(r.scores, c.pars), over: !live }) : ''}${res && h.used.has(r.id) ? '. Counts' : ''}` }), this.io.friends().withWhom(r) && el('small', { textContent: this.io.friends().withWhom(r) }), el('span', { className: 'end num' }, String(t?.total ?? strokes(r)), t && el('small', { textContent: over(t.over) }))));
     }) : [el('p', { className: 'lead', textContent: 'No rounds yet. Your scores show up here as you play.' })]));
   }
   how(h) { return `Your best ${h.best} of the last ${h.of}.`; }
@@ -60,26 +60,28 @@ export class Rounds {
   open(r) {
     const c = this.io.course(r.course, r), box = $('roundBox'), shut = btn('Done', () => box.close(), 'bb-btn wide'); let sure = false;
     const drop = btn('Delete round', () => { if (!sure) { sure = true; drop.textContent = 'Tap again to delete it for good'; drop.classList.add('bb-btn-danger'); return; } box.close(); this.io.remove(r); this.paint(); }, 'bb-btn wide');
+    this.now = r;
     if (!c) $('roundBody').replaceChildren(el('h2', { className: 'bb-h2', textContent: this.io.gone(r.course)?.name || 'A course that left the library' }), el('p', { className: 'lead', textContent: `${dayName(r)}. ${strokes(r)}${Object.keys(r.scores).length < this.io.gone(r.course)?.holes ? ` through ${Object.keys(r.scores).length}` : ''}` }), this.card(r), el('p', { className: 'fine', textContent: LEFT }), drop, shut);
     else {
       const t = tally(r.scores, c.pars), live = this.live(r), h = this.estimate, res = h.results[r.id];
-      $('roundBody').replaceChildren(...[el('h2', { className: 'bb-h2', textContent: c.name }), el('p', { className: 'lead', textContent: `${dayName(r)}. ${t.total}, ${over(t.over)}${t.thru < c.pars.length ? ` through ${t.thru}` : ''}` }), el('p', { textContent: tell({ ...match(r.scores, c.pars), over: !live }), style: 'margin-bottom:14px' }), this.card(r, c), this.shots(r),
+      $('roundBody').replaceChildren(...[el('h2', { className: 'bb-h2', textContent: c.name }), el('p', { className: 'lead', textContent: `${dayName(r)}. ${t.total}, ${over(t.over)}${t.thru < c.pars.length ? ` through ${t.thru}` : ''}` }), el('p', { textContent: tell({ ...match(r.scores, c.pars), over: !live }), style: 'margin-bottom:14px' }), this.card(r, c), this.now && this.io.friends().report(r), this.shots(r),
         el('h3', { textContent: 'For your handicap estimate' }), el('p', { className: 'fine', textContent: res ? `This round came out at ${res.diff.toFixed(1)}${res.ids.length > 1 ? ', paired with another nine' : ''}.${h.used.has(r.id) ? ' It’s one of the ones that count right now.' : ''}` : counted(r.scores, c.pars.length) ? 'This nine is waiting for another to pair with.' : 'It needs a full nine or eighteen to count.' }), this.tee(r, c, (v) => { this.setTee(r, c, v); this.paint(); }), c.gone && el('p', { className: 'fine', textContent: LEFT }),
         live && !c.gone && btn('Keep playing', () => { box.close(); this.io.resume(r); }, 'bb-btn bb-btn-primary wide'), live && btn('Finish round', () => { this.finish(r); }, 'bb-btn wide'), drop, shut].filter(Boolean));
     }
-    if (!box.open) box.showModal();
+    if (!box.open) { box.showModal(); box.scrollTop = 0; } this.io.friends().catchUp(true);
   }
   /** Closes a round and shows how it went. */
   finish(r) {
-    const c = this.io.course(r.course, r), before = handicap(this.io.rounds().filter((q) => q !== r), (r) => this.io.course(r.course, r)?.pars || null).value; r.done = true; this.io.change(r);
+    const c = this.io.course(r.course, r), before = handicap(this.io.rounds().filter((q) => q !== r), (r) => this.io.course(r.course, r)?.pars || null).value; r.done = true; this.io.change(r); this.io.friends().finished(r); this.now = r;
     const t = tally(r.scores, c.pars); count('round_finished', { holes: c.pars.length, played: t.thru });
     const m = { ...match(r.scores, c.pars), over: true }, marks = Object.entries(r.scores).map(([h, v]) => mark(v, c.pars[h - 1])), n = (k) => marks.filter((x) => x === k).length, plural = (k, one, many) => k > 0 && el('span', { textContent: `${k} ${k === 1 ? one : many}` }), box = $('roundBox'), a = this.io.account;
     const line = el('p', { className: 'lead' }), say = () => { const now = this.estimate.value; line.textContent = now === null ? '' : before === null || before === now ? `Handicap estimate: ${show(now)}` : `Handicap estimate: ${show(now)}, was ${show(before)}`; }; say();
     $('roundBody').replaceChildren(el('div', { className: 'done' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { className: 'bb-title', textContent: tell(m) }), el('p', { className: 'num', textContent: t.total }), el('p', { className: 'lead', textContent: `${over(t.over)} at ${c.name}${t.thru < c.pars.length ? `, ${t.thru} holes` : ''}` }),
       el('div', { className: 'medals' }, plural(n('eagle'), 'eagle', 'eagles'), plural(n('birdie'), 'birdie', 'birdies'), plural(n('par'), 'par', 'pars'), plural(n('bogey'), 'bogey', 'bogeys')), line), this.card(r, c));
     if (counted(r.scores, c.pars.length) && !teeOk(r.tee)) $('roundBody').append(el('h3', { textContent: 'Sharpen your handicap estimate' }), this.tee(r, c, (v) => { this.setTee(r, c, v); say(); }));
+    { const with_ = this.io.friends().report(r, true); if (with_) $('roundBody').querySelector('.done').after(with_); }
     if (!a.me && a.on !== false) $('roundBody').append(el('p', { className: 'fine', style: 'margin-top:16px', textContent: 'This round is only on this device. An account keeps it safe.' }), btn('Create an account', () => { box.close(); a.open('up'); }, 'bb-btn bb-btn-primary wide'), btn('Done', () => box.close(), 'bb-btn wide'));
     else $('roundBody').append(btn('Done', () => box.close(), 'bb-btn bb-btn-primary wide'));
-    if (!box.open) box.showModal(); this.paint();
+    if (!box.open) { box.showModal(); box.scrollTop = 0; } this.paint();
   }
 }

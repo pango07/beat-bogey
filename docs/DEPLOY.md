@@ -31,6 +31,8 @@ There's no way back into the owner's account without email set up, so keep that 
 
 Preview copies use their own tables, which start empty at every build. Testing never touches real accounts.
 
+Sharing a round with friends uses the same database, and needs no account. [How often phones ask](FRIENDS.md#what-it-costs-to-run).
+
 ## Growth and alerts
 
 The owner has a **Growth** row under You: how many people play, how many are new, whether they come back, and the latest ones. The server only answers the owner's account. [What's counted](TRACKING.md#our-own-count).

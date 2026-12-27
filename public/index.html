@@ -110,6 +110,7 @@
         <li><b>Handicap estimate</b>Unofficial, worked out from your own rounds.</li>
         <li><b>The Bogey match</b>And another one against your last round here.</li>
         <li><b>Leaderboards</b>Today, best rounds, hole records and birdies.</li>
+        <li><b>Play with friends</b>Keep everyone’s score on one phone, or share the round and watch the scores come in.</li>
         <li><b>Practice rounds</b>Walk any saved course from your couch.</li>
         <li><b>Tournament mode</b>Hides slopes, wind and club picks for events under the Rules.</li>
         <li><b>Course library</b><span id="landCount">Over 5,000 US courses</span>, and more on the way.</li>
@@ -200,6 +201,7 @@
     <div id="top1"></div>
     <section id="mine" hidden><h2 class="bb-h2">Your courses</h2><ul id="courses" class="list"></ul></section>
     <button id="findBtn" class="bb-btn wide">Find a course</button>
+    <button id="joinBtn" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button>
     <p id="offline" class="fine" role="status"></p>
   </section>
   <section id="roundsBox" class="tab" hidden>
@@ -237,6 +239,7 @@
   <header class="bar"><button id="libBack" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h1 class="bb-title">Pick a course</h1></header>
   <div id="finder"><input id="find" class="bb-input" type="search" placeholder="Course or city" aria-label="Course or city" autocomplete="off" enterkeyhint="search"><button id="near" class="bb-btn">Near me</button></div>
   <p id="restNote" class="fine"></p>
+  <button id="joinBtn2" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button>
   <ul id="found" class="list"></ul>
   <p id="nothing" class="lead" hidden>No course by that name yet.</p>
   <button id="showMore" class="bb-btn wide" hidden></button>
@@ -289,7 +292,7 @@
 </main>
 
 <dialog id="menu"><h2 class="bb-h2" id="menuTitle">Menu</h2>
-  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
+  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuFriends" class="bb-btn">Play with friends</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
 </dialog>
 <dialog id="settings"><h2 class="bb-h2">Settings</h2>
   <label><input type="checkbox" id="setPlays"><span><b>Uphill and downhill yardage</b><small>One yard of climb adds one yard.</small></span></label>
@@ -326,9 +329,11 @@
   <button id="windClose" class="bb-btn bb-btn-primary wide">Done</button>
 </dialog>
 <dialog id="viewBox"><h2 class="bb-h2">View</h2><div id="views"></div><div class="row"><button id="fly" class="bb-btn">Fly the hole</button><button id="over" class="bb-btn">From above</button></div><button id="viewClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
-<dialog id="scoreBox"><h2 id="scoreTitle" class="bb-h2"></h2><div id="strokes"></div><div id="card"></div><p id="scoreSum" class="lead"></p><p id="scoreNote" class="fine"></p><details id="parFix"><summary class="fine">Is the par wrong?</summary><div id="parPick" class="seg"></div></details><button id="scoreClose" class="bb-btn wide">Done</button></dialog>
+<dialog id="scoreBox"><h2 id="scoreTitle" class="bb-h2"></h2><div id="scoreWho" hidden></div><div id="strokes"></div><div id="card"></div><p id="scoreSum" class="lead"></p><p id="scoreNote" class="fine"></p><details id="parFix"><summary class="fine">Is the par wrong?</summary><div id="parPick" class="seg"></div></details><button id="scoreFriends" class="bb-btn wide">Play with friends</button><button id="scoreClose" class="bb-btn wide">Done</button></dialog>
 <dialog id="holes"><h2 class="bb-h2">Go to a hole</h2><div id="holeGrid"></div><p class="fine" id="holesNote"></p><button id="holesClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="clubsBox"><h2 class="bb-h2">My clubs</h2><p class="fine">How far you carry each one on a calm, flat day, in yards. Leave out the ones you don’t have.</p><div id="clubList"></div><button id="clubsClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="friendsBox" aria-labelledby="friendsTitle"><h2 id="friendsTitle" class="bb-h2" tabindex="-1" autofocus>Who’s playing?</h2><div id="friendsBody"></div><button id="friendsGo" class="bb-btn bb-btn-primary wide">Play</button><button id="friendsJoin" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button><button id="friendsClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<dialog id="joinBox" aria-labelledby="joinTitle"><h2 id="joinTitle" class="bb-h2" tabindex="-1" autofocus>Join a friend’s round</h2><div id="joinBody"></div><button id="joinClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="courseBox"><div id="courseBody"></div></dialog>
 <dialog id="roundBox"><div id="roundBody"></div></dialog>
 <dialog id="hcpBox"><h2 class="bb-h2">Handicap estimate</h2><div id="hcpBody"></div><button id="hcpClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>

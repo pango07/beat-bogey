@@ -44,7 +44,9 @@ create table if not exists news (
   phones int not null default 0, took int not null default 0, gone boolean not null default false);
 create table if not exists news_seen (
   news text not null references news(id) on delete cascade, player text not null references player(id) on delete cascade, primary key (news, player));
+-- A round friends share, for a week. Names and scores as they typed them, and no accounts. See party.js.
+create table if not exists party (code text primary key, body jsonb not null, v int not null default 1, until timestamptz not null);
 create table if not exists secret (name text primary key, value text not null);
 create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
