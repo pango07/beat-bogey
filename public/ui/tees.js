@@ -46,8 +46,8 @@ export class TeePicker {
   choose() {
     const now = this.on, known = (c) => { const P = this.spots(c); return P && (this.mine().set[c]?.yards || P.reduce((a, q) => a + q.yards, 0)); };
     const more = this.more || MORE.some((c) => c === now || known(c)), list = more ? ALL : TEES;
-    const one = (c) => { const y = known(c), b = el('button', { type: 'button', onclick: () => this.tap(c, !!y) }, dot(c), el('span', {}, el('b', { textContent: c }), el('small', { textContent: y ? `${yd(y)} yards` : 'Not set up yet' }))); b.setAttribute('aria-pressed', c === now); return b; };
-    this.show('Which tees are you playing?', 'Close', false, el('div', { className: 'pegs' }, ...list.map(one)),
+    const one = (c) => { const y = known(c), b = el('button', { type: 'button', onclick: () => this.tap(c, !!y) }, dot(c), el('span', {}, el('b', { textContent: c }), y && el('small', { textContent: `${yd(y)} yards` }))); b.setAttribute('aria-pressed', c === now); return b; };
+    this.show('Which tees are you playing?', 'Close', false, !now && el('p', { textContent: 'Pick a color that’s on your scorecard.' }), el('div', { className: 'pegs' }, ...list.map(one)),
       !more && btn('More colors', () => { this.more = true; this.choose(); }, 'bb-btn wide'), now && btn(`Check the ${now} yardages`, () => this.check(now), 'bb-btn wide'), now && btn('Use the back tees', () => { this.pick(''); $('teesBox').close(); this.io.say('Measuring from the back tees.'); }, 'bb-btn-quiet bb-btn wide'));
   }
   tap(c, known) {
