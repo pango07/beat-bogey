@@ -182,7 +182,8 @@ export class Friends {
     const { code, g: theirs, c } = this.found, now = Date.now(), dev = this.io.newId().slice(0, 12), me = id || this.io.newId().slice(0, 8), g = { ...theirs, code, made: true, me, dev, seen: now }, r = g.day === this.io.today() ? this.io.current(g.course) : null; this.looking = this.getting = true; this.paintJoin();
     if (!(await this.io.get(c))) { this.looking = this.getting = false; this.wrong = 'Couldn’t get the course. Check your signal and try again.'; return this.paintJoin(); }
     change(g, me, id ? { by: dev } : { name, at: now, by: dev }, now); if (id) this.store.set('myname', g.players[id].name); if (r) { g.round = r.id; for (const [h, v] of Object.entries(r.scores)) if (!g.scores[me]?.[h]) put(g, me, h, v, r.edited); }
-    for (const x of this.all) if (x.course === g.course && x.day === g.day && !x.done) { x.done = true; delete x.round; } this.all.push(g); // one card at a time const have = Object.entries(scoresOf(g, me)).map(([h, v]) => ({ id: me, hole: +h, strokes: v })); if (have.length) this.io.mine(g, have); if (g.day !== this.io.today()) g.done = true;
+    for (const x of this.all) if (x.course === g.course && x.day === g.day && !x.done) { x.done = true; delete x.round; } this.all.push(g); // one card at a time
+    const have = Object.entries(scoresOf(g, me)).map(([h, v]) => ({ id: me, hole: +h, strokes: v })); if (have.length) this.io.mine(g, have); if (g.day !== this.io.today()) g.done = true;
     this.names = [...new Set([...people(g, me).filter((p) => p.id !== me).map((p) => p.name), ...this.names])].slice(0, 12); this.store.set('friends', this.names); this.looking = this.getting = false; this.changed(g); this.sync(g); count('friends_joined'); $('joinBox').close(); this.into(g);
   }
   into(g) { if (g.day === this.io.today() && !g.done) this.io.play(g.course); else this.io.look(g); }
