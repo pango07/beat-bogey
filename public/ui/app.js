@@ -109,7 +109,7 @@ const group = () => (S.pack && !S.sim ? friends.live(S.pack.id) : null);
 const skipped = new Set(), nextUp = (g, n) => friends.asks(g, n).find((p) => !skipped.has(`${g.id}|${n}|${p.id}`)), needs = (n) => { const g = group(); return g ? !!nextUp(g, n) : !scores()[n]; };
 $('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join();
 const started = () => { players.began(); players.hello(); };
-function justPlay() { started(); if (!mineIds().size) lookAround(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
+function justPlay() { started(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
 const chose = (choice, then) => () => { count('start_chosen', { choice }); then(); };
 $('goPlay').onclick = $('goPlay2').onclick = chose('play', justPlay); $('goUp').onclick = chose('create_account', () => account.open('up')); $('goIn').onclick = chose('log_in', () => account.open('in'));
 
@@ -655,7 +655,7 @@ const sentTo = new URLSearchParams(location.search).get('open'); if (sentTo) his
 startCounting()?.then(() => guide.ready()); if (app) installed();
 (async () => {
   const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
-  if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
+  if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
   friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); if (store.get('started') && account.on !== false) news.start();
 })();
 offline(); brought = bring(); players.hello();
