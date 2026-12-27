@@ -78,8 +78,15 @@ const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /pu
 const NOBODY = ['GET /party', 'POST /party'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }
 
+/** Roughly where a connection is, usually a city, as Vercel tells us in the request. For the first look at the course list, and never kept. Needs no database. */
+export function around(headers) {
+  const [lat, lon] = ['latitude', 'longitude'].map((k) => parseFloat(headers.get(`x-vercel-ip-${k}`))); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return {};
+  let city = ''; try { city = decodeURIComponent(headers.get('x-vercel-ip-city') || '').slice(0, 60); } catch { /* the list does without the name */ }
+  return { lat: +lat.toFixed(1), lon: +lon.toFixed(1), city };
+}
 export default async function handle(request) {
   const url = new URL(request.url), path = url.pathname.replace(/^\/api/, '');
+  if (request.method === 'GET' && path === '/around') return json(around(request.headers));
   if (!auth) return path === '/me' ? json({ on: false }) : fail(503, 'Accounts aren’t switched on yet.');
   if (path.startsWith('/auth/')) return auth.handler(request);
   const route = routes[`${request.method} ${path}`]; if (!route) return fail(404, 'Nothing here.');

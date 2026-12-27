@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { expand, waiting, find, order } from '../public/core/library.js';
+import { expand, waiting, find, order, area } from '../public/core/library.js';
 import { loadPack } from '../public/core/pack.js';
 import { loadScene } from '../public/core/scene.js';
 import { faults } from '../tools/library/check.mjs';
@@ -26,4 +26,11 @@ test('search: any part of the name or city, accents and order aside; nearest fir
   const L = [{ name: 'Rancho Cañada', city: 'Carmel, CA', lat: 36.5, lon: -121.9 }, { name: 'Torrey Pines, South', city: 'San Diego, CA', lat: 32.9, lon: -117.25 }, { name: 'Pinehurst No. 2', city: 'Pinehurst, NC', lat: 35.2, lon: -79.5 }];
   const n = (t) => find(L, t).map((c) => c.name); assert.deepEqual(n('canada'), ['Rancho Cañada']); assert.deepEqual(n('san diego torrey'), ['Torrey Pines, South']); assert.deepEqual(n('pine'), ['Torrey Pines, South', 'Pinehurst No. 2']); assert.deepEqual(n('ca'), ['Rancho Cañada', 'Torrey Pines, South']); assert.equal(n('  ').length, 3); assert.equal(n('xyz').length, 0);
   assert.deepEqual(order(L, { lat: 33.6, lon: -117.9 }).map((c) => c.name)[0], 'Torrey Pines, South'); assert.equal(order(L, null)[0].name, 'Pinehurst No. 2');
+});
+test('before Near me: the area comes from the connection, rounded, and a useless guess is dropped', async () => {
+  const { default: handle } = await import('../server/app.js'), ask = async (h) => { const r = await handle(new Request('https://golf.test/api/around', { headers: h })); assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'no-store'); return r.json(); };
+  const at = (lat, lon, city) => ({ 'x-vercel-ip-latitude': lat, 'x-vercel-ip-longitude': lon, 'x-vercel-ip-city': city });
+  const home = await ask(at('33.6638', '-117.9047', 'Costa%20Mesa')); assert.deepEqual(home, { lat: 33.7, lon: -117.9, city: 'Costa Mesa' }); assert.match(order([...own, ...list], area(home, own))[0].city, /, CA$/);
+  assert.deepEqual(await ask({}), {}); assert.deepEqual(await ask(at('x', '1', '')), {}); assert.equal((await ask(at('33.7', '-117.9', '%E0%A4%A'))).city, '');
+  assert.equal(area({}, own), null); assert.equal(area(null, own), null); assert.equal(area({ on: false }, own), null); assert.equal(area({ lat: 51.5, lon: -.1, city: 'London' }, own), null);
 });

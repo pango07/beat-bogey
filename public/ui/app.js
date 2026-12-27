@@ -18,7 +18,7 @@ import { Account } from './account.js';
 import { Rounds, ASK } from './rounds.js';
 import { ShotTracker } from './shots.js';
 import { Saved, readPart, keptPars } from './saved.js';
-import { Library, find, order, miles as milesTo } from '../core/library.js';
+import { Library, find, order, miles as milesTo, area } from '../core/library.js';
 import { windOnShot, windAt, bearing, compassName } from '../core/wind.js';
 import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
 import * as move from './move.js';
@@ -109,7 +109,7 @@ const group = () => (S.pack && !S.sim ? friends.live(S.pack.id) : null);
 const skipped = new Set(), nextUp = (g, n) => friends.asks(g, n).find((p) => !skipped.has(`${g.id}|${n}|${p.id}`)), needs = (n) => { const g = group(); return g ? !!nextUp(g, n) : !scores()[n]; };
 $('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join();
 const started = () => { players.began(); players.hello(); };
-function justPlay() { started(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
+function justPlay() { started(); if (!mineIds().size) lookAround(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
 const chose = (choice, then) => () => { count('start_chosen', { choice }); then(); };
 $('goPlay').onclick = $('goPlay2').onclick = chose('play', justPlay); $('goUp').onclick = chose('create_account', () => account.open('up')); $('goIn').onclick = chose('log_in', () => account.open('in'));
 
@@ -138,6 +138,8 @@ async function bring() {
 /* ---------- home ---------- */
 let own = [], retired = [], courses = [], shown = 20, here = store.get('here', null), tab = 'tabPlay'; const saved = new Saved(), failed = new Set(), library = new Library(), packs = {};
 const nearest = (list) => order(list, here);
+/** Until you tap Near me, the list starts from the area your connection seems to be in. It's a guess, so it's never saved, and shows no miles. */
+let guess = null, guessing = false;
 /** The app's own courses, the library, and any saved course that has since left the library. */
 function gather() { const known = store.get('known', {}), ids = new Set(own.map((c) => c.id)); courses = [...own]; for (const c of [...library.ready, ...Object.values(known)]) if (!ids.has(c.id)) { ids.add(c.id); courses.push(c); } }
 /** Saved and played courses are written down here too, so they open and score even without the library's list. */
@@ -161,10 +163,16 @@ function paintTab() {
 }
 /** Brings saved courses up to date when the library has a better copy. */
 function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
+let noFix = ''; // why Near me didn't work
 /** Only asks for your position when you tap. After that it keeps the list in order by itself. */
 async function locate(ask) {
   const ok = ask || (await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state === 'granted'; if (!ok || !navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition((p) => { seen(p.coords.latitude, p.coords.longitude); repaint(); }, () => { if (ask) $('near').textContent = 'No GPS yet'; }, { maximumAge: 10 * 60e3, timeout: 20e3 });
+  navigator.geolocation.getCurrentPosition((p) => { seen(p.coords.latitude, p.coords.longitude); repaint(); }, (e) => { if (ask) { noFix = e.code === 1 ? 'Location is off for this site, so search by course or city. ' : 'No GPS here yet. Search by course or city, or try again. '; $('near').textContent = 'Near me'; paintLibrary(); } }, { maximumAge: 10 * 60e3, timeout: 20e3 });
+}
+/** Asks once, and the list waits two seconds at most. After that it's by name, and it doesn't move under your finger. */
+function lookAround() {
+  if (here || guess || guessing || navigator.onLine === false) return; guessing = true; const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 2000);
+  fetch('api/around', { cache: 'no-store', signal: stop.signal }).then((r) => (r.ok ? r.json() : null)).then((g) => { guess = g; }).catch(() => { /* by name, then */ }).finally(() => { clearTimeout(timer); guessing = false; if (!$('library').hidden) paintLibrary(); });
 }
 function seen(lat, lon) { here = { lat: +lat.toFixed(3), lon: +lon.toFixed(3) }; store.set('here', here); }
 const away = (c) => { const m = here && milesTo(c, here); return m === null ? '' : m < 10 ? `${m.toFixed(1)} mi` : `${Math.round(m).toLocaleString()} mi`; };
@@ -200,24 +208,24 @@ function openCourse(c) {
 }
 
 /* ---------- picking a course ---------- */
-async function openLibrary() { screen('library'); shown = 20; await load(); paintLibrary(); locate(false); }
+async function openLibrary() { screen('library'); shown = 20; noFix = ''; lookAround(); await load(); paintLibrary(); locate(false); }
 $('libBack').onclick = () => home();
 function paintLibrary() {
-  const text = $('find').value.trim(), hits = nearest(find(courses, text)), late = text ? find(library.wait, text) : [], list = [...hits, ...nearest(late)];
+  const text = $('find').value.trim(), spot = here || area(guess, courses), wait = !text && !here && (guessing || (!!guess && library.state === 'none')), hits = wait ? [] : order(find(courses, text), spot), late = text ? find(library.wait, text) : [], list = [...hits, ...order(late, spot)];
   $('found').replaceChildren(...list.slice(0, shown).map((c) => {
     if (c.why) return el('li', { className: 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: `${c.city}. ${c.why}` })));
     const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => open(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
     return el('li', {}, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ') }), el('span', { className: 'end' }, b), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
   }));
-  $('nothing').hidden = !!list.length; $('near').hidden = !!here || !navigator.geolocation;
-  const n = own.length + library.ready.length; $('restNote').textContent = `${n > own.length ? `${n.toLocaleString()} courses. ` : library.state === 'missing' ? 'The full list needs signal the first time. ' : ''}Get one on Wi-Fi and it works with no signal.`;
+  $('nothing').hidden = !!list.length || wait; $('near').hidden = !!here || !navigator.geolocation;
+  const n = own.length + library.ready.length; $('restNote').textContent = wait ? 'Finding courses around you.' : `${noFix || (here || text ? '' : spot ? `Starting ${spot.city ? `around ${spot.city}` : 'in your area'}, a guess from your connection. Tap Near me for the closest. ` : navigator.geolocation ? 'Tap Near me to see the closest first. ' : '')}${n > own.length ? `${n.toLocaleString()} courses. ` : library.state === 'missing' ? 'The full list needs signal the first time. ' : ''}Get one on Wi-Fi and it works with no signal.`;
   $('showMore').hidden = list.length <= shown; $('showMore').textContent = `Show more of ${list.length.toLocaleString()}`; $('landCount').textContent = `${n.toLocaleString()} US courses`;
 }
 async function keep(list) {
   navigator.storage?.persist?.(); const queue = [...list], next = async () => { for (let c; (c = queue.shift());) { failed.delete(c.id); const job = saved.save(c); repaint(); try { await job; note([c]); } catch { failed.add(c.id); } repaint(); } };
   await Promise.all([next(), next(), next()]); weather.refresh(windy());
 }
-$('find').oninput = () => { shown = 20; paintLibrary(); }; $('showMore').onclick = () => { shown += 40; paintLibrary(); }; $('near').onclick = () => { $('near').textContent = 'Finding you'; locate(true); };
+$('find').oninput = () => { shown = 20; paintLibrary(); }; $('showMore').onclick = () => { shown += 40; paintLibrary(); }; $('near').onclick = () => { noFix = ''; $('near').textContent = 'Finding you'; locate(true); };
 
 /* ---------- you ---------- */
 function paintMe() {

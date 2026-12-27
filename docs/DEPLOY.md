@@ -62,3 +62,5 @@ The first screen, the privacy page and the terms. `vercel.json` sends `X-Robots-
 Without accounts, it's a folder of plain files. Run `npm run build` and put `public/` on any web host. GPS and offline only work over https.
 
 With accounts, `api/index.js` is one function that takes a standard web `Request` and answers with a `Response`. `server/dev.js` shows it running on plain Node.
+
+The course list opens near a new player because Vercel says which city a connection seems to be in (`/api/around` in `server/app.js`). Other hosts don't send those headers, so there the list is by name until someone taps Near me.
