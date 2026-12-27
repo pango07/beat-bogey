@@ -1,6 +1,7 @@
 // Saves three days of hourly wind for every course while there is a signal, so it still works without one.
 // Only the courses' own published locations are sent, never yours. National Weather Service, open data, free for any use.
 import { hourly } from '../core/wind.js';
+import { forecasts } from '../core/library.js';
 const API = 'https://api.weather.gov/', FRESH = 10 * 60e3, WEEK = 7 * 864e5;
 const key = (c) => `${c.lat.toFixed(2)},${c.lon.toFixed(2)}`;
 async function get(url) {
@@ -20,7 +21,7 @@ export class Weather {
     try { this.spots[k] = { ...hourly(await get(g.url)), at: Date.now() }; } catch (e) { delete this.grids[k]; throw e; }
   }
   async refresh(courses, force = false) {
-    const due = [...new Set(courses.map(key))].filter((k) => force || !this.spots[k] || Date.now() - this.spots[k].at > FRESH);
+    const due = [...new Set(courses.filter(forecasts).map(key))].filter((k) => force || !this.spots[k] || Date.now() - this.spots[k].at > FRESH);
     if (this.busy || !due.length) return;
     this.busy = true; this.state = 'busy'; this.changed();
     const r = await Promise.allSettled(due.map((k) => this.load(k))); // no signal: the saved hours stay

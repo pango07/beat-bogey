@@ -2,6 +2,11 @@
 // The app ships with a short list of its own. The long list is fetched once and kept, so searching works with no signal.
 // Format: docs/COURSE_FORMAT.md, "golflibrary/1".
 
+/** The last part of a course's place: a US state, a Canadian province, or a country's name. */
+export const region = (city) => city.split(', ').pop();
+const PROVINCES = { AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', NS: 'Nova Scotia', NT: 'Northwest Territories', NU: 'Nunavut', ON: 'Ontario', PE: 'Prince Edward Island', QC: 'Quebec', SK: 'Saskatchewan', YT: 'Yukon' };
+/** The National Weather Service covers the US and nowhere else. */
+export const forecasts = (c) => { const r = region(c.city); return r.length === 2 && !PROVINCES[r]; };
 /** One line of the long list, in the shape the rest of the app uses. */
 export function expand([id, name, city, lat, lon, pars, yards, flight, kb, v, access], base = '') {
   const p = Array.from(pars, Number);
@@ -17,10 +22,10 @@ export const waiting = ([name, city, lat, lon, why], i) => ({ id: `waiting-${i}`
 export const still = (wait, courses) => wait.filter((w) => !courses.some((c) => c.name === w.name && miles(c, w) < 2));
 
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '');
-/** Every word has to start some word of the name, the city or the state. */
+/** Every word has to start some word of the name, the city, the state or the country. */
 export function find(list, text) {
   const want = plain(text).split(/[\s,.-]+/).filter(Boolean); if (!want.length) return list;
-  return list.filter((c) => { const words = (c.words ||= ' ' + plain(`${c.name} ${c.city}`).replace(/[\s,.()/&-]+/g, ' ')); return want.every((w) => words.includes(' ' + w)); });
+  return list.filter((c) => { const words = (c.words ||= ' ' + plain(`${c.name} ${c.city} ${PROVINCES[region(c.city)] ? `${PROVINCES[region(c.city)]} Canada` : ''}`).replace(/[\s,.()/&-]+/g, ' ')); return want.every((w) => words.includes(' ' + w)); });
 }
 export const miles = (c, here) => Math.hypot((c.lat - here.lat) * 69.1, (c.lon - here.lon) * 69.1 * Math.cos((here.lat * Math.PI) / 180));
 /** Nearest first when we know where you are, or else by name. Ready courses come before ones that aren't, unless you searched. */

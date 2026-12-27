@@ -8,7 +8,7 @@ const ready = [c('Pretend Pines North', 'San Diego, CA', 32.9, -117.2), c('Prete
 
 test('one course, however it’s spelled', () => {
   assert.equal(core('The Pelican Hill Golf Club & Resort'), 'pelican hill'); assert.equal(core('Pelican Hills'), 'pelican hill'); assert.equal(core('The Golf Club'), 'the golf club', 'a name made of nothing else keeps it'); assert.equal(core('Rancho Cañada'), 'rancho canada');
-  for (const [t, want] of [['Reno, NV', ['reno', 'NV']], ['reno nevada', ['reno', 'NV']], ['Fargo, North Dakota', ['fargo', 'ND']], ['Virginia Beach, West Virginia', ['virginia beach', 'WV']], ['tx', ['', 'TX']], ['Reno', ['reno', '']], ['', ['', '']], ['Kansas City, MO', ['kansas city', 'MO']]]) assert.deepEqual(Object.values(place(t)), want, t);
+  for (const [t, want] of [['Reno, NV', ['reno', 'NV']], ['reno nevada', ['reno', 'NV']], ['Fargo, North Dakota', ['fargo', 'ND']], ['Virginia Beach, West Virginia', ['virginia beach', 'WV']], ['tx', ['', 'TX']], ['Reno', ['reno', '']], ['', ['', '']], ['Kansas City, MO', ['kansas city', 'MO']], ['Auckland, New Zealand', ['auckland', 'NZ']]]) assert.deepEqual(Object.values(place(t)), want, t);
   assert.ok(alike('stone ridge', 'stoneridge') && alike('pelican hill', 'pelcan hill') && alike('adrian', 'adrain')); for (const [a, b] of [['pine north', 'pine south'], ['oak east', 'oak west'], ['pine 1', 'pine 2'], ['lake', 'lark'], ['oak hill', 'oak']]) assert.ok(!alike(a, b), `${a} and ${b} are two courses`);
 });
 test('a typed name finds the course on our list, but only when there’s no doubt', () => {

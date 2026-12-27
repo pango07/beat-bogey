@@ -17,7 +17,7 @@ The two scales are WGS84 values at the course, stored so no projection library i
 | --- | --- |
 | `format`, `id`, `name`, `city`, `built` | Identity |
 | `origin` | `lat`, `lon`, `mPerDegLat`, `mPerDegLon` |
-| `flight` | `start`, `end`, `source`, `density` of the elevation survey. Show it with every green |
+| `flight` | `start`, `end`, `source`, `density` of the elevation survey. Show it with every green. In Canada `start` and `end` are null, because the survey doesn't say when each spot was flown |
 | `card` | `tees`, `sources`, `notes`. `from: "map"` means there was no scorecard: pars are OpenStreetMap's and the one tee, `Map`, is measured. Every course here but one is like that. `"traced"` means it was drawn by hand from aerial photos and terrain, with par and stroke index off the card. Tell the player |
 | `holes` | 9 or 18, see below |
 | `access` | Only when it isn't open to everyone: `Private` or `Military` |
@@ -58,7 +58,7 @@ In the library the ground cells are 3 m with 5 cm units, the land around is 40 m
 
 `library/catalog.json` lists every course that can be downloaded. `library/<id>.json` is one course: `{course, ground, trees}`, holding the three files above.
 
-`courses` rows, to keep a long list small: `[id, name, city, lat, lon, pars, yards, flight, kb, version, access?]`. `pars` is one digit a hole. `version` is the start of the file's SHA-256, so an app can tell its saved copy is old. `base` goes in front of `library/<id>.json`, so the files can move to other storage without a new app. An id never changes once it's published, because scores hang on it.
+`courses` rows, to keep a long list small: `[id, name, city, lat, lon, pars, yards, flight, kb, version, access?]`. `pars` is one digit a hole. `flight` is empty where the survey gives no date. `city` ends in a US state, a Canadian province or a country's name. `version` is the start of the file's SHA-256, so an app can tell its saved copy is old. `base` goes in front of `library/<id>.json`, so the files can move to other storage without a new app. An id never changes once it's published, because scores hang on it.
 
 `library/waiting.json` lists courses that aren't ready: `[name, city, lat, lon, reason]`. Reasons are `holes`, `numbers`, `greens`, `par`, `survey` and `check`; `core/library.js` has the words for each.
 

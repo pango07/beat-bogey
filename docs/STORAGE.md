@@ -72,4 +72,4 @@ Already how it works: rounds live in `gg.rounds` and stay until the player delet
 
 ## Where course files live
 
-`public/courses/` and `public/scenes/` hold the 27 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because the whole country is over 2 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses), one archive a state. `base` in `catalog.json` lets them live at another address later without a new app.
+`public/courses/` and `public/scenes/` hold the 27 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because all of it is over 2 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses), one archive a state or province. `VERSION` in `tools/courses.mjs` names the exact version the app gets, so putting an older app back brings its courses back too. `base` in `catalog.json` lets them live at another address later without a new app.
