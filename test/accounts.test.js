@@ -29,8 +29,8 @@ test('accounts', { skip: !DB && 'no TEST_DATABASE_URL' }, async (t) => {
     await al('POST', '/sync', { rounds: [round('jo-round-1', { 1: 1 }, { edited: now + 9000 }), round('al-round-1', { 1: 6 })], gone: ['jo-round-1'] }); r = await jo('POST', '/sync', {}); assert.equal(r.rounds.length, 1); assert.equal(r.rounds[0].scores[1], 5, 'someone else can’t change it');
   });
   await t.test('a round on a course that came off the app still saves, and comes back', async () => {
-    const r = await al('POST', '/sync', { rounds: [round('al-round-old', { 1: 5, 18: 4 }, { course: 'coto-north', tee: { rating: 71.2 } })] }); assert.equal(r.refused, 0); assert.deepEqual(r.rounds.find((x) => x.id === 'al-round-old').tee, { rating: 71.2 });
-    assert.equal((await al('GET', '/board?course=coto-north&day=2026-12-25')).status, 400); await al('POST', '/sync', { gone: ['al-round-old'] });
+    const r = await al('POST', '/sync', { rounds: [round('al-round-old', { 1: 5, 18: 4 }, { course: 'los-coyotes-lake-valley', tee: { rating: 71.2 } })] }); assert.equal(r.refused, 0); assert.deepEqual(r.rounds.find((x) => x.id === 'al-round-old').tee, { rating: 71.2 });
+    assert.equal((await al('GET', '/board?course=los-coyotes-lake-valley&day=2026-12-25')).status, 400); await al('POST', '/sync', { gone: ['al-round-old'] });
   });
   await t.test('leaderboard, hiding, deleting', async () => {
     let b = await al('GET', '/board?course=oak-creek&day=2026-12-25'); assert.deepEqual(b.today.map((x) => x.name), ['jo', 'al']); assert.ok(!JSON.stringify(b).includes('@'), 'no emails on the board');
