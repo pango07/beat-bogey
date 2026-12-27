@@ -79,6 +79,7 @@ if (q.get('soft')) { // no graphics chip here: draw the 3D slowly in JavaScript,
 if (q.get('view')) { const o = JSON.parse(localStorage.getItem('gg.opt') || '{}'); o.view = q.get('view'); localStorage.setItem('gg.opt', JSON.stringify(o)); }
 if (q.get('accounts')) (await import('./test-accounts.js')).install(q.get('accounts'));
 const lib = document.createElement('script'); lib.type = 'module'; lib.src = 'ui/app.js'; document.body.append(lib);
+if (q.get('scores')) document.head.append(Object.assign(document.createElement('style'), { textContent: '*{scrollbar-width:none}:focus{outline:0!important}' })); // for pictures
 if (q.get('with')) (async () => { // &with=Ann,Bo puts friends on the round, the way a person does
   const $ = (id) => document.getElementById(id), box = $('friendsBox'); while (!$('scoreBtn').offsetParent) await new Promise((r) => { setTimeout(r, 100); }); $('menuFriends').click();
   for (const name of q.get('with').split(',')) { const i = box.querySelector('[aria-label="Friend’s name"]'); if (!i) break; i.value = name; i.form.requestSubmit(); } if (!q.has('stay')) box.close();
