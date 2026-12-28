@@ -6,7 +6,8 @@ import { expand, waiting, still, find, order, area, forecasts, miles } from '../
 import { loadPack, missing } from '../public/core/pack.js';
 import { greenDistances } from '../public/core/yardage.js';
 import { loadScene } from '../public/core/scene.js';
-import { lengthFrom } from '../public/core/tees.js';
+import { lengthFrom, mapped, place } from '../public/core/tees.js';
+import { Known } from '../public/core/requests.js';
 import { faults } from '../tools/library/check.mjs';
 import { archive } from '../tools/library/archive.mjs';
 const dir = new URL('../public/library/', import.meta.url), raw = (f) => readFileSync(new URL(f, dir)), cat = JSON.parse(raw('catalog.json')), list = cat.courses.map((r) => expand(r, cat.base)), late = JSON.parse(raw('waiting.json')).courses.map(waiting);
@@ -69,4 +70,15 @@ test('Newport Beach Golf Course, drawn by hand: every hole plays, and starts fro
   assert.deepEqual(faults(p, loadScene(rd('scenes/newport-beach-gc.json'), rd('scenes/newport-beach-gc-trees.json').trees)), []);
   const card = [146, 108, 90, 294, 113, 115, 279, 134, 152, 207, 129, 93, 156, 146, 320, 271, 235, 218];
   p.holes.forEach((h, i) => { const off = Math.abs(lengthFrom(h.line[0], h) - card[i]); assert.ok(off < 6, `hole ${h.n} is ${off} yards off`); });
+});
+test('River Birch Golf Course in Star, drawn by hand: every hole plays, and four of the card’s five tees are where the card says', () => {
+  const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), id = 'river-birch-golf-course-id', p = loadPack(rd(`courses/${id}.json`)); assert.deepEqual(faults(p, loadScene(rd(`scenes/${id}.json`), rd(`scenes/${id}-trees.json`).trees)), []);
+  const card = { Black: [501, 374, 396, 167, 356, 421, 360, 191, 543, 527, 466, 403, 214, 179, 346, 384, 337, 591], Blue: [471, 350, 374, 157, 347, 385, 347, 171, 504, 494, 443, 360, 188, 168, 319, 378, 313, 533], White: [463, 312, 351, 144, 278, 376, 317, 149, 448, 486, 434, 348, 158, 162, 314, 347, 305, 487], Red: [432, 246, 253, 122, 264, 337, 276, 130, 412, 378, 304, 281, 117, 103, 221, 260, 235, 432] };
+  const m = mapped(rd('tees.json').courses[id], p.holes); assert.deepEqual(Object.keys(m), Object.keys(card)); for (const c in card) for (const [i, t] of place(p.holes, {}, m[c]).entries()) assert.ok(Math.abs(t.yards - card[c][i]) < 10, `${c} on hole ${i + 1} is ${t.yards}, and the card says ${card[c][i]}`);
+  p.holes.forEach((h, i) => assert.ok(Math.abs(lengthFrom(h.line[0], h) - card.Black[i]) < 6, `hole ${h.n}`)); assert.equal(p.holes.reduce((a, h) => a + h.par, 0), 72);
+});
+test('whoever asked for River Birch in Star hears it’s in, picked or typed, and not about the one in South Carolina', () => {
+  const row = waiting(['River Birch Golf Course', 'Star, ID', 43.724, -116.464, 'holes'], 0), other = { name: 'River Birch Golf Course', city: 'Bamberg County, SC', lat: 33.314, lon: -81.022 }, known = new Known([...own, other], [row]);
+  for (const [name, city] of [[row.name, row.city], ['River Birch', 'Star, Idaho'], ['river birch gc', 'star id']]) { const c = known.match({ name, city }); assert.ok(c.open && c.city === 'Star, ID', name); }
+  assert.deepEqual(still([row], own), []);
 });
