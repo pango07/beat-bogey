@@ -84,7 +84,7 @@ export class ShotTracker {
     const there = this.there && this.io.target(); if (this.want && !again) { this.want = 0; return this.io.render(); }
     if (!there && !this.io.steady()) { if (!this.want) { this.want = Date.now(); this.io.render(); } return; } // a second or two under trees: mark it as soon as GPS settles
     this.want = 0; if (X.kind !== 'live') return this.early(n, me);
-    const p = there ? [...there] : this.t.here(me), meant = this.io.club(), q = this.t.mark(n, p, me); if (!q) return; this.meant = meant; this.there = false; this.io.aimed(null); this.io.judge(p, yards(q.d)); this.io.marked(); this.touched();
+    const p = there ? [...there] : this.t.here(me), meant = this.io.club(), q = this.t.mark(n, p, me); if (!q) return; this.meant = meant; this.there = false; this.io.aimed(null); this.io.say(''); this.io.judge(p, yards(q.d)); this.io.marked(); this.touched();
   }
   /** Record shot, tapped before you've gone anywhere. There's no shot yet, so it takes this as where you hit from. */
   early(n, me) {
