@@ -1,0 +1,19 @@
+name: iPhone app
+# Builds the iPhone app and runs its tests on GitHub's own Macs, which are free for a public repo. It never signs or sends the app anywhere.
+on:
+  push:
+    branches: [iphone-app]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && swift --version
+      - run: swift test --package-path ios/BogeyCore
