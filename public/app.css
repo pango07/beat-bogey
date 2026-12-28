@@ -221,6 +221,7 @@ body:has(:is(#play,#phone):not([hidden])) #cookies{display:none} /* never over t
   #putt b{font-size:28px}#play.green.ongreen #putt b{font-size:44px}#play.green #nums .mid b{font-size:44px}#play.green #nums .side b{font-size:32px}#stage #mini{display:none}#ask p{font-size:19px;margin-bottom:5px}
 }
 @media (max-height:640px){#play:has(#hitAsk:not([hidden])) #teeBtn{display:none}}
+@media (max-height:740px){#shotRow:has(#hitAsk:not([hidden]))~#planRow{display:none}} /* no room for both: the club first, and the plan once that's answered */
 
 /* ---------- sheets ---------- */
 dialog{border:var(--bb-stroke) solid var(--bb-outline);border-radius:var(--bb-r-l);background:var(--bb-bg);color:var(--bb-text);padding:20px;width:min(480px,100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}
