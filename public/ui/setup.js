@@ -64,7 +64,7 @@ export class Setup {
       const e = row('from', 'Start on', '', [`Hole ${way[0]}`], () => { this.grid = !this.grid; this.paint(); }, grid); e.firstChild.setAttribute('aria-expanded', !!this.grid); rows.push(e);
     }
     if (!P.open) {
-      const on = io.picker.on, H = P.holes.slice(a - 1, b), yd = H.reduce((t, h) => t + (h.from?.yards ?? Object.values(h.yards)[0]), 0), about = H.some((h) => h.from?.about || h.straight);
+      const on = io.picker.on, H = P.holes.slice(a - 1, b), typed = b - a + 1 === n && on && io.picker.mine().set[on]?.yards, yd = typed || H.reduce((t, h) => t + (h.from?.yards ?? Object.values(h.yards)[0]), 0), about = !typed && H.some((h) => h.from?.about || h.straight);
       rows.push(row('tees', 'Your tees', yd ? `${about ? 'About ' : ''}${Math.round(yd).toLocaleString('en-US')} yards` : '', on ? [io.picker.dot(), on] : ['Back tees'], () => io.picker.open()));
     }
     const names = g ? io.people(g) : []; rows.push(row('who', 'Who’s playing', g?.code ? 'Sharing scores' : '', [names.length ? `You${names.length < 2 ? ' and' : ','} ${some(names)}` : 'Just you'], () => io.friends(this.id)));

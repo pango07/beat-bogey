@@ -60,7 +60,7 @@ export class Friends {
   /** Somebody else started it, so they picked the holes. */
   joined(g) { return people(g)[0]?.id !== g.me; }
   /** Playing on after it was finished. */
-  again(round) { const g = this.of(round); if (!g || g.day !== this.io.today() || this.live(g.course)) return null; g.done = false; this.changed(g); return g; }
+  reopen(round) { const g = this.of(round); if (!g || g.day !== this.io.today() || this.live(g.course)) return null; g.done = false; this.changed(g); return g; }
   changed(g) { this.keep(); if (!g.code || g.ended) return; g.dirty = (g.dirty || 0) + 1; this.keep(); clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(g), SOON); }
 
   /* ---------- the other phones ---------- */

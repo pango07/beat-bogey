@@ -62,7 +62,7 @@ const account = new Account(store, {
   boards: () => { const list = courses.filter((c) => !c.open), near = nearest(list).slice(0, 30); return [...new Set([...list.filter((c) => mineIds().has(c.id)), ...near])]; }, mine: () => mineIds(),
   clubs: () => (Object.keys(store.get('clubs', {})).length || store.get('bagAt', 0) ? { clubs: store.get('clubs', {}), edited: store.get('bagAt', 0) || 1 } : undefined),
   setClubs(b) { store.set('clubs', b?.clubs || {}); store.set('bagAt', b?.edited || 0); clubs = bag(b?.clubs || {}); S.club = null; render(); },
-  painted: () => { if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, seen: (name) => saw(name), entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); },
+  painted: () => { setup.paint(); if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, seen: (name) => saw(name), entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); },
 });
 /** A course with the pars the player corrected. A round keeps the pars it was played with. A retired course has pars only if this device still does. */
 const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
@@ -304,7 +304,7 @@ async function play(id) {
 /** Back from the setup screen in the middle of a round. A hole that isn't in it anymore gives way to the first one without a score. */
 function backToHole() { screen('play'); const way = holeOrder(plan(), S.pack.holes.length, scores()); if (!way.includes(S.n)) { setHole(upNext(), false); S.auto.choose(S.n); } map.force = true; actSig = ''; render(); }
 /** The other nine too, after finishing one: the same round, opened again. */
-function playOn(r) { const n = courseOf(r.course).pars.length, more = extend(r, n), g = friends.again(r.id); delete r.done; delete r.nine; delete r.from; Object.assign(r, more); changed(r); if (g) friends.setPlan(g, more); open(r.course); }
+function playOn(r) { const n = courseOf(r.course).pars.length, more = extend(r, n), g = friends.reopen(r.id); delete r.done; delete r.nine; delete r.from; Object.assign(r, more); changed(r); if (g) friends.setPlan(g, more); open(r.course); }
 /** Which holes this round is. Practice is always the whole course. */
 const plan = () => (S.sim ? null : setup.plan(S.pack.id)), way = () => holeOrder(plan(), S.pack.holes.length, S.sim ? null : scores());
 /** The hole played after n. A hole that isn't in the round goes to the next number. */
