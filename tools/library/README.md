@@ -28,7 +28,7 @@ Run from an empty working folder, calling the scripts by their path. First build
 | 6 | `boxes.py`, `features.py base water`, `features.py base land`, `features.py transportation segment`, `ocean.py` | Water, woods and paths near those courses | 4 min |
 | 7 | `jobs.py path/to/public/courses/index.json` | One job file a course. `ids.json` (here, in the repo) keeps every id for good, because scores hang on them | 3 min |
 | 8 | `run.py jobs lib 9` | Builds and checks. Safe to stop and restart | about 2 a second |
-| 9 | `check.mjs lib 4` | Runs the app's own code over each build | 6 a second |
+| 9 | `check.ts lib 4` | Runs the app's own code over each build | 6 a second |
 | 10 | `publish.py lib path/to/public` | One file a course, the catalog, and the list of what isn't ready | 3 min |
 | 11 | `tees.py path/to/public/library path/to/public/courses path/to/public/tees.json` | Tee colors, where the map has them. Uses step 3's `land_use.parquet` | 1 min |
 
@@ -45,7 +45,7 @@ python3 fixes.py path/to/tools/library/fixes      # pars and numbers read off a 
 python3 fill.py && python3 group.py
 python3 jobs.py path/to/public/courses/index.json path/to/public/library/catalog.json
 GROUND=CA python3 run.py jobs lib 9               # US, CA or NZ: whose height survey
-node check.mjs lib 4
+node check.ts lib 4
 python3 combine.py path/to/public/library .       # adds what passed, and takes it off the waiting list
 ```
 
@@ -70,7 +70,7 @@ Hole numbers are never guessed. If the map doesn't settle which hole is which, t
 ```
 python3 unnumbered.py path/to/public/library/ ojobs
 GROUND=CA python3 run.py ojobs olib 9
-node check.mjs olib 4
+node check.ts olib 4
 python3 combine.py --open path/to/public/library .
 node settled.mjs path/to/public/library
 ```
@@ -113,7 +113,7 @@ So expect about one wrong par in every eight courses or so, and tell the player 
 
 ## Sharing a new build
 
-With OUT a copy of [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses), `node tools/library/pack.mjs OUT` puts new and changed courses in the next archive of their state, like `CA-2.tar.gz`, and leaves the ones that are there alone, so the repo grows only by what's new. Commit everything in OUT, then put that commit's number in `VERSION` in `tools/courses.mjs`. The app takes its courses from there, so a commit to the courses repo changes nothing by itself. Don't rewrite its history: older versions of the app point at older commits. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.
+With OUT a copy of [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses), `node tools/library/pack.ts OUT` puts new and changed courses in the next archive of their state, like `CA-2.tar.gz`, and leaves the ones that are there alone, so the repo grows only by what's new. Commit everything in OUT, then put that commit's number in `VERSION` in `tools/courses.ts`. The app takes its courses from there, so a commit to the courses repo changes nothing by itself. Don't rewrite its history: older versions of the app point at older commits. The files are ODbL, so [DATA-LICENSE.md](../../DATA-LICENSE.md) goes in every archive.
 
 ## Drawing a course by hand
 
@@ -121,7 +121,7 @@ For a course the map has only half of. `traced.py` builds one GeoJSON from `trac
 
 ```
 python3 tools/library/traced.py newport-beach-gc "Newport Beach Golf Course" "Newport Beach, CA" public
-python3 tools/build_index.py && node tools/stamp.mjs
+python3 tools/build_index.py && node tools/stamp.ts
 ```
 
 `build_index.py` also dates a course the first time it sees it, which puts it under "Recently added" in the app.

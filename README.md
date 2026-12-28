@@ -40,7 +40,7 @@ Open [beatbogey.com](https://www.beatbogey.com) on your phone and tap **Just get
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 22.9 or newer, and Git.
+You need [Node.js](https://nodejs.org) 22.18 or newer, and Git.
 
 ```
 git clone https://github.com/pango07/beat-bogey.git
@@ -99,7 +99,7 @@ Play a round and [tell us what was off](https://github.com/pango07/beat-bogey/is
 
 - **Code:** [MIT](LICENSE). Use it for anything.
 - **Course data:** [Open Database License](DATA-LICENSE.md). Use it for anything, keep the credit, and share your changes to it the same way. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Heights: U.S. Geological Survey. Trees: Meta and World Resources Institute, CC BY 4.0.
-- **In the box:** [three.js](public/vendor/LICENSE-three.txt) (MIT). Builds with PostHog turned on add [posthog-js](https://github.com/PostHog/posthog-js) (Apache 2.0 and MIT). Kanit and Barlow [fonts](public/fonts) (SIL Open Font License).
+- **In the box:** [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react) and [three.js](public/vendor/LICENSE-three.txt) (all MIT). Builds with PostHog turned on add [posthog-js](https://github.com/PostHog/posthog-js) (Apache 2.0 and MIT). Kanit and Barlow [fonts](public/fonts) (SIL Open Font License).
 - **Name and logo:** not included. If you run your own version for other people, give it your own name and logo.
 
 Beat Bogey isn't connected with 18Birdies. That name belongs to its owner. The handicap here is an estimate, not an official one.

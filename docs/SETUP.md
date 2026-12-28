@@ -2,7 +2,7 @@
 
 Play on a course opens **Set up your round** before the first hole: how many holes, where you start, your tees, who's playing and what to keep. Everything already says what it was last time, so a regular player taps the one orange button.
 
-`public/core/setup.js` has the sums and `public/ui/setup.js` the screen.
+`lib/core/setup.ts` has the sums and `lib/ui/setup.ts` the screen.
 
 ## When it's skipped
 
@@ -44,6 +44,6 @@ They go to the account with the round, in the `extra` column. An app that saves 
 - **The end.** The round finishes by itself when every hole in it has a score. After a nine, the results have a button to play the other nine too: the same round, opened again.
 - **Handicap.** Already right: a full nine counts, and pairs up with the next one.
 - **Leaderboard.** Today says "front 9" next to the score. Best rounds takes full rounds only. A hidden round is on none of the boards, for anyone.
-- **Friends.** The holes belong to the card, `plan` in `core/group.js`, so they're the same for everyone on it. The newest change wins.
+- **Friends.** The holes belong to the card, `plan` in `core/group.ts`, so they're the same for everyone on it. The newest change wins.
 
 Courses with 9 holes only ask where you start. Courses whose holes you number yourself have no tees to pick and no leaderboard.

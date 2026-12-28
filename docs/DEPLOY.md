@@ -48,35 +48,35 @@ Players can request a course, and the same **Growth** page shows the owner which
 At the end of a round the app asks for one to five stars, then whether they'd rather have it as an iPhone app or keep it as it is. Android phones only get the stars. **Growth** shows the owner the totals.
 
 - **When:** on the results screen, after the last score or Finish round. Not in practice, and never during a round.
-- **Skipping:** Done, or just not answering. It comes up after three rounds at most (`TIMES` in `public/core/ratings.js`), and never again once they've answered.
+- **Skipping:** Done, or just not answering. It comes up after three rounds at most (`TIMES` in `lib/core/ratings.ts`), and never again once they've answered.
 - **No signal:** the answer waits on the phone and goes out later. No account needed.
 - **Counting:** one browser counts once, and its last answer is the one that counts. One internet address can add ten new ones an hour.
 - **What's kept:** the stars, the pick, the time and a random number made for this. Never the course, the scores or the account.
 
-It's one short call for each player who answers, and about 100 bytes. Without a database it doesn't ask. `public/ui/rate.js` has the screens, and `server/ratings.js` the storage.
+It's one short call for each player who answers, and about 100 bytes. Without a database it doesn't ask. `lib/ui/rate.ts` has the screens, and `server/ratings.ts` the storage.
 
 ## Messages to players
 
-**Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. `server/news.js`.
+**Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. `server/news.ts`.
 
-Notifications go through the push service of whoever made the browser (Apple, Google, Mozilla or Microsoft), scrambled so only that phone can read them. `server/webpush.js` does it, and only ever sends to those four.
+Notifications go through the push service of whoever made the browser (Apple, Google, Mozilla or Microsoft), scrambled so only that phone can read them. `server/webpush.ts` does it, and only ever sends to those four.
 
 ## Before other people use it
 
 - Give it your own name and logo. The MIT license doesn't cover ours.
-- Rewrite `public/help.html`, `public/privacy.html` and `public/terms.html`. They describe beatbogey.com, not your site, and send people to our mailbox. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
+- Rewrite the help page, the privacy page and the terms, in `app/(docs)/`. They describe beatbogey.com, not your site, and send people to our mailbox. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
 - Keep the map credits on the start screen and in About. The [course data's license](../DATA-LICENSE.md) needs them.
-- The handicap estimate is our own math, not the official formula. `METHOD` in `public/core/handicap.js` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
-- Search engines are told to stay away from every address but `www.beatbogey.com`. To have yours found, put your address in place of ours in `vercel.json`, `public/robots.txt`, `public/sitemap.xml`, and the `canonical` and `og:` lines at the top of `public/index.html`, `public/help.html`, `public/privacy.html` and `public/terms.html`.
+- The handicap estimate is our own math, not the official formula. `METHOD` in `lib/core/handicap.ts` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
+- Search engines are told to stay away from every address but `www.beatbogey.com`. To have yours found, put your address in place of ours in `SITE` in `app/site.ts`, `next.config.ts`, `public/robots.txt` and `public/sitemap.xml`.
 
 ## What shows up in a search
 
-The first screen, the help page, the privacy page and the terms. `vercel.json` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
+The first screen, the help page, the privacy page and the terms. `next.config.ts` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
 
 ## Somewhere other than Vercel
 
-Without accounts, it's a folder of plain files. Run `npm run build` and put `public/` on any web host. GPS and offline only work over https.
+It's an ordinary [Next.js](https://nextjs.org/docs/app/getting-started/deploying) app. Run `npm run build`, then `npm start`, on anything with Node. GPS and offline only work over https.
 
-With accounts, `api/index.js` is one function that takes a standard web `Request` and answers with a `Response`. `server/dev.js` shows it running on plain Node.
+Everything under `/api` is one function in `server/app.ts` that takes a standard web `Request` and answers with a `Response`. Without a database it says accounts are off.
 
-The course list opens near a new player because Vercel says which city a connection seems to be in (`/api/around` in `server/app.js`). Other hosts don't send those headers, so there the list is by name until someone taps Near me.
+The course list opens near a new player because Vercel says which city a connection seems to be in (`/api/around` in `server/app.ts`). Other hosts don't send those headers, so there the list is by name until someone taps Near me.

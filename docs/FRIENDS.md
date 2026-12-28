@@ -1,6 +1,6 @@
 # Playing with friends
 
-One scorecard for everyone in the group. `public/core/group.js` holds the card and the words, `public/ui/friends.js` the screens, and `server/party.js` the place where phones meet.
+One scorecard for everyone in the group. `lib/core/group.ts` holds the card and the words, `lib/ui/friends.ts` the screens, and `server/party.ts` the place where phones meet.
 
 ## Two ways to play, one card
 

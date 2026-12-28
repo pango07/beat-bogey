@@ -2,7 +2,7 @@
 
 Without a pick, a hole is measured from its back tee until GPS has you on the course. With one, it's measured from the tees you play. On the course nothing changes: yardages come from where you're standing.
 
-`public/core/tees.js` has the sums and `public/ui/tees.js` the sheet.
+`lib/core/tees.ts` has the sums and `lib/ui/tees.ts` the sheet.
 
 ## How a color finds its tee boxes
 

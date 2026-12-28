@@ -22,7 +22,7 @@ test('only the first screen, the guide and the cookie banner are in it', () => {
 
 test('it leaves out rounds, addresses and this browser’s number', () => {
   assert.equal(words('Your 3 rounds are still on this device.'), '**** * ****** *** ***** ** **** *******'); assert.equal(words('No account? Your scores stay in this browser.'), 'No account? Your scores stay in this browser.');
-  assert.equal(attribute('href', 'x-safari-https://www.beatbogey.com/?phone=abc&v=0f8e', { tagName: 'A' }), '#'); assert.equal(attribute('src', 'shots/hole.webp?v=2', { tagName: 'IMG' }), 'shots/hole.webp'); assert.equal(attribute('class', 'a?b', { tagName: 'P' }), 'a?b');
+  assert.equal(attribute('href', 'x-safari-https://www.beatbogey.com/?phone=abc&v=0f8e', { tagName: 'A' }), '#'); assert.equal(attribute('src', 'shots/hole.webp?v=2', { tagName: 'IMG' }), 'shots/hole.webp'); assert.equal(attribute('href', 'https://www.beatbogey.com/_next/static/chunks/2g5yf629s0xy6.css', { tagName: 'LINK' }), 'https://www.beatbogey.com/app.css'); assert.equal(attribute('class', 'a?b', { tagName: 'P' }), 'a?b');
   assert.equal(piece({ type: 4, data: { href: 'https://www.beatbogey.com/?fbclid=abc', width: 390 } }, here).data.href, 'https://www.beatbogey.com/');
   for (const [type, source] of [[3, 5], [3, 9], [3, 10], [3, 11], [3, 14], [5], [6], [0], [1]]) assert.equal(piece({ type, data: { source } }, here), null, `${type}, ${source}`); assert.ok(piece({ type: 2, data: {} }, here) && piece({ type: 3, data: { source: 2 } }, here));
 });

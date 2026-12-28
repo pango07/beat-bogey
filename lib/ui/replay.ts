@@ -9,8 +9,9 @@ export const BLOCK = `body > ${[...SHOWN, 'cookies', 'cookieBox'].map((id) => `:
 /** Two lines on those screens can say how many rounds someone has. Then they're stars. */
 const LINES = '#guestNote, #phoneNote', stars = (t) => t.replace(/\S/g, '*');
 export const words = (t) => (/^\s*Your\b/.test(t) ? stars(t) : t);
-/** Links lose where they go, because the one to Safari carries this browser's number. Pictures and styles lose anything after a ?. */
-export const attribute = (name, value, e) => (/^(a|form)$/i.test(e?.tagName || 'a') && /^(href|action)$/.test(name) ? '#' : /^(xlink:)?href$|^src|^poster$/.test(name) && !value.startsWith('data:') ? value.replace(/[?].*$/, '') : value);
+/** Links lose where they go, because the one to Safari carries this browser's number. Pictures and styles lose anything after a ?. The styles get the address
+    that never changes, because Next names its own copy after what's in it and that copy is gone after the next update. */
+export const attribute = (name, value, e) => (/^(a|form)$/i.test(e?.tagName || 'a') && /^(href|action)$/.test(name) ? '#' : /^(xlink:)?href$|^src|^poster$/.test(name) && !value.startsWith('data:') ? value.replace(/[?].*$/, '').replace(/\/_next\/static\/.+\.css$/, '/app.css') : value);
 
 const LONGEST = 10 * 60e3, MOST = 2e6; // ten minutes and 2 MB is plenty for two screens
 const FULL = 2, STEP = 3, META = 4, STEPS = [0, 1, 2, 3, 4, 6]; // what changed, mouse, taps, scrolling, the window, finger. Never typing, and never a drawing's contents

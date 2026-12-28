@@ -1,6 +1,6 @@
 """Add finished areas to a library that's already there. combine.py [--open] LIBRARY AREA [AREA...]
 With --open it adds the courses unnumbered.py made, from AREA/olib, to the catalog's `open` list.
-LIBRARY has catalog.json, waiting.json and one file a course, like public/library. AREA is a folder where run.py and check.mjs are done.
+LIBRARY has catalog.json, waiting.json and one file a course, like public/library. AREA is a folder where run.py and check.ts are done.
 A course with a fault in lib.bad.json, or whose id is in held.json beside this file, stays out. Nothing already in the library changes, and nothing is deleted.
 (publish.py builds a whole library from one area instead, and empties its folder of everything it didn't make.)"""
 import sys,os,json,gzip,hashlib,pickle,collections
@@ -26,7 +26,7 @@ if __name__=='__main__':
         bad=json.load(open(f'{area}/{lib}.bad.json')); names=json.load(open(area+('/open-names.json' if op else '/names.json'))); J=[]
         for i,d in sorted(R.items()):
             if 'row' not in d or i in cat or i in held or i not in names or op and i in opens: continue
-            if i not in bad: sys.exit('run check.mjs first: '+i)
+            if i not in bad: sys.exit('run check.ts first: '+i)
             if not bad[i]: J.append((area,L,d,names[i]))
         with Pool(4) as p: rows=p.map(one,J,chunksize=8)
         if op:

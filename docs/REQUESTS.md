@@ -2,7 +2,7 @@
 
 Players ask for a course that's missing or can't be played yet. The owner sees which ones people want most, so the next courses added are ones people will play.
 
-`public/core/requests.js` works out which course somebody means and puts the list in order. `public/ui/requests.js` has the screens, and `server/requests.js` the storage.
+`lib/core/requests.ts` works out which course somebody means and puts the list in order. `lib/ui/requests.ts` has the screens, and `server/requests.ts` the storage.
 
 ## What a player sees
 
@@ -15,7 +15,7 @@ We never give a date.
 
 ## Recently added
 
-Above the course list, until someone searches: the newest three, then a button for the rest. `recent()` in `public/core/library.js` picks them.
+Above the course list, until someone searches: the newest three, then a button for the rest. `recent()` in `lib/core/library.ts` picks them.
 
 - **What counts:** courses in `public/courses` that came in one at a time, in the last 60 days. `tools/build_index.py` writes the time into `index.json` as `added` the first time it sees a course, so nobody keeps a list. Rebuilding a course leaves its time alone.
 - **What doesn't:** the library. Its courses come thousands at a time, and would bury the ones people asked for.

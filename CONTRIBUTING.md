@@ -29,18 +29,24 @@ When the map lacks only the hole lines, a course can also be [drawn by hand](too
 ```
 npm install
 npm run dev      # http://localhost:4173
-npm test         # takes a few seconds
+npm test         # builds it and checks it, in about a minute
 ```
 
-There's no framework and nothing to compile. Edit a file, refresh, look.
+It's a [Next.js](https://nextjs.org) app in TypeScript. Edit a file and the page refreshes.
+
+Every page and pop-up is a React component that's made ahead of time, so what's on the screen costs a phone no JavaScript. The app itself, the map, the GPS and the scores, is plain TypeScript in `lib/`. It starts once the page is up (`app/(app)/boot.tsx`) and finds its places on the screen by their `id`, so keep those.
 
 | Where | What |
 | --- | --- |
-| `public/core/` | The golf: distances, slope, wind, clubs, handicap, which hole you're on. Plain logic, no browser. |
-| `public/ui/` | The screens. `app.js` runs them. |
+| `app/` | The pages, one folder for each address, and `/api`. |
+| `components/` | What's on the screens. |
+| `styles/` | How it all looks. |
+| `lib/core/` | The golf: distances, slope, wind, clubs, handicap, which hole you're on. Plain logic, no browser. |
+| `lib/ui/` | What the screens do. `app.ts` runs them. |
+| `lib/testing/` | The test pages below. |
 | `public/courses/`, `public/scenes/` | The 28 courses that come with the code, and their 3D ground. |
 | `public/library/` | Courses you downloaded. Git ignores it. |
-| `server/`, `api/` | Accounts and leaderboards. The app works without them. |
+| `server/` | Accounts and leaderboards. The app works without them. |
 | `tools/` | Builds the course files and the offline file list. |
 | `test/` | The tests. |
 
@@ -56,8 +62,7 @@ More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](d
 
 ### Before you send a pull request
 
-- Run `npm test`.
-- Commit `public/sw.js` if it changed. It's the list of files that work offline.
+- Run `npm test` and `npm run types`.
 - Keep a hole on screen simple: one big number, few buttons, readable in the sun.
 - Phones already have rounds saved on them. Read [docs/STORAGE.md](docs/STORAGE.md) before you rename anything stored.
 - Changing a yardage? Say how you checked it.

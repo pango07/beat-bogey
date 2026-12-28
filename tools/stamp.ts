@@ -1,7 +1,7 @@
 // Before a build: gives each course in public/courses/index.json its files' versions and download size, because courses are saved one at a time.
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../public/', import.meta.url), index = new URL('courses/index.json', root);
 const courses = JSON.parse(readFileSync(index, 'utf8')), seen: Record<string, { v: string; kb: number }> = {};
@@ -12,5 +12,8 @@ for (const c of courses) {
 }
 writeFileSync(index, '[\n' + courses.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
 
-// The app's styles live in styles/ and Next serves them under names of its own. Recordings from before that still ask for these addresses.
-for (const [from, to] of [['app.css', 'app.css'], ['tokens.css', 'brand/tokens.css'], ['components.css', 'brand/components.css']]) copyFileSync(new URL(`../styles/${from}`, import.meta.url), new URL(to, root));
+// Next serves the styles under a name that changes with them. Recordings of the first screen need them at addresses that stay (docs/TRACKING.md):
+// all of them at app.css, and for recordings from before Next, the other two on their own as well.
+const styles = Object.fromEntries(['tokens', 'components', 'app'].map((name) => [name, readFileSync(new URL(`../styles/${name}.css`, import.meta.url), 'utf8')]));
+writeFileSync(new URL('app.css', root), styles.tokens + styles.components + styles.app);
+for (const name of ['tokens', 'components']) writeFileSync(new URL(`brand/${name}.css`, root), styles[name]);

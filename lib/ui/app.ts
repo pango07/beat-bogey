@@ -763,7 +763,8 @@ export function start() {
     if (process.env.NODE_ENV === 'development') { shell = 'no'; return paintOffline(); } // npm run dev changes files as you go, so nothing is stored there
     try {
       const had = !!navigator.serviceWorker.controller, reg = await navigator.serviceWorker.register('/sw.js');
-      reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && had) fresh(reg); }); });
+      const follow = () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && had) fresh(reg); }); };
+      reg.addEventListener('updatefound', follow); follow(); // it can have started before we got here
       if (reg.waiting && had) fresh(reg);
       await navigator.serviceWorker.ready; shell = 'yes';
     } catch { shell = navigator.serviceWorker.controller ? 'yes' : 'no'; }
