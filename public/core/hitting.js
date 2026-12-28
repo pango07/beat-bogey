@@ -37,10 +37,11 @@ export const out = (h, typed) => (h.about ? 'about' : h.skip ? 'skip' : !h.tee &
 /**
  * What a pile of shots with one club comes to: { n, yards, lo, hi, best, used, left: { short, touch, long } }.
  * yards is the middle one of the full shots. lo to hi holds the middle 60 in 100, once there are ENOUGH. most: nobody's farther than this with it.
+ * known: what you usually get with it, from more shots than these. It judges a handful, where one bad shot can't be told from a good one.
  */
-export function usual(list, { typed = 0, most = 400 } = {}) {
+export function usual(list, { typed = 0, most = 400, known = 0 } = {}) {
   const left = { short: 0, touch: 0, long: 0 }; let l = []; for (const h of list) { const w = out(h, typed); if (w === 'touch') left.touch++; else if (!w) l.push(h); }
-  l = l.filter((h) => h.yards <= most || !++left.long).sort((a, b) => a.yards - b.yards); const good = middle(l.slice(l.length >> 1).map((h) => h.yards)); // the better half says what a good one is
+  l = l.filter((h) => h.yards <= most || !++left.long).sort((a, b) => a.yards - b.yards); const good = l.length < ENOUGH && known ? known : middle(l.slice(l.length >> 1).map((h) => h.yards)); // the better half says what a good one is
   l = l.filter((h) => out(h, good) !== 'touch' || !++left.touch); // and that says which swings were only part of one
   l = l.filter((h) => h.yards >= good * SHORT || !++left.short); if (l.length >= 4) { const m = middle(l.map((h) => h.yards)); l = l.filter((h) => h.yards <= m * DOUBLE || !++left.long); }
   const y = l.map((h) => h.yards), n = y.length; return { n, yards: n ? Math.round(middle(y)) : null, ...(n >= ENOUGH && { lo: at(y, 0.2), hi: at(y, 0.8) }), best: n ? y[n - 1] : null, used: new Set(l), left };
@@ -48,14 +49,15 @@ export function usual(list, { typed = 0, most = 400 } = {}) {
 const most = (name, typed) => Math.max(PLAIN[name] * 1.7, (typed || 0) * 1.4);
 
 /**
- * The page. typed: { name: yards } from My clubs.
+ * The page. typed: { name: yards } from My clubs. every: all your shots, when list is only some of them, like one round's.
  * drives: the driver, plus tee shots on par 4s and 5s that never got a club, which is all of them from before the app asked. A bag without a driver counts whichever wood or hybrid leaves the tee.
  * clubs: the rest, in the order they sit in a bag. bare: measured shots still without a club, tee shots included.
  */
-export function hitting(list, typed = {}) {
+export function hitting(list, typed = {}, every = null) {
+  const whole = every && hitting(every, typed), known = (q) => (q?.n >= ENOUGH ? q.yards : 0);
   const none = Object.values(typed).some((v) => v > 0) && !(typed.Driver > 0) && !list.some((h) => h.club === 'Driver'), is = (h) => h.club === 'Driver' || (h.tee && (!h.club || (none && LONG.has(h.club))));
-  const all = list.filter(is), drives = { ...usual(all, { most: most('Driver', typed.Driver) }), all }; drives.bare = [...drives.used].filter((h) => !h.club).length;
-  const clubs = CLUBS.slice(1).map((name) => { const mine = list.filter((h) => h.club === name); return mine.length && { name, typed: typed[name] || null, all: mine, ...usual(mine, { typed: typed[name] || 0, most: most(name, typed[name]) }) }; }).filter((c) => c && (c.n || c.left.touch || c.left.short || c.left.long));
+  const all = list.filter(is), drives = { ...usual(all, { most: most('Driver', typed.Driver), known: known(whole?.drives) || typed.Driver }), all }; drives.bare = [...drives.used].filter((h) => !h.club).length;
+  const clubs = CLUBS.slice(1).map((name) => { const mine = list.filter((h) => h.club === name); return mine.length && { name, typed: typed[name] || null, all: mine, ...usual(mine, { typed: typed[name] || 0, most: most(name, typed[name]), known: known(whole?.clubs.find((c) => c.name === name)) || typed[name] }) }; }).filter((c) => c && (c.n || c.left.touch || c.left.short || c.left.long));
   return { drives, clubs, bare: list.filter((h) => !h.club && !h.about && !h.skip).length };
 }
 

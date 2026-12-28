@@ -37,7 +37,7 @@ export class Hitting {
   round(r, open) {
     const mine = this.io.shots().filter((x) => x.round === r.id), box = el('section', { className: 'today' }); if (!mine.some((x) => Object.values(x.holes).some((L) => L.s.length > 1))) return null; let shown = !!open;
     const paint = () => {
-      const list = this.list(mine), S = hitting(list, this.io.typed()), d = S.drives, bare = list.filter((h) => !h.club && !h.about && !h.skip).length, iron = S.clubs.filter((c) => c.n).map((c) => `${label(c.name)} ${c.yards}`), by = {}; for (const h of list) (by[h.hole] ||= []).push(h);
+      const list = this.list(mine), S = hitting(list, this.io.typed(), this.list()), d = S.drives, bare = list.filter((h) => !h.club && !h.about && !h.skip).length, iron = S.clubs.filter((c) => c.n).map((c) => `${label(c.name)} ${c.yards}`), by = {}; for (const h of list) (by[h.hole] ||= []).push(h);
       const more = el('details', { open: shown }, el('summary', { textContent: bare ? `Your shots. ${bare === list.length ? 'Say which clubs' : `${bare} without a club`}` : 'Your shots' }), el('dl', { className: 'shots' }, ...Object.entries(by).map(([n, l]) => el('div', {}, el('dt', { textContent: `Hole ${n}` }), el('dd', {}, ...l.map((h) => {
         const b = btn('', () => this.ask(`Hole ${n}, ${h.i === 1 ? 'tee shot' : `shot ${h.i}`}. ${h.about ? 'About ' : ''}${h.yards} yards`, h.club, (c) => { this.io.hit(r.id, h.hole, h.i, c); paint(); this.card(); })); b.append(el('b', { textContent: h.skip ? '–' : `${h.about ? '~' : ''}${h.yards}` }), el('small', { textContent: h.club ? label(h.club) : 'Club?' })); b.className = h.club ? '' : 'bare'; b.setAttribute('aria-label', `Hole ${n}, ${h.i === 1 ? 'tee shot' : `shot ${h.i}`}, ${h.yards} yards, ${h.club || 'no club yet'}`); return b;
       }))))), el('p', { className: 'fine', textContent: `Tap a shot to say its club.${list.some((h) => h.about) ? ' ~ means the app filled in one end.' : ''} These stay on this device.` })); more.addEventListener('toggle', () => { shown = more.open; });
@@ -49,7 +49,7 @@ export class Hitting {
   open() { this.open1 = ''; this.paint(); if (!$('hitBox').open) $('hitBox').showModal(); $('hitBox').scrollTop = 0; }
   paint() {
     const all = this.io.shots(), had = newest(all, 1e3), body = $('hitBody'); if (!had.length) return this.empty(body);
-    if (this.span && had.length < 2) this.span = 0; const list = this.list(this.span ? newest(all, this.span) : all), S = hitting(list, this.io.typed()), seg = el('div', { className: 'seg' }, ...SPANS.map(([n, t]) => { const b = btn(t, () => { this.span = n; this.open1 = ''; this.paint(); }); b.setAttribute('aria-pressed', n === this.span); return b; }));
+    if (this.span && had.length < 2) this.span = 0; const list = this.list(this.span ? newest(all, this.span) : all), S = hitting(list, this.io.typed(), this.span ? this.list(all) : null), seg = el('div', { className: 'seg' }, ...SPANS.map(([n, t]) => { const b = btn(t, () => { this.span = n; this.open1 = ''; this.paint(); }); b.setAttribute('aria-pressed', n === this.span); return b; }));
     const where = this.span === 1 ? `${dayName(had.at(-1))}. ${this.io.course(had.at(-1).course)?.name || ''}` : `${s(this.span ? Math.min(this.span, had.length) : had.length, 'round')} with shots measured`;
     body.replaceChildren(...[had.length > 1 && seg, el('p', { className: 'fine', textContent: where }), this.drives(S.drives), ...this.clubs(S), this.bare(S, had), this.how()].filter(Boolean));
   }

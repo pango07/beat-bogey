@@ -34,6 +34,7 @@ test('part swings, filled-in ends and shots taken out don’t count', () => {
   const q = usual([...many([80, 82, 78, 84, 79]), shot(30, { to: 32 }), shot(44, { to: 45 }), shot(55, { to: 56 }), shot(81, { about: true }), shot(300, { skip: true })], { typed: 82 }); assert.equal(q.n, 5); assert.equal(q.yards, 80); assert.equal(q.left.touch, 3);
   const chips = usual(many([20, 25, 31, 18, 22], { to: 24 })); assert.equal(chips.n, 0); assert.equal(chips.yards, null);
 });
+test('one chunked iron in a round isn’t that club’s number, when you’ve hit it before', () => { const all = many([150, 148, 152, 155, 146, 87]), S = hitting(all.slice(-1), {}, all); assert.equal(S.clubs[0].n, 0); assert.equal(S.clubs[0].left.short, 1); assert.equal(hitting(all.slice(-1)).clubs[0].yards, 87); });
 test('a few shots stay a few: no spread until there are enough', () => { const q = usual(many([150, 141])); assert.equal(q.n, 2); assert.equal(q.lo, undefined); assert.ok('lo' in usual(many(Array(ENOUGH).fill(150)))); });
 
 test('drives: old rounds count, a named iron doesn’t, and a bag without a driver uses what leaves the tee', () => {

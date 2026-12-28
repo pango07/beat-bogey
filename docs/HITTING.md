@@ -20,7 +20,7 @@ The app knows what happened, not what you meant. A club's number is the **middle
 | --- | --- |
 | The app filled in an end, or you tapped Don't count it | Always |
 | Part swings | Less than 50 yards to the green when you hit, or a target closer than 75% of what the club goes. Needs the hole to be finished, because that's how the app knows where the green was. Never a tee shot on a par 4 or 5 |
-| Mishits, punches and layups | Shorter than 70% of your good ones, the middle of the better half |
+| Mishits, punches and layups | Shorter than 70% of your good ones, the middle of the better half. With under 5 shots to go by, like in one round, your usual number over all your rounds decides |
 | Two shots measured as one | Longer than 130% of the middle one, once there are four, and never farther than anyone hits that club |
 | Putts | Never measured: a hole's shots end on the green |
 
