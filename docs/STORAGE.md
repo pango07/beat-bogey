@@ -1,6 +1,6 @@
 # What the app keeps on the device
 
-For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.js` sends for a signed-in player (rounds, clubs, a few settings), a round someone chose to share with friends ([FRIENDS.md](FRIENDS.md)), the courses they request ([REQUESTS.md](REQUESTS.md)), and the events and player count in [TRACKING.md](TRACKING.md).
+For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.js` sends for a signed-in player (rounds, clubs, a few settings), a round someone chose to share with friends ([FRIENDS.md](FRIENDS.md)), the courses they request ([REQUESTS.md](REQUESTS.md)), [what they think of the app](DEPLOY.md#what-players-think-of-it), and the events and player count in [TRACKING.md](TRACKING.md).
 
 Storage belongs to one web address. The app's first address, `golf-gps-seven.vercel.app`, and `www.beatbogey.com` each have their own. `ui/move.js` offers to carry rounds, clubs and the list of saved courses over in a link, and asks on the new side before adding them.
 
@@ -10,7 +10,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 
 | Key | What | Shape |
 |---|---|---|
-| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, view }`, `view` is `tabletop`, `behind` or `book` |
+| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, real, plan, view }`, `view` is `tabletop`, `behind` or `book` |
 | `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, nine?, from?, skip?, hide?, edited, synced? }]`, see `core/rounds.js` and [SETUP.md](SETUP.md). `edited` differing from `synced` means not sent yet |
 | `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.js` |
 | `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |
@@ -19,6 +19,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.friends`, `gg.myname` | Names typed before, to add with one tap, and my own name on a shared card | `["Ann"]`, `"Jo"` |
 | `gg.join` | A code from a link that hasn't been used yet | `"K7RM2P"` |
 | `gg.asks` | Courses they requested, up to 30, and a random number used for nothing else. `dirty` while something hasn't gone out. A course leaves the list when it's in the app and they've seen that. Stays on sign-out, because it isn't tied to an account. [REQUESTS.md](REQUESTS.md) | `{ id, list: [{ name, city, lat?, lon?, at }], dirty }` |
+| `gg.rate` | What they answered at the end of a round, how often it was asked, and a random number used for nothing else, made with the first answer. `dirty` while something hasn't gone out. Stays on sign-out, because it isn't tied to an account. [After a round](DEPLOY.md#what-players-think-of-it) | `{ id, stars?, want?, shown, dirty? }`, `want` is `app` or `same` |
 | `gg.pins` | Today's pin positions | `{ day, "oak-creek\|7": ... }`, dropped the next day |
 | `gg.hand` | Wind set by hand, good for 4 hours | `{ speed, from, at }` |
 | `gg.wx`, `gg.wxgrid` | Saved forecasts | by place |
