@@ -27,7 +27,7 @@ test('the club goes with its shot: stored, read back, taken off, and old rounds 
 
 test('one number, and awful shots don’t bend it', () => {
   const good = [148, 152, 139, 144, 150, 146, 141], a = usual(many(good)); assert.equal(a.yards, 146); assert.equal(a.best, 152); assert.ok(a.lo >= 139 && a.hi <= 152);
-  const b = usual(many([...good, 12, 60, 88, 290])); assert.equal(b.yards, 146); assert.deepEqual(b.left, { short: 3, touch: 0, long: 1 }); assert.equal(b.best, 152, 'two shots measured as one is never the longest');
+  const b = usual(many([...good, 12, 60, 88, 290])); assert.equal(b.yards, 146); assert.deepEqual(b.left, { short: 3, touch: 0, long: 1, open: 0 }); assert.equal(b.best, 152, 'two shots measured as one is never the longest');
   assert.equal(usual([]).yards, null); assert.equal(usual(many([150, 60])).yards, 150);
 });
 test('part swings, filled-in ends and shots taken out don’t count', () => {
@@ -58,6 +58,14 @@ test('the club you hit is one of the three offered, nearly every time', () => {
   const typed = pct(reckon([], real)), blank = pct(reckon([], {})); console.log(`offered in the first three: ${Math.round(typed * 100)} in 100 with the clubs typed in, ${Math.round(blank * 100)} with none`); assert.ok(typed > 0.95); assert.ok(blank > 0.6);
 });
 test('the club tapped under This shot is always offered, longest first', () => { const g = guess({ yards: 150, tee: false, to: 152 }, reckon([], {}), [], '9 iron'); assert.ok(g.includes('9 iron')); assert.deepEqual(g, [...g].sort((a, b) => CLUBS.indexOf(a) - CLUBS.indexOf(b))); });
+test('holes with no tap on the green don’t make the irons look short', () => {
+  const rounds = Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, course: 'oak-creek', day: '2026-12-1', at: i })), pars = H.map((h) => h.par), typed = Object.fromEntries(Object.entries(REAL).map(([n, y]) => [n, Math.round(y * 1.1)]));
+  for (const how of ['forgot', 'filled in']) for (let seed = 1; seed < 7; seed++) {
+    const m = madeUp(pack, rounds, { off: 0.27, seed }); for (const r of m) for (const [n, L] of Object.entries(r.holes)) if (n % 3) { if (how === 'forgot') { L.s.pop(); delete L.done; } else { const e = L.s.at(-1); L.s[L.s.length - 1] = [e[0], e[1], 1, ...e.slice(3)]; } }
+    const S = hitting(hits(m, () => pars), typed); assert.ok(Math.abs(S.drives.yards - REAL.Driver) <= 6); assert.ok(S.clubs.some((c) => c.left.open > 0));
+    for (const c of S.clubs) if (c.n >= 5) assert.ok(Math.abs(c.yards - REAL[c.name]) <= 18, `${how}, seed ${seed}: ${c.name} ${c.yards}, really ${REAL[c.name]}`);
+  }
+});
 test('a topped tee shot on a par 4 still offers the driver', () => { for (const y of [60, 165, 240]) assert.ok(guess({ yards: y, tee: true, to: 374 }, reckon([], { Driver: 245, '3 wood': 225, '6 iron': 175, '7 iron': 162, '8 iron': 150 })).includes('Driver')); });
 test('your own drives set the scale when nothing is typed in', () => { const l = [240, 262, 255, 251].map((y) => shot(y, { club: null, tee: true })), b = reckon(l, {}); assert.equal(b.Driver, 253); assert.ok(b['7 iron'] > 155 && b['7 iron'] < 170); assert.equal(reckon(l, { '7 iron': 150 })['7 iron'], 150); });
 test('a season of made-up golf, mishits and chips and GPS wobble in it, gives back the player it was made from', () => {

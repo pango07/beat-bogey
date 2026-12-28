@@ -31,7 +31,7 @@ Most golf apps point at par. Bogey leaves you one shot more, so the question her
 
 Yards under My clubs are how far a club **flies**. Measured yards ([HITTING.md](HITTING.md)) are where the ball **stopped**, roll included. A tip has to keep the two apart:
 
-- **A club goes by its real number from 5 full shots on.** The tip picks the club that stops closest to what the shot plays.
+- **A club goes by its real number from 5 full shots on.** The tip picks the club that stops closest to what the shot plays. On a hole where nobody tapped on the green, only the tee shot counts: the iron that got there was never measured and the ones that fell short were ([HITTING.md](HITTING.md)).
 - **Anything to fly over is held against the flight.** For a measured club that's its number less the roll, 10% for the driver down to 2% for the lob wedge, or what was typed if that's less. If the closest club wouldn't clear water, a creek or a bunker across the way with 4 yards to spare, the tip is the shortest club that does and still stays on the green. This shot says why. If none does, it says that.
 - **A club without 5 shots yet, next to ones that have them,** is what you typed plus its roll, moved by as much as its measured neighbors came out different. It has a ~ in front. Irons, hybrids and wedges go together, and so do the driver and woods: how you hit a driver says nothing about your 7 iron. With nothing measured in its group, a club stays exactly as typed.
 - What you typed is never changed. My clubs shows the real number under the name.

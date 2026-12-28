@@ -21,26 +21,27 @@ const at = (l, q) => l[Math.round(q * (l.length - 1))];
  * Every measured shot, oldest first: { yards, club: name or null, tee, to, about, skip, hole, i, at, day, course, round }.
  * shots: what gg.shots holds. parsOf(course, round id) gives [par, ...] or null.
  * tee: a tee shot on a par 4 or 5. to: yards from where it was hit to the green, when the hole was finished, or null.
+ * open: nobody tapped on the green there, so the shot that got there is missing and the ones that fell short aren't.
  */
 export function hits(shots, parsOf) {
   const out = []; for (const s of [...shots].sort((a, b) => a.at - b.at)) {
     let pars = null; try { pars = parsOf(s.course, s.round); } catch { /* a course that's gone */ }
-    for (const [n, L] of Object.entries(s.holes || {})) { const end = L.done ? L.s.at(-1) : null; lengths(L).forEach((q, k) => out.push({ yards: q.yards, club: nameOf(q.club), tee: k === 0 && pars?.[n - 1] >= 4, to: end && Math.round(apart(L.s[k], end)), about: q.about, skip: q.skip, hole: +n, i: k + 1, at: s.at, day: s.day, course: s.course, round: s.round })); }
+    for (const [n, L] of Object.entries(s.holes || {})) { const end = L.done ? L.s.at(-1) : null, open = !end || !!((end[2] || 0) & 1); lengths(L).forEach((q, k) => out.push({ yards: q.yards, club: nameOf(q.club), tee: k === 0 && pars?.[n - 1] >= 4, to: end && Math.round(apart(L.s[k], end)), about: q.about, skip: q.skip, open, hole: +n, i: k + 1, at: s.at, day: s.day, course: s.course, round: s.round })); }
   } return out;
 }
 /** The newest n rounds that have any shots. */
 export const newest = (shots, n) => [...shots].filter((s) => Object.values(s.holes || {}).some((L) => L.s.length > 1)).sort((a, b) => a.at - b.at).slice(-n);
 
-/** Why a shot can't say anything about its club: 'about' the app filled in an end, 'skip' you took it out, 'touch' it wasn't a full swing. */
-export const out = (h, typed) => (h.about ? 'about' : h.skip ? 'skip' : !h.tee && h.to !== null && (h.to < TOUCH || h.to < typed * PART) ? 'touch' : '');
+/** Why a shot can't say anything about its club: 'about' the app filled in an end, 'skip' you took it out, 'touch' it wasn't a full swing, 'open' only its misses were measured on that hole. A tee shot on a par 4 or 5 is measured either way. */
+export const out = (h, typed) => (h.about ? 'about' : h.skip ? 'skip' : !h.tee && h.to !== null && (h.to < TOUCH || h.to < typed * PART) ? 'touch' : h.open && !h.tee ? 'open' : '');
 
 /**
- * What a pile of shots with one club comes to: { n, yards, lo, hi, best, used, left: { short, touch, long } }.
+ * What a pile of shots with one club comes to: { n, yards, lo, hi, best, used, left: { short, touch, long, open } }.
  * yards is the middle one of the full shots. lo to hi holds the middle 60 in 100, once there are ENOUGH. most: nobody's farther than this with it.
  * known: what you usually get with it, from more shots than these. It judges a handful, where one bad shot can't be told from a good one.
  */
 export function usual(list, { typed = 0, most = 400, known = 0 } = {}) {
-  const left = { short: 0, touch: 0, long: 0 }; let l = []; for (const h of list) { const w = out(h, typed); if (w === 'touch') left.touch++; else if (!w) l.push(h); }
+  const left = { short: 0, touch: 0, long: 0, open: 0 }; let l = []; for (const h of list) { const w = out(h, typed); if (w === 'touch' || w === 'open') left[w]++; else if (!w) l.push(h); }
   l = l.filter((h) => h.yards <= most || !++left.long).sort((a, b) => a.yards - b.yards); const good = l.length < ENOUGH && known ? known : middle(l.slice(l.length >> 1).map((h) => h.yards)); // the better half says what a good one is
   l = l.filter((h) => out(h, good) !== 'touch' || !++left.touch); // and that says which swings were only part of one
   l = l.filter((h) => h.yards >= good * SHORT || !++left.short); if (l.length >= 4) { const m = middle(l.map((h) => h.yards)); l = l.filter((h) => h.yards <= m * DOUBLE || !++left.long); }
@@ -57,7 +58,7 @@ export function hitting(list, typed = {}, every = null) {
   const whole = every && hitting(every, typed), known = (q) => (q?.n >= ENOUGH ? q.yards : 0);
   const none = Object.values(typed).some((v) => v > 0) && !(typed.Driver > 0) && !list.some((h) => h.club === 'Driver'), is = (h) => h.club === 'Driver' || (h.tee && (!h.club || (none && LONG.has(h.club))));
   const all = list.filter(is), drives = { ...usual(all, { most: most('Driver', typed.Driver), known: known(whole?.drives) || typed.Driver }), all }; drives.bare = [...drives.used].filter((h) => !h.club).length;
-  const clubs = CLUBS.slice(1).map((name) => { const mine = list.filter((h) => h.club === name); return mine.length && { name, typed: typed[name] || null, all: mine, ...usual(mine, { typed: typed[name] || 0, most: most(name, typed[name]), known: known(whole?.clubs.find((c) => c.name === name)) || typed[name] }) }; }).filter((c) => c && (c.n || c.left.touch || c.left.short || c.left.long));
+  const clubs = CLUBS.slice(1).map((name) => { const mine = list.filter((h) => h.club === name); return mine.length && { name, typed: typed[name] || null, all: mine, ...usual(mine, { typed: typed[name] || 0, most: most(name, typed[name]), known: known(whole?.clubs.find((c) => c.name === name)) || typed[name] }) }; }).filter((c) => c && (c.n || c.left.touch || c.left.short || c.left.long || c.left.open));
   return { drives, clubs, bare: list.filter((h) => !h.club && !h.about && !h.skip).length };
 }
 
