@@ -5,7 +5,7 @@ const E = process.env;
 export const testCopy = E.VERCEL_ENV === 'preview';
 const url = ((testCopy && E.DATABASE_URL_UNPOOLED) || E.DATABASE_URL || E.POSTGRES_URL)?.replace('sslmode=require', 'sslmode=verify-full'); // always check it's really the database we're talking to
 export const pool = url ? new pg.Pool({ connectionString: url, max: 3, idleTimeoutMillis: 5000, ...(testCopy && { options: '-c search_path=preview' }) }) : null;
-export const q = async (text, args) => (await pool.query(text, args)).rows;
+export const q = async (text: string, args?: unknown[]): Promise<any[]> => (await pool.query(text, args)).rows;
 
 /** The app's own tables. Better Auth makes user, session, account, verification and rateLimit itself. */
 export const TABLES = `

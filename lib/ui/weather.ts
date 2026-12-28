@@ -22,7 +22,7 @@ export class Weather {
     try { this.spots[k] = { ...hourly(await get(g.url)), at: Date.now() }; } catch (e) { delete this.grids[k]; throw e; }
   }
   async refresh(courses, force = false) {
-    const due = [...new Set(courses.filter(forecasts).map(key))].filter((k) => force || !this.spots[k] || Date.now() - this.spots[k].at > FRESH);
+    const due = [...new Set<string>(courses.filter(forecasts).map(key))].filter((k) => force || !this.spots[k] || Date.now() - this.spots[k].at > FRESH);
     if (this.busy || !due.length) return;
     this.busy = true; this.state = 'busy'; this.changed();
     const r = await Promise.allSettled(due.map((k) => this.load(k))); // no signal: the saved hours stay

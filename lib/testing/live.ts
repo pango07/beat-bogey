@@ -3,9 +3,9 @@
 export async function run() {
   const log = document.getElementById('log'), out = [], say = (t) => { out.push(t); log.textContent = out.join('\n'); };
   const ok = (v, what) => { say(`${v ? 'ok' : 'FAILED'}  ${what}`); if (!v) throw new Error(what); };
-  const api = async (path, body, headers = {}) => { const t = performance.now(), r = await fetch('/api' + path, { method: body ? 'POST' : 'GET', headers: { ...(body && { 'content-type': 'application/json' }), ...headers }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({})); return { ...d, status: r.status, ms: Math.round(performance.now() - t) }; };
+  const api = async (path, body?, headers = {}) => { const t = performance.now(), r = await fetch('/api' + path, { method: body ? 'POST' : 'GET', headers: { ...(body && { 'content-type': 'application/json' }), ...headers }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({})); return { ...d, status: r.status, ms: Math.round(performance.now() - t) }; };
   const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, tag = Math.random().toString(36).slice(2, 8), secret = () => crypto.randomUUID(), courses = await (await fetch('courses/index.json')).json(), pars = courses.find((c) => c.id === 'oak-creek').pars;
-  const round = (scores, x) => ({ id: crypto.randomUUID(), course: 'oak-creek', day, at: Date.now(), scores, edited: Date.now(), ...x }), full = (over) => Object.fromEntries(pars.map((p, i) => [i + 1, p + (i < over ? 1 : 0)]));
+  const round = (scores, x?) => ({ id: crypto.randomUUID(), course: 'oak-creek', day, at: Date.now(), scores, edited: Date.now(), ...x }), full = (over) => Object.fromEntries(pars.map((p, i) => [i + 1, p + (i < over ? 1 : 0)]));
   localStorage.clear();
   try {
     if (!location.hostname.includes('-git-')) throw new Error('This only runs on a test copy.');
@@ -19,7 +19,7 @@ export async function run() {
     const bd = await api('/board?course=oak-creek&day=' + day); ok(bd.today?.map((x) => x.name).join() === 'Test Owner,Test Friend', `today’s leaderboard in order (${bd.ms} ms)`); ok(bd.best?.map((x) => x.name).join() === 'Test Friend,Test Owner', 'best rounds in order'); ok(bd.holes?.[0].names[0] === 'Test Owner', 'hole record'); ok(!JSON.stringify(bd).includes('@'), 'no emails on it');
     await api('/auth/sign-out', {}); ok((await api('/auth/sign-in/email', { email: a.email, password: 'not-the-password' })).status === 401, 'wrong password refused'); ok((await api('/auth/sign-in/email', { ...a, rememberMe: true })).status === 200, 'signed back in'); s = await api('/sync', {}); ok(s.rounds?.length === 2, 'and the rounds are still there');
     // counting players, and the owner's page
-    const today = (n) => { const x = new Date(Date.now() - n * 864e5); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; }, say1 = (from, days, x) => ({ id: crypto.randomUUID(), days, ...(from && { from }), ...x }), g0 = await api('/growth?day=' + day), j0 = (await api('/me')).joined;
+    const today = (n) => { const x = new Date(Date.now() - n * 864e5); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; }, say1 = (from, days, x?) => ({ id: crypto.randomUUID(), days, ...(from && { from }), ...x }), g0 = await api('/growth?day=' + day), j0 = (await api('/me')).joined;
     ok((await api('/hello', say1(day, { [day]: [1, 0] }))).own, 'the owner isn’t counted'); await api('/auth/sign-out', {}); ok((await api('/growth?day=' + day)).status === 401, 'no growth page without signing in');
     const p1 = say1(day, { [day]: [1, 0] }, { app: true }); for (const p of [p1, { ...p1, days: { [day]: [2, 1] } }, say1(day, { [day]: [0, 0] }), say1(today(9), { [today(9)]: [1, 1], [today(2)]: [0, 0] }), say1(today(8), { [today(8)]: [0, 0] }), say1(null, { [day]: [0, 0] })]) ok((await api('/hello', p)).status === 200, 'counted');
     await api('/auth/sign-in/email', { ...b, rememberMe: true }); ok((await api('/growth?day=' + day)).status === 403, 'a player can’t open it'); await api('/auth/sign-out', {}); await api('/auth/sign-in/email', { ...a, rememberMe: true });

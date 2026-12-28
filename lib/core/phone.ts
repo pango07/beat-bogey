@@ -33,7 +33,7 @@ export function bars({ screen: [w, h], width, inner, tall, text = 17 }, version 
 }
 
 // A step: the button's picture, what to say, a small note, and the drawing that shows it (ui/phone.ts draws them).
-const SHARE = (note, pic) => ({ icon: 'share', say: ['Tap', 'Share'], note, pic }), MORE = { icon: 'down', say: ['Tap', 'View More'], note: 'Skip it if you see the next one', pic: 'sheet' }, HOME = { icon: 'plus', say: ['Tap', 'Add to Home Screen'], pic: 'list' }, ADD = { icon: 'add', say: ['Tap', 'Add'], note: 'Top right corner', pic: 'add' };
+const SHARE = (note, pic?) => ({ icon: 'share', say: ['Tap', 'Share'], note, pic }), MORE = { icon: 'down', say: ['Tap', 'View More'], note: 'Skip it if you see the next one', pic: 'sheet' }, HOME = { icon: 'plus', say: ['Tap', 'Add to Home Screen'], pic: 'list' }, ADD = { icon: 'add', say: ['Tap', 'Add'], note: 'Top right corner', pic: 'add' };
 const DOTS = { icon: 'dots3', say: ['Tap the', '3 dots'], note: 'By the web address' }, LOW = 'At the bottom, in the middle';
 /** Every way there is. `at` is how far across the bottom the first button sits, in percent, for the arrow. Only Safari on an iPhone has one, because
     there we know, or they told us. Everywhere else the note says where to look. `else` is what to try when the first button isn't there. `fix` titles a

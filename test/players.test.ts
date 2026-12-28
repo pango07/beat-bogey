@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 let nth = 0; const real = Intl.DateTimeFormat.prototype.resolvedOptions, zone = (timeZone) => { Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...real.call(this), timeZone }; }; }; zone('America/Los_Angeles');
 async function browser({ kept = {}, nav = {}, ids = { players: true }, app = false, ready = true } = {}) {
   const store = Object.assign(Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } }), kept), sent = []; let day = '2026-12-26', up = true;
   for (const [k, value] of Object.entries({ location: { origin: 'https://golf.test', pathname: '/', search: '', hash: '', hostname: 'golf.test' }, navigator: { onLine: true, ...nav }, localStorage: store, sessionStorage: store, addEventListener() {}, document: { cookie: '', addEventListener() {} }, fetch: async () => new Response(JSON.stringify(ids)) })) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
-  // players.js takes count.js from its own import, so both come fresh: a copy of each, tied together
-  const dir = new URL('../public/ui/', import.meta.url), tag = `${process.pid}-${++nth}`, count = await import(`${dir}count.js?p=${tag}`), src = readFileSync(new URL('players.js', dir), 'utf8').replace("'./count.js'", `'${dir}count.js?p=${tag}'`), { Players } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+  // players.ts takes count.ts from its own import, so both come fresh: a copy of each, tied together
+  const dir = new URL('../lib/ui/', import.meta.url), tag = `${process.pid}-${++nth}`, count = await import(`${dir}count.ts?p=${tag}`), src = stripTypeScriptTypes(readFileSync(new URL('players.ts', dir), 'utf8')).replace("'./count.ts'", `'${dir}count.ts?p=${tag}'`), { Players } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
   const s = { get(k, d) { try { return JSON.parse(store.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { store.setItem('gg.' + k, JSON.stringify(v)); } };
   const p = new Players({ store: s, today: () => day, newId: () => `random-number-${tag}-000000`, app, ready, api: async (path, body) => { if (!up) throw new Error('no signal'); sent.push(JSON.parse(JSON.stringify({ path, ...body }))); return {}; } });
   return { p, s, count, sent, store, day: (d) => (day = d), signal: (v) => (up = v) };

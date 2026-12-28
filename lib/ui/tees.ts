@@ -19,7 +19,7 @@ export class TeePicker {
   /** What came along from the browser. Picks made here stay. */
   adopt(d) { for (const [id, t] of Object.entries(d || {})) if (!this.all[id]) this.all[id] = teesOk(t); this.keep(); }
   mine(id = this.io.id()) { return this.all[id] || { set: {} }; }
-  use(id) { return this.mine(id).use || ''; }
+  use(id?) { return this.mine(id).use || ''; }
   /** Where a color's tees are on every hole, or null when nobody has said yet. */
   spots(c, holes = this.io.holes()) { return place(holes, this.mine().set[c], this.map[c]); }
   lay(holes) { const c = this.use(), P = c && this.spots(c, holes); holes.forEach((h, i) => { if (P) h.from = { ...P[i], paint: PAINT[c] }; else delete h.from; }); }
@@ -69,7 +69,7 @@ export class TeePicker {
     this.show(`${c} tees`, 'Not now', false, el('p', { className: 'lead' }, dot(c), `What’s the ${c} total on the scorecard?`), el('p', { className: 'fine', textContent: `Find the ${c} row and look at the end of it, under ${nine ? '“Total” or “Out”' : '“Total”'}. That one number tells us which tee box is yours on every hole.` }), form, btn('Pick another color', () => this.choose(), 'bb-btn-quiet bb-btn wide')); input.focus();
   }
   /** Every hole's yardage, to hold against the card. Tap one to put it right. */
-  check(c, done) {
+  check(c, done?) {
     const P = this.spots(c), s = this.mine().set[c] || {}, soft = P.filter((q) => q.about).length, typed = s.yards;
     const grid = el('div', { className: 'marks' }, ...P.map((q) => { const b = el('button', { type: 'button', onclick: () => this.one(c, q) }, el('small', { textContent: q.n }), el('b', { textContent: `${q.about ? '~' : ''}${q.yards}` })); b.setAttribute('aria-label', `Hole ${q.n}, ${q.about ? 'about ' : ''}${q.yards} yards${s.fix?.[q.n] ? ', from your card' : ''}. Change it`); if (s.fix?.[q.n]) b.className = 'typed'; return b; }));
     this.show(done ? `You’re on the ${c} tees` : `${c} tees`, 'Done', true, el('p', { textContent: typed ? 'Hold these against your card. Tap one to fix it.' : `The map already has the ${c} tees here, so there’s nothing to type. Tap one if your card says something else.` }), grid,

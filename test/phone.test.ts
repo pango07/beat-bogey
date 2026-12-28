@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { page as built } from './built.ts';
 import { phone, bars, WAYS, another } from '../lib/core/phone.ts';
 import { cut, fit, left } from '../lib/ui/carry.ts';
 import { unzip } from '../lib/ui/move.ts';
-const root = new URL('../public/', import.meta.url).pathname, read = (f) => readFileSync(root + f, 'utf8');
+const root = new URL('../public/', import.meta.url).pathname, read = (f) => readFileSync(root + f, 'utf8'), ui = (f) => readFileSync(new URL(`../lib/ui/${f}`, import.meta.url), 'utf8');
 const IOS = (os, rest) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`, DROID = (rest) => `Mozilla/5.0 (Linux; Android 10; K${rest}`;
 
 test('the right steps for each phone and browser', () => {
@@ -30,9 +31,9 @@ test('where Safari has its bars, from the room they take', () => {
 });
 
 test('every way has steps, a picture we can draw, and a way on when the button isn’t there', () => {
-  const ui = read('ui/phone.js');
+  const drawn = ui('phone.ts');
   for (const [first, w] of Object.entries(WAYS)) {
-    for (const s of w.steps || []) { assert.ok(s.icon === 'add' || ui.includes(`  ${s.icon}: '<`) || ui.includes(` ${s.icon}: '<`), s.icon); if (s.pic) assert.match(ui, new RegExp(`^  ${s.pic}: (sheet\\(|\`)`, 'm'), s.pic); } assert.ok(w.steps?.length || first === 'ask');
+    for (const s of w.steps || []) { assert.ok(s.icon === 'add' || drawn.includes(`  ${s.icon}: '<`) || drawn.includes(` ${s.icon}: '<`), s.icon); if (s.pic) assert.match(drawn, new RegExp(`^  ${s.pic}: (sheet\\(|\`)`, 'm'), s.pic); } assert.ok(w.steps?.length || first === 'ask');
     const seen = new Set([first]); let way = first; while ((way = another(way, first)) !== first) { assert.ok(WAYS[way] && !seen.has(way), `${first} goes round in circles at ${way}`); seen.add(way); }
   }
   const taps = (way) => WAYS[way].steps.map((s) => s.say[1]); assert.deepEqual(taps('menu'), ['3 lines', 'Share', 'View More', 'Add to Home Screen', 'Add']);
@@ -64,5 +65,5 @@ test('scores only ever sit in cookies for carry.html, and that page comes from t
 });
 
 test('it says nothing about the phone it can’t know, and never shows inside the app', () => {
-  const page = read('index.html'), part = page.slice(page.indexOf('<main id="phone"'), page.indexOf('<main id="home"')); assert.match(part, /Not now, just play/); assert.match(read('ui/phone.js'), /!document\.documentElement\.classList\.contains\('app'\)/);
+  const page = built('/'), part = page.slice(page.indexOf('<main id="phone"'), page.indexOf('<main id="home"')); assert.match(part, /Not now, just play/); assert.match(ui('phone.ts'), /!document\.documentElement\.classList\.contains\('app'\)/);
 });

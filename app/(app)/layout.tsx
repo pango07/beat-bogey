@@ -17,13 +17,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: 'Beat Bogey · Free golf GPS that works with no signal',
   description: 'Free golf GPS that works with no signal: yardages, 3D holes, green slopes, scores and a handicap estimate. An open source alternative to 18Birdies.',
-  alternates: { canonical: `${SITE}/` },
   openGraph: {
     siteName: 'Beat Bogey',
     title: 'Beat Bogey',
     description: 'Free golf GPS that works with no signal. Open source.',
     type: 'website',
-    url: `${SITE}/`,
     images: [{ url: '/icons/share-1200x630.png', width: 1200, height: 630 }],
   },
   twitter: { card: 'summary_large_image' },

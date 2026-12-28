@@ -4,7 +4,7 @@ import { flat } from '../core/group.ts';
 
 export async function run() {
   const q = new URLSearchParams(location.search), log = document.getElementById('log'), out = [], say = (t) => { out.push(t); log.textContent = out.join('\n'); }, ok = (v, what) => { say(`${v ? 'ok' : 'FAILED'}  ${what}`); if (!v) throw new Error(what); }, nap = (ms) => new Promise((r) => { setTimeout(r, ms); });
-  const course = q.get('course') || 'oak-creek', names = ['a', 'b', 'c'], F = {}, calls = { a: 0, b: 0, c: 0 }; document.body.style.setProperty('--w', `${q.get('w') || 390}px`); document.body.style.setProperty('--h', `${q.get('h') || 844}px`); log.hidden = q.get('log') === '0';
+  const course = q.get('course') || 'oak-creek', names = ['a', 'b', 'c'], F: Record<string, any> = {}, calls = { a: 0, b: 0, c: 0 }; document.body.style.setProperty('--w', `${q.get('w') || 390}px`); document.body.style.setProperty('--h', `${q.get('h') || 844}px`); log.hidden = q.get('log') === '0';
   const until = async (what, f, ms = 15e3) => { const end = performance.now() + ms; for (;;) { let v; try { v = f(); } catch { v = null; } if (v) return v; if (performance.now() > end) { ok(false, what); } await nap(60); } };
   const get = (n, k) => JSON.parse(localStorage.getItem(`phone-${n}:gg.${k}`)), put = (n, k, v) => localStorage.setItem(`phone-${n}:gg.${k}`, JSON.stringify(v)), D = (n) => F[n].contentDocument, $ = (n, id) => D(n).getElementById(id);
   /** Turns a phone on: at a hole, or from a friend's link. */
@@ -13,7 +13,7 @@ export async function run() {
     const w = F[n].contentWindow, real = w.fetch; w.fetch = (u, o) => { if (String(u).includes('/api/')) { if (w.dark) return Promise.reject(new TypeError('no signal')); if (String(u).includes('/party')) calls[n]++; } return real.call(w, u, o); };
   }
   const group = (n) => get(n, 'groups')?.at(-1), card = (n) => { const { course, day, at, pars, players, scores } = group(n); return flat({ course, day, at, pars, players, scores }); }, round = (n) => get(n, 'rounds')?.at(-1), P = (n, name) => Object.entries(group(n).players).find(([, p]) => p.name === name)?.[0];
-  const button = (n, words, inside = 'dialog[open]') => [...D(n).querySelectorAll(`${inside} button`)].find((b) => b.offsetParent && b.textContent.trim().startsWith(words)), tap = async (n, words, inside) => (await until(`${n} has “${words}”`, () => button(n, words, inside))).click();
+  const button = (n, words, inside = 'dialog[open]') => [...D(n).querySelectorAll(`${inside} button`)].find((b) => b.offsetParent && b.textContent.trim().startsWith(words)), tap = async (n, words, inside?) => (await until(`${n} has “${words}”`, () => button(n, words, inside))).click();
   const type = async (n, label, text) => { const i = await until(`${n} can type ${label}`, () => [...D(n).querySelectorAll('dialog[open] input')].find((x) => x.offsetParent && x.getAttribute('aria-label') === label)); i.value = text; i.form.requestSubmit(); };
   /** Enters scores the way a person does: the button under the yardages, then a number for each name it moves to. */
   async function score(n, hole, ...v) {

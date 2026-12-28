@@ -27,7 +27,7 @@ export const auth = pool && E.BETTER_AUTH_SECRET ? betterAuth({
   },
   user: {
     additionalFields: { role: { type: 'string', defaultValue: 'player', input: false }, listed: { type: 'boolean', defaultValue: true } },
-    deleteUser: { enabled: true, beforeDelete: async (u) => { if (u.role === 'owner') throw new APIError('FORBIDDEN', { message: 'The owner’s account can’t be deleted here.' }); } },
+    deleteUser: { enabled: true, beforeDelete: async (u: any) => { if (u.role === 'owner') throw new APIError('FORBIDDEN', { message: 'The owner’s account can’t be deleted here.' }); } },
   },
   session: { expiresIn: 90 * 86400, updateAge: 86400 },
   rateLimit: { enabled: !!E.VERCEL || E.RATE_LIMIT === '1', storage: 'database', window: 60, max: 60, customRules: { '/sign-in/email': { window: 60, max: 6 }, '/sign-up/email': { window: 600, max: 6 }, '/request-password-reset': { window: 600, max: 4 }, '/reset-password': { window: 60, max: 6 } } },

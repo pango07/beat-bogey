@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { page } from './built.ts';
 import { check, TIMES } from '../lib/core/ratings.ts';
 
 const el = () => { const cls = new Set(), e = { kids: [], attr: {}, dataset: {}, style: { setProperty() {} }, append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, setAttribute(k, v) { this.attr[k] = String(v); }, classList: { toggle: (c, on) => { cls[on ? 'add' : 'delete'](c); }, contains: (c) => cls.has(c) } }; return e; };
@@ -41,4 +42,4 @@ test('what counts as an answer', () => {
 test('the owner’s page adds it up', () => {
   const t = said(rated({ stars: [1, 0, 0, 1, 2], app: 3, same: 1 })); assert.match(t, /3\.8 \| of 5 stars, from 4 players/); assert.match(t, /75% of the 4 who answered/); assert.match(said(rated({ stars: [0, 0, 0, 0, 0], app: 0, same: 0 })), /Nobody has answered yet/); assert.match(said(rated({ stars: [0, 0, 0, 0, 1], app: 0, same: 0 })), /Nobody has answered this one yet/); assert.equal(rated(undefined), '', 'a page saved before this existed');
 });
-test('the privacy page says it', () => { const t = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8'); assert.match(t, /id="rating"/); assert.match(t, /one to five stars/); });
+test('the privacy page says it', () => { const t = page('/privacy.html'); assert.match(t, /id="rating"/); assert.match(t, /one to five stars/); });

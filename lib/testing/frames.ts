@@ -9,7 +9,7 @@ export async function run() {
   const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), u = location.search.includes('&u=') ? decodeURIComponent(location.search.split('&u=')[1]) : './';
   if (q.has('fresh')) { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) if (k.startsWith('golf-gps')) await caches.delete(k); }
   if (q.has('clear')) { localStorage.clear(); await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); } // the first screen, as a stranger sees it
-  for (const [w, h] of sizes) { const b = document.createElement('div'), f = document.createElement('iframe'); b.className = 'w'; b.style.cssText = `width:${w * scale}px;height:${h * scale}px`; f.width = w; f.height = h; f.style.transform = `scale(${scale})`; f.src = u.split('|')[frames.length] || u.split('|')[0]; b.append(f); document.getElementById('f').append(b); frames.push([f, w, h]); await new Promise((r) => { f.onload = r; }); await wait(+(q.get('gap') || 1)); }
+  for (const [w, h] of sizes) { const b = document.createElement('div'), f = document.createElement('iframe'); b.className = 'w'; b.style.cssText = `width:${w * scale}px;height:${h * scale}px`; f.width = String(w); f.height = String(h); f.style.transform = `scale(${scale})`; f.src = u.split('|')[frames.length] || u.split('|')[0]; b.append(f); document.getElementById('f').append(b); frames.push([f, w, h]); await new Promise((r) => { f.onload = r; }); await wait(+(q.get('gap') || 1)); }
   await wait(+(q.get('wait') || 6));
   const plans = (q.get('do') || '').split('|').map((p) => p.split(',').filter(Boolean)); // one list of taps for all, or one per picture with | between
   for (let k = 0; k < Math.max(...plans.map((p) => p.length)); k++) { frames.forEach(([f], i) => { const step = (plans[i] || (plans.length === 1 ? plans[0] : []))[k], e = step && f.contentDocument.querySelector(step); if (e) e.click(); else if (step) console.warn('no ' + step); }); await wait(+(q.get('pause') || 1)); }
@@ -22,5 +22,5 @@ export async function run() {
       if (a.matches('button') && (a.scrollWidth > a.clientWidth + 1)) cut.push(name(a)); if (A.right > w + 1 || A.left < -1) cut.push(name(a) + ' off side'); });
     const n = all.filter((e) => e.matches('button,a,input')).length; return `${w}x${h}: ${n} controls | cover: ${bad.join('; ') || 'none'} | small: ${small.join('; ') || 'none'} | cut: ${cut.join('; ') || 'none'} | wider than screen: ${d.documentElement.scrollWidth > w}`;
   }
-  out.textContent = frames.map((x) => check(...x)).join('\n');
+  out.textContent = frames.map(([f, w, h]) => check(f, w, h)).join('\n');
 }

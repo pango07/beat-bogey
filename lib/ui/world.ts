@@ -8,7 +8,8 @@ export { Box3, Vector3, WebGLRenderer } from 'three';
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), breathe = () => new Promise((r) => setTimeout(r));
 const SUN = [-0.62, 0.52, 0.59]; // from the west-southwest: x east, y up, z south
 const rand = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0), ((s ^ (s >>> 13)) >>> 0) / 4294967296);
-const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+type RGB = [number, number, number];
+const mix = (a: number[], b: number[], t: number) => a.map((v, i) => lerp(v, b[i], t));
 const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(v)).join(',')},${a})`;
 const DRY = [182, 176, 108], ROUGH = [98, 156, 66], FAIR = [150, 208, 86], SEA = [30, 122, 190];
 
@@ -31,7 +32,7 @@ export function paintGround(H, plain) {
   const a = Math.atan2(H.green.center[1] - H.line[0][1], H.green.center[0] - H.line[0][0]);
   const stripes = (p, base, light, size) => {
     x.save(); path(p); x.fillStyle = css(base); x.fill(); x.clip();
-    const m = [X(p[0]), Y(p[0])]; x.translate(...m); x.rotate(-a + 0.35); x.fillStyle = css(light); const L = 2600, s = size * k;
+    const m = [X(p[0]), Y(p[0])]; x.translate(m[0], m[1]); x.rotate(-a + 0.35); x.fillStyle = css(light); const L = 2600, s = size * k;
     for (let i = -L; i < L; i += 2 * s) x.fillRect(i, -L, s, 2 * L); x.restore();
   };
   H.range.forEach((p) => fill(p, css(mix(FAIR, ROUGH, 0.5))));
@@ -87,7 +88,7 @@ export class World {
     return w;
   }
   pos(x, y, up = 0) { return new THREE.Vector3(x - this.c[0], (this.h.heightAt([x, y]) - this.low) * this.lift + up, this.c[1] - y); }
-  sheet(g, h, drop, color) {
+  sheet(g, h, drop, color?) {
     const P = new Float32Array(g.nx * g.ny * 3), U = new Float32Array(g.nx * g.ny * 2), I = new Uint32Array((g.nx - 1) * (g.ny - 1) * 6); let n = 0;
     for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
       const k = j * g.nx + i, x = g.x0 + i * g.step, y = g.y0 + j * g.step;
@@ -102,7 +103,7 @@ export class World {
     for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
       const k = j * g.nx + i, i1 = Math.min(g.nx - 1, i + 1), j1 = Math.min(g.ny - 1, j + 1), dx = (a.z[j * g.nx + i1] - a.z[k]) / g.step * K0, dy = (a.z[j1 * g.nx + i] - a.z[k]) / g.step * K0;
       const l = clamp((-dx * SUN[0] + SUN[1] + dy * SUN[2]) / Math.hypot(dx, dy, 1) / SUN[1], 0.45, 1.3), wet = this.H.allWater.some((p) => pointInPolygon([g.x0 + i * g.step, g.y0 + j * g.step], p));
-      const q = wet ? SEA : mix(DRY, [104, 134, 74], 0.42 + 0.3 * Math.sin(i * 1.7) * Math.sin(j * 1.3)); col.setRGB(...q.map((v) => Math.min(1, (v / 255) * (wet ? 1 : l))), THREE.SRGBColorSpace); C.set([col.r, col.g, col.b], 3 * k);
+      const q = wet ? SEA : mix(DRY, [104, 134, 74], 0.42 + 0.3 * Math.sin(i * 1.7) * Math.sin(j * 1.3)); col.setRGB(...(q.map((v) => Math.min(1, (v / 255) * (wet ? 1 : l))) as RGB), THREE.SRGBColorSpace); C.set([col.r, col.g, col.b], 3 * k);
     }
     const geo = this.sheet(g, a, (x, y) => (x > h.x0 + 22 && x < h.x1 - 22 && y > h.y0 + 22 && y < h.y1 - 22 ? 40 : 0.6), C);
     this.scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true })));
@@ -116,10 +117,10 @@ export class World {
     const S = this.H.slab, P = [], C = [], I = [], bottom = (this.bottom = -9), col = new THREE.Color(); let area = 0; S.forEach((a, i) => { const b = S[(i + 1) % S.length]; area += a[0] * b[1] - b[0] * a[1]; });
     S.forEach((a, i) => {
       const b = S[(i + 1) % S.length], d = dist(a, b) || 1, nx = (b[1] - a[1]) / d * Math.sign(area), ny = -(b[0] - a[0]) / d * Math.sign(area), l = 0.72 + 0.34 * clamp(nx * SUN[0] - ny * SUN[2], -1, 1), wet = this.H.water.some((w) => pointInPolygon(a, w) && pointInPolygon(b, w));
-      const A = this.pos(...a), B = this.pos(...b), cuts = [[0, 0], [1.6, 1.6], [6, 6], [null, null]], tone = wet ? [[78, 176, 214], [40, 112, 164], [128, 96, 66]] : [[104, 142, 62], [150, 108, 70], [118, 84, 58]];
+      const A = this.pos(a[0], a[1]), B = this.pos(b[0], b[1]), cuts = [[0, 0], [1.6, 1.6], [6, 6], [null, null]], tone = wet ? [[78, 176, 214], [40, 112, 164], [128, 96, 66]] : [[104, 142, 62], [150, 108, 70], [118, 84, 58]];
       for (let r = 0; r < 3; r++) {
         const y = (T, q) => (q === null ? bottom : Math.max(bottom, T.y - q)), n = P.length / 3; P.push(A.x, y(A, cuts[r][0]), A.z, B.x, y(B, cuts[r][0]), B.z, A.x, y(A, cuts[r + 1][0]), A.z, B.x, y(B, cuts[r + 1][0]), B.z);
-        for (const f of [1, 1, 0.86, 0.86]) { col.setRGB(...tone[r].map((v) => Math.min(1, (v / 255) * l * f)), THREE.SRGBColorSpace); C.push(col.r, col.g, col.b); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+        for (const f of [1, 1, 0.86, 0.86]) { col.setRGB(...(tone[r].map((v) => Math.min(1, (v / 255) * l * f)) as RGB), THREE.SRGBColorSpace); C.push(col.r, col.g, col.b); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
       }
     });
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); b.setIndex(I);
@@ -144,16 +145,16 @@ export class World {
       list.forEach(([x, y, th, r], i) => {
         const p = this.pos(x, y, -0.3);
         m.makeRotationY(R() * 6.28).scale(new THREE.Vector3(r * 1.12, th * (this.lift || 1) ** 0.6, r * 1.12)).setPosition(p); I.setMatrixAt(i, m); const v = R(); col.setRGB(0.36 + 0.16 * v, 0.6 + 0.12 * R(), 0.26 + 0.08 * v, THREE.SRGBColorSpace).multiplyScalar(1.25); I.setColorAt(i, col);
-      }); I.frustumCulled = false; this.scene.add(I); I.list = list; I.home = I.instanceMatrix.array.slice(); (this.woods ||= []).push(I);
+      }); I.frustumCulled = false; this.scene.add(I); I.userData.list = list; I.userData.home = I.instanceMatrix.array.slice(); (this.woods ||= []).push(I);
     });
   }
   /** Hide the trees standing between the camera and the ball. Everything past the ball stays: it's in your way for real. */
   openView(dir, depth) {
     const o = this.cam.position, ox = o.x + this.c[0], oy = this.c[1] - o.z;
     for (const I of this.woods || []) {
-      let changed = false; I.list.forEach(([x, y, , r], i) => {
+      let changed = false; I.userData.list.forEach(([x, y, , r], i) => {
         const f = (x - ox) * dir[0] + (y - oy) * dir[1], gone = f > -r - 2 && f < depth + r * 0.6, k = 16 * i, now = I.instanceMatrix.array[k + 5] === 0;
-        if (gone !== now) { changed = true; for (let q = 0; q < 12; q++) I.instanceMatrix.array[k + q] = gone ? 0 : I.home[k + q]; }
+        if (gone !== now) { changed = true; for (let q = 0; q < 12; q++) I.instanceMatrix.array[k + q] = gone ? 0 : I.userData.home[k + q]; }
       }); if (changed) I.instanceMatrix.needsUpdate = true;
     }
   }
@@ -163,7 +164,7 @@ export class World {
     const c = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.Float32BufferAttribute([0, s, 0, 0, s * 0.68, 0, s * 0.5, s * 0.84, 0], 3)); this.cloth = new THREE.Mesh(c, new THREE.MeshBasicMaterial({ color: 0xff6618, side: THREE.DoubleSide, fog: false }));
     G.add(pole, this.cloth); this.scene.add(G); this.setPin(this.H.green.center); this.flagTop = s;
   }
-  setPin(p) { this.at = p; this.pin.position.copy(this.pos(...p)); }
+  setPin(p) { this.at = p; this.pin.position.copy(this.pos(p[0], p[1])); }
   wind(from) { this.cloth.rotation.y = -Math.PI / 2 - (from * Math.PI) / 180; }
 
   /** Lines that keep the same thickness on screen at any distance. pts: Vector3s. */
@@ -184,8 +185,8 @@ export class World {
   circle(c, r, n = 48) { return Array.from({ length: n + 1 }, (_, i) => [c[0] + r * Math.cos((i / n) * 6.2832), c[1] + r * Math.sin((i / n) * 6.2832)]); }
   /** A plausible ball flight, for show: about a sixth as high as it is long, highest past half way. */
   flight(a, b, upTo = 1, n = 40) {
-    const A = this.pos(...a, 0.6), B = this.pos(...b, 0.4), top = dist(a, b) * 0.17;
-    return Array.from({ length: Math.max(2, Math.ceil(n * upTo) + 1) }, (_, i, l) => { const t = Math.min(upTo, i / n), q = t ** 1.18; return new THREE.Vector3(lerp(A.x, B.x, t), lerp(A.y, B.y, t) + top * 4 * q * (1 - q), lerp(A.z, B.z, t)); });
+    const A = this.pos(a[0], a[1], 0.6), B = this.pos(b[0], b[1], 0.4), top = dist(a, b) * 0.17;
+    return Array.from({ length: Math.max(2, Math.ceil(n * upTo) + 1) }, (_, i) => { const t = Math.min(upTo, i / n), q = t ** 1.18; return new THREE.Vector3(lerp(A.x, B.x, t), lerp(A.y, B.y, t) + top * 4 * q * (1 - q), lerp(A.z, B.z, t)); });
   }
   size(w, h, dpr) { this.width = w; this.height = h; this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   draw() { this.cam.updateMatrixWorld(); for (const k in this.lines) if (this.lines[k].visible) this.ribbon(this.lines[k]); if (this.sky) this.sky.position.copy(this.cam.position); this.renderer.render(this.scene, this.cam); }

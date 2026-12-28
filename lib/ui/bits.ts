@@ -29,5 +29,5 @@ export function cheer(box, { word, line, party }) {
   clearTimeout(cheerTimer); const bits = [];
   if (party && !still) for (let i = 0; i < 26; i++) { const b = document.createElement('i'), a = Math.random() * 6.28, r = 140 + Math.random() * 230; b.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 60}px;--r:${Math.random() * 900 - 450}deg;background:${['#ff6618', '#ffc91f', '#1e9e54', '#fff', '#1667c7'][i % 5]};animation-delay:${Math.random() * 90}ms`; bits.push(b); }
   box.className = ''; box.replaceChildren(...bits, el('div', {}, el('b', { textContent: word }), line && el('span', { textContent: line }))); box.hidden = false;
-  return new Promise((done) => { cheerTimer = setTimeout(() => { box.className = 'out'; cheerTimer = setTimeout(() => { box.hidden = true; done(); }, 240); }, party ? 1600 : 1250); });
+  return new Promise<void>((done) => { cheerTimer = setTimeout(() => { box.className = 'out'; cheerTimer = setTimeout(() => { box.hidden = true; done(); }, 240); }, party ? 1600 : 1250); });
 }

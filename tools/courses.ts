@@ -15,12 +15,12 @@ import { archive } from './library/archive.ts';
 // The exact version of the course files this version of the app goes with. Going back to an older app brings its courses back too.
 const VERSION = '3feef2bd40a0d12c6c6bb5a78117ddd584e10bb6';
 const FROM = process.env.COURSES_FROM || `https://raw.githubusercontent.com/pango07/beat-bogey-courses/${VERSION}`;
-const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f)), state = (row) => archive(row[2]);
+const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f, 'utf8')), state = (row) => archive(row[2]);
 const lines = (list) => '[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]', both = (d) => [...d.courses, ...(d.open || [])]; // open: the ones whose holes the player numbers
 const save = (f, list, open = []) => writeFileSync(dir + f, '{"format":"golflibrary/1"' + (f === 'catalog.json' ? ',"base":""' : '') + ',"courses":' + lines(list) + (open.length ? ',"open":' + lines(open) : '') + '}\n');
 const stop = (why) => { console.error(why); process.exit(1); };
 
-async function get(name, maybe) { // maybe: it's fine if it isn't there
+async function get(name, maybe?) { // maybe: it's fine if it isn't there
   if (!/^https?:/.test(FROM)) { try { return readFileSync(join(resolve(FROM), name)); } catch { if (maybe) return null; stop(`There's no ${name} in ${FROM}.`); } }
   for (let i = 0; ; i++) {
     try { const r = await fetch(`${FROM}/${name}`); if (r.ok) return Buffer.from(await r.arrayBuffer()); if (r.status === 404) { if (maybe) return null; stop(`${FROM}/${name} isn't there.`); } throw new Error(`the server said ${r.status}`); }
@@ -34,7 +34,7 @@ if (!has('waiting.json')) save('waiting.json', []);
 const quiet = process.argv.includes('--quiet'), asked = process.argv.slice(2).filter((a) => a !== '--quiet'), want = (asked.length ? asked : (process.env.COURSES || '').split(/[\s,]+/)).filter(Boolean).map((s) => s.toUpperCase());
 
 if (want.length) {
-  const theirs = JSON.parse(await get('catalog.json')), all = both(theirs), states = [...new Set(all.map(state))].sort(), pick = want.includes('ALL') ? states : [...new Set(want)], odd = pick.filter((s) => !states.includes(s));
+  const theirs = JSON.parse(String(await get('catalog.json'))), all = both(theirs), states = [...new Set(all.map(state))].sort(), pick = want.includes('ALL') ? states : [...new Set(want)], odd = pick.filter((s) => !states.includes(s));
   if (odd.length) stop(`No courses for ${odd.join(', ')}. Use the two-letter codes: ${states.join(' ')}`);
   const right = (row) => has(row[0] + '.json') && createHash('sha256').update(readFileSync(`${dir}${row[0]}.json`)).digest('hex').slice(0, 8) === row[9];
   for (const s of pick) {
@@ -55,7 +55,7 @@ if (want.length) {
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
   const here = (list = []) => list.filter((r) => has(r[0] + '.json')); save('catalog.json', here(theirs.courses), here(theirs.open));
-  save('waiting.json', JSON.parse(await get('waiting.json')).courses.filter((r) => pick.includes(archive(r[1])) || both(read('catalog.json')).some((c) => state(c) === archive(r[1]))));
+  save('waiting.json', JSON.parse(String(await get('waiting.json'))).courses.filter((r) => pick.includes(archive(r[1])) || both(read('catalog.json')).some((c) => state(c) === archive(r[1]))));
 }
 if (!quiet || want.length) {
   const n = both(read('catalog.json')).length, own = readdirSync(new URL('../public/courses/', import.meta.url)).length - 1;

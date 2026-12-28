@@ -48,12 +48,12 @@ import { entry, isOpen, left, number, numbersOk, openPack } from '../core/number
 
 /** Wires up every screen and opens the right one. Called once, when React has taken over the page: app/(app)/boot.tsx. */
 export function start() {
-  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+  const store = { get(k, d?) { try { return JSON.parse(localStorage.getItem('gg.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gg.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
   const opt = { plays: true, wind: true, tour: false, dark: false, awake: true, clubs: true, shots: true, askClub: true, real: true, plan: true, view: 'tabletop', ...store.get('opt', {}) };
-  const S = { pack: null, auto: null, n: 1, manual: false, me: null, sim: null, tab: 'hole', target: null, ball: {}, hazards: [], flat: false, club: null, call: null, ask: null, simScores: {}, simCalls: [] };
+  const S: Record<string, any> = { pack: null, auto: null, n: 1, manual: false, me: null, sim: null, tab: 'hole', target: null, ball: {}, hazards: [], flat: false, club: null, call: null, ask: null, simScores: {}, simCalls: [] };
   let pins = store.get('pins', {}); if (pins.day !== today()) pins = { day: today() };
   const map = new HoleMap($('map')), green = new GreenMap($('greenMap'));
   const three = new Scene3D($('gl'), $('tags'), $('mini'), {
@@ -74,7 +74,7 @@ export function start() {
     painted: () => { setup.paint(); if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, seen: (name) => saw(name), entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); },
   });
   /** A course with the pars the player corrected. A round keeps the pars it was played with. A retired course has pars only if this device still does. */
-  const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
+  const courseOf = (id, r?) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
   const mineIds = () => new Set([...rounds.map((r) => r.course), ...(saved.ready ? saved.ids : [])]);
   const book = new Rounds({
     friends: () => friends, rounds: () => rounds, recap(r, c) { const all = hitting.list(), d = usualDrive(all); return recapView(r, c, all.filter((h) => h.round === r.id), d); }, hits: (r, open) => hitting.round(r, open), hitCard: () => hitting.card(), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course), rate: () => rate.card(), closed: (r) => setup.clear(r.course), extend: (r) => playOn(r),
@@ -88,7 +88,7 @@ export function start() {
     changed(old) { if (S.sim && dist(S.sim, old) < 1) { S.sim = [...teeSpot(hole())]; track.teed(); } map.force = true; render(); },
   });
   /** How far you hit each club, from the shots kept here: hitting.ts. */
-  const hitting = new Hitting({ shots: () => track.all, rounds: () => rounds, course: (id, round) => courseOf(id, rounds.find((r) => r.id === round)), typed: () => store.get('clubs', {}), on: () => opt.shots, turnOn: () => setOpt('shots', true), openRound: (r) => book.open(r, true), hit: (...a) => track.hit(...a) });
+  const hitting = new Hitting({ shots: () => track.all, rounds: () => rounds, course: (id, round) => courseOf(id, rounds.find((r) => r.id === round)), typed: () => store.get('clubs', {}), on: () => opt.shots, turnOn: () => setOpt('shots', true), openRound: (r) => book.open(r, true), hit: (...a: Parameters<ShotTracker['hit']>) => track.hit(...a) });
   /** Shots, from the tee to your ball. Practice has its own and they go away with it. */
   const track = new ShotTracker(store, {
     on: () => opt.shots && !!S.pack, rounds: () => rounds, today, hole: (n) => S.pack.holes[n - 1], n: () => S.n, me: () => S.sim || (S.me && S.away < ON_COURSE ? S.me : null), age: () => (S.sim ? 0 : gps.age), manual: () => S.manual,
@@ -126,11 +126,12 @@ export function start() {
   /* ---------- first screen ---------- */
   /** Installed on the home screen, it's an app: no landing page under it. */
   const app = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; if (app) document.documentElement.classList.add('app');
-  let brought = true; // or a promise, while the iPhone's browser copy is on its way
-  const players = new Players({ store, today, newId, app, api: (...a) => account.api(...a), get ready() { return brought; } });
+  let brought: true | Promise<unknown> = true; // or a promise, while the iPhone's browser copy is on its way
+  const api: Account['api'] = (path, body?, headers?) => account.api(path, body, headers);
+  const players = new Players({ store, today, newId, app, api, get ready() { return brought; } });
   /** Friends on the same card: friends.ts. */
   const friends = new Friends(store, {
-    app, today, newId, api: (...a) => account.api(...a), me: () => account.me?.name, current: (id) => current(rounds, id, today()), fixed: (id) => fixes[id], pars: (g) => g.pars?.v || courseOf(g.course)?.pars || [],
+    app, today, newId, api, me: () => account.me?.name, current: (id) => current(rounds, id, today()), fixed: (id) => fixes[id], pars: (g) => g.pars?.v || courseOf(g.course)?.pars || [],
     async course(id) { await load(); for (let i = 0; i < 60 && !courses.some((c) => c.id === id) && !['fresh', 'missing'].includes(library.state); i++) await new Promise((ok) => { setTimeout(ok, 300); }); return courses.find((c) => c.id === id); },
     async get(c) { await keep([c]); return saved.has(c.id); }, play: (id, joined) => { started(); (joined ? open : play)(id); }, async look(g) { started(); await home('roundsBox'); const r = rounds.find((x) => x.id === g.round); if (r) book.open(r); },
     here: () => (S.pack && !S.sim ? S.pack.id : null), reading: () => ($('scoreBox').open ? group() : $('roundBox').open && book.now ? friends.of(book.now.id) : null), news(g, t) { if (group() === g) say(t, 5000); },
@@ -147,7 +148,7 @@ export function start() {
   const group = () => (S.pack && !S.sim ? friends.live(S.pack.id) : null);
   /** Whether this phone still has a score to ask for on a hole, and whose is next. */
   const skipped = new Set(), nextUp = (g, n) => friends.asks(g, n).find((p) => !skipped.has(`${g.id}|${n}|${p.id}`)), needs = (n) => { const g = group(); return g ? !!nextUp(g, n) : !scores()[n]; };
-  $('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join();
+  $('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join('');
   const started = () => { players.began(); players.hello(); };
   function justPlay() { started(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
   const chose = (choice, then) => () => { count('start_chosen', { choice }); then(); };
@@ -202,9 +203,9 @@ export function start() {
     if (tab === 'tabPlay') paintHome(); else if (tab === 'roundsBox') book.paint(); else if (tab === 'boardBox') account.paintBoard(); else paintMe();
   }
   /** Courses somebody asked for that aren't in yet: requests.ts. */
-  const asks = new Requests({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
+  const asks = new Requests({ store, newId, api, on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
   /** What they think of the app, asked at the end of a round: rate.ts. An Android phone isn't asked about an iPhone app. */
-  const rate = new Ratings({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, iphone: () => guide.p?.os !== 'android', changed: () => leave() });
+  const rate = new Ratings({ store, newId, api, on: () => account.on !== false, iphone: () => guide.p?.os !== 'android', changed: () => leave() });
   /** Brings saved courses up to date when the library has a better copy. */
   function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
   let noFix = ''; // why Near me didn't work
@@ -260,13 +261,13 @@ export function start() {
   async function openLibrary() { S.pack = S.course = null; screen('library'); shown = 20; allNew = false; noFix = ''; lookAround(); await load(); paintLibrary(); locate(false); }
   $('libBack').onclick = () => home();
   /** One course with its button: Get, or Play once it's saved. line: what to say under the name in place of the usual. */
-  function courseRow(c, { line, className = '', quiet } = {}) {
+  function courseRow(c, { line, className = '', quiet }: { line?: any[]; className?: string; quiet?: boolean } = {}) {
     const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => play(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
     return el('li', { className }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', {}, ...(line || [[c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ')])), el('span', { className: 'end' }, b, quiet), ...lack(c), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
   }
   /** Above the list until you search: what you asked for that's in now, then what's new. Says whether there was anything. */
   function paintTop(text) {
-    const mine = text ? [] : asks.inRows(), all = text ? [] : recent(own, Date.now()).filter((c) => !mine.some((x) => x.c === c)), news = allNew ? all : all.slice(0, 3), part = (title, rows, more) => rows.length > 0 && el('section', {}, el('h2', { className: 'bb-h2', textContent: title }), el('ul', { className: 'list' }, ...rows), more);
+    const mine = text ? [] : asks.inRows(), all = text ? [] : recent(own, Date.now()).filter((c) => !mine.some((x) => x.c === c)), news = allNew ? all : all.slice(0, 3), part = (title, rows, more?) => rows.length > 0 && el('section', {}, el('h2', { className: 'bb-h2', textContent: title }), el('ul', { className: 'list' }, ...rows), more);
     const parts = [part('Your requests', mine.map((x) => x.row)), part('Recently added', news.map((c) => courseRow(c, { line: [[c.city, away(c), addedOn(c, Date.now())].filter(Boolean).join('. ')] })), all.length > news.length && btn(`Show all ${all.length} new ones`, () => { allNew = true; paintLibrary(); }, 'bb-btn-quiet bb-btn wide'))].filter(Boolean);
     $('topList').replaceChildren(...parts); return parts.length > 0;
   }
@@ -291,8 +292,8 @@ export function start() {
   $('accountBtn').onclick = () => account.open(account.me ? 'in' : 'up'); $('clubsBtn').onclick = () => openClubs(); $('settingsBtn').onclick = () => openSettings(); $('aboutBtn').onclick = () => $('aboutBox').showModal(); $('aboutClose').onclick = () => $('aboutBox').close();
 
   /* ---------- the owner's page ---------- */
-  const push = new Push({ store, api: (...a) => account.api(...a), app }), growth = new Growth({ store, api: (...a) => account.api(...a), today, push, seen: () => { account.joined = null; navigator.clearAppBadge?.().catch(() => {}); paintJoined(); } });
-  const news = new News({ store, api: (...a) => account.api(...a), push, saw: (id) => players.saw(id) }), writer = new Writer({ store, api: (...a) => account.api(...a), push, newId, sent: () => news.start() });
+  const push = new Push({ store, api, app }), growth = new Growth({ store, api, today, push, seen: () => { account.joined = null; navigator.clearAppBadge?.().catch(() => {}); paintJoined(); } });
+  const news = new News({ store, api, push, saw: (id) => players.saw(id) }), writer = new Writer({ store, api, push, newId, sent: () => news.start() });
   $('newsBtn').onclick = () => news.open(); $('writeBtn').onclick = () => writer.open();
   const owner = () => account.me?.role === 'owner' && !account.expired;
   function paintJoined() {
@@ -348,7 +349,7 @@ export function start() {
   /** The first hole without a score, in the order they're played. */
   const upNext = () => { const w = way(), mine = scores(); return w.find((n) => !mine[n]) || w[0]; };
 
-  async function open(id, sim, resume) {
+  async function open(id, sim?, resume?) {
     await load(); const c = courses.find((x) => x.id === id); if (!c || (resume && !saved.has(id))) return; if (!(await unpack(c))) return; setup.shut();
     if (!sim) sharedPars(id); weather.refresh(windy()); S.sim = null;
     S.auto = new AutoHole(S.pack.holes, after, way); S.n = 1; S.me = null; S.manual = false; S.tab = 'hole'; S.ball = {}; S.out = null;
@@ -477,7 +478,7 @@ export function start() {
   const BLOWS = ['straight at the flag', 'away and right', 'to the right', 'toward you and right', 'straight at you', 'toward you and left', 'to the left', 'away and left'];
   for (const k of [7, 0, 1, 6, null, 2, 5, 4, 3]) {
     const b = document.createElement(k === null ? 'span' : 'button');
-    if (k === null) b.textContent = 'You'; else { b.dataset.k = k; b.setAttribute('aria-label', 'Blowing ' + BLOWS[k]); b.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${k * 45}deg)"><path d="M12 21V4M5 11l7-7 7 7"/></svg>`; b.onclick = () => { const s = shot(); setHand({ ...hand, from: (bearing(s.from, s.to) + k * 45 + 180) % 360 }); }; }
+    if (k === null) b.textContent = 'You'; else { b.dataset.k = String(k); b.setAttribute('aria-label', 'Blowing ' + BLOWS[k]); b.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${k * 45}deg)"><path d="M12 21V4M5 11l7-7 7 7"/></svg>`; b.onclick = () => { const s = shot(); setHand({ ...hand, from: (bearing(s.from, s.to) + k * 45 + 180) % 360 }); }; }
     $('dial').append(b);
   }
   $('wind').onclick = () => { weather.refresh(windy()); paintWindBox(); $('windBox').showModal(); };
@@ -522,7 +523,7 @@ export function start() {
   }
   function paint() {
     if (!S.pack || setup.draft) return; if (paintPick()) return;
-    const X = (S.now = reckon()), { h, at, p, d, pin, slopeOk, w, aim, goal, aimed, goalD, n } = X, onGreenTab = S.tab === 'green';
+    const X: any = (S.now = reckon()), { h, at, p, d, pin, slopeOk, w, aim, goal, aimed, goalD, n } = X, onGreenTab = S.tab === 'green';
     $('play').classList.toggle('green', onGreenTab); text('holeNo', h.n); text('holeInfo', `Par ${h.par}${h.parGuess === h.par ? '?' : ''}\n${h.from ? `${h.from.about ? '~' : ''}${h.from.yards}` : `${h.straight ? '~' : ''}${Object.values(h.yards)[0]}`} yd`);
     const msg = S.tab === 'hole' ? notice() : null, [gt, gc] = msg ? ['', 'good'] : gpsText(); text('gps', gt); $('gps').className = gc; $('simbar').hidden = !S.sim || onGreenTab;
 
@@ -551,7 +552,7 @@ export function start() {
   $('teeBtn').onclick = () => picker.open(); $('menuTees').onclick = () => { $('menu').close(); picker.open(); };
   function paintNav() {
     const mine = scores(), pars = S.pack.holes.map((h) => h.par), m = match(mine, pars), v = mine[S.n]; $('chip').hidden = !m.played;
-    if (m.played) { const o = Object.entries(mine).reduce((t, [k, s]) => t + s - pars[k - 1], 0); text('chipOver', over(o)); text('chipBogey', (group() && friends.brief(group())) || (m.up > 0 ? `${m.up} up on Bogey` : m.up < 0 ? `Bogey ${-m.up} up` : 'Level with Bogey')); }
+    if (m.played) { const o = Object.entries(mine).reduce((t, [k, s]) => t + s - pars[+k - 1], 0); text('chipOver', over(o)); text('chipBogey', (group() && friends.brief(group())) || (m.up > 0 ? `${m.up} up on Bogey` : m.up < 0 ? `Bogey ${-m.up} up` : 'Level with Bogey')); }
     text('scoreBtn', v ? `Hole ${S.n}: ${v}` : `Score hole ${S.n}`);
   }
 
@@ -571,7 +572,7 @@ export function start() {
   }
   $('shotBtn').onclick = () => { if (S.tab !== 'hole') return; $('shotBox').showModal(); $('clubPick').dataset.s = ''; paintShot(); }; $('shotClose').onclick = () => $('shotBox').close();
   { let x0 = null; const e = $('shotBtn'); e.addEventListener('pointerdown', (q) => { x0 = [q.clientX, q.clientY]; }); e.addEventListener('pointerup', (q) => { if (!x0) return; const dx = q.clientX - x0[0], dy = q.clientY - x0[1]; x0 = null; if (Math.abs(dx) > 55 && Math.abs(dx) > 1.8 * Math.abs(dy)) { go(dx < 0 ? 1 : -1); const stop = (c) => { c.stopPropagation(); c.preventDefault(); }; e.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => e.removeEventListener('click', stop, { capture: true }), 60); } }); } // swipe the numbers to change hole
-  addEventListener('keydown', (e) => { if (!S.pack || setup.draft || document.querySelector('dialog[open]') || e.target.matches('input,select')) return; if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === '+' || e.key === '=') zoomBy(1.8); else if (e.key === '-') zoomBy(1 / 1.8); });
+  addEventListener('keydown', (e) => { if (!S.pack || setup.draft || document.querySelector('dialog[open]') || (e.target as Element).matches('input,select')) return; if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === '+' || e.key === '=') zoomBy(1.8); else if (e.key === '-') zoomBy(1 / 1.8); });
 
   const view = () => (S.tab === 'hole' ? map.v : green.v);
   function paintZoom() {
@@ -589,7 +590,7 @@ export function start() {
   const compass = 14;
   function paintGreen(h, p, pinSet) {
     const pin = pinSet || h.green.center, ball = S.ball[h.n] || defaultBall(h), flat = !h.green.grid; $('legend').hidden = flat;
-    const f = S.pack.flight, fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), a = f.start && fmt(f.start), b = f.start && fmt(f.end), age = f.start ? Math.round((Date.now() - new Date(f.end)) / 31557600000) : 0;
+    const f = S.pack.flight, fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), a = f.start && fmt(f.start), b = f.start && fmt(f.end), age = f.start ? Math.round((Date.now() - +new Date(f.end)) / 31557600000) : 0;
     $('flight').classList.toggle('old', age >= 8); text('flight', h.green.about ? 'The map has no outline for this green, so the circle is only a stand-in. The middle is where the map’s line for this hole ends.' : flat ? 'There’s no good height survey of this green, so it has no slopes. Trust your eyes.' : !f.start ? 'The survey doesn’t say when it was flown. Trust your eyes first.' : `Scanned ${a === b ? a : `${a.replace(/ \d+$/, '')} to ${b}`}${age >= 8 ? `, ${age} years old. Trust your eyes first.` : ''}`);
     green.draw({ top: opt.tour ? 20 : $('greenInfo').offsetHeight + 22, hole: h, id: S.pack.id, pin, ball, me: p, meNear: standing().live && distToPolygon(p, h.green.poly) < 12, dark: opt.dark, hideSlope: opt.tour || flat, bunkers: S.pack.features.bunkers });
     const q = flat ? { length: dist(ball, pin), climb: 0, cross: 0 } : puttLine(h.green.grid, ball, pin), ft = q.length / .3048, inch = q.climb / .0254, side = Math.abs(q.cross) < .3 ? 'No side tilt' : `${Math.abs(q.cross).toFixed(1)}%`;
@@ -627,7 +628,7 @@ export function start() {
   function pickView(v) { const moved = v !== opt.view || S.flat; opt.view = v; store.set('opt', opt); S.flat = false; three.stop(); three.reset(); three.dpr = Math.min(2, devicePixelRatio || 1); map.force = true; if (moved) say(VIEWS[v][3]); render(); }
   $('viewBtn').onclick = () => {
     const now = S.flat ? 'book' : opt.view; $('fly').hidden = $('over').hidden = now === 'book' || S.now?.flat; $('over').hidden ||= now !== 'tabletop';
-    $('views').replaceChildren(...Object.entries(VIEWS).map(([k, [name, line, icon]]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', k === now); b.innerHTML = `<svg viewBox="0 0 36 36">${icon}</svg><span>${name}<small>${line}</small></span>`; b.onclick = () => { $('viewBox').close(); pickView(k); }; return b; })); $('viewBox').showModal();
+    $('views').replaceChildren(...Object.entries(VIEWS).map(([k, [name, line, icon]]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', String(k === now)); b.innerHTML = `<svg viewBox="0 0 36 36">${icon}</svg><span>${name}<small>${line}</small></span>`; b.onclick = () => { $('viewBox').close(); pickView(k); }; return b; })); $('viewBox').showModal();
   };
   $('viewClose').onclick = () => $('viewBox').close();
   $('fly').onclick = () => { $('viewBox').close(); say('Tap the hole to stop', 2500); three.fly(); render(); }; $('over').onclick = () => { $('viewBox').close(); three.overhead(); };
@@ -684,7 +685,7 @@ export function start() {
   const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
   function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap Record shot.' : 'Called.', 6000); render(); }
   /** You're at your ball. One tap measures the shot, and settles the call if you made one. */
-  function judged(p, d) {
+  function judged(p, d?) {
     if (!S.call || S.sim) return; const j = judge(S.call, p); calls.push({ course: S.pack.id, hole: S.call.hole, at: Date.now(), d: Math.round(dist(S.call.from, S.call.to)), long: +j.long.toFixed(1), right: +j.right.toFixed(1), in: j.inRing }); calls = calls.slice(-500); store.set('calls', calls); S.call = null;
     say(`${d ? `${d} yards. ` : ''}${j.inRing ? 'In the ring' : 'Outside the ring'}: ${missText(j)}. ${calls.filter((c) => c.in).length} of ${calls.length} called shots in the ring.`, 7000);
   }
@@ -704,7 +705,7 @@ export function start() {
     $('act').replaceChildren(...(!on ? [] : S.sim ? [Object.assign(btn('Hit it', simHit, 'bb-btn'), { disabled: !!three.anim })] : S.call ? [...(opt.shots ? [] : [btn('Record shot', atBall, 'bb-btn')]), Object.assign(btn(opt.shots ? 'Cancel the call' : '✕', () => { S.call = null; say(''); render(); }, 'bb-btn x'), { ariaLabel: 'Cancel the call' })] : [btn('Call it', callShot, 'bb-btn')]));
   }
   function openClubs() {
-    const saved = store.get('clubs', {}), got = Object.fromEntries(bagFor(hitting.list(), saved).filter((c) => c.from === 'real').map((c) => [c.name, c.yards])), any = Object.keys(got).length > 0; $('clubsReal').hidden = !any; text('clubsReal', opt.real ? 'The green numbers are what you really hit: where the ball stops, roll included, from at least 5 good shots. The app goes by those.' : 'The green numbers are what you really hit, roll included. You’ve set the app to go by what you typed.'); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 10; i.max = 400; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); rebag(); S.club = null; render(); }; const r = got[c]; l.append(el('span', {}, c, r && el('small', { textContent: `Really ${r}` })), i); return l; })); $('clubsBox').showModal();
+    const saved = store.get('clubs', {}), got = Object.fromEntries(bagFor(hitting.list(), saved).filter((c) => c.from === 'real').map((c) => [c.name, c.yards])), any = Object.keys(got).length > 0; $('clubsReal').hidden = !any; text('clubsReal', opt.real ? 'The green numbers are what you really hit: where the ball stops, roll included, from at least 5 good shots. The app goes by those.' : 'The green numbers are what you really hit, roll included. You’ve set the app to go by what you typed.'); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '10'; i.max = '400'; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); rebag(); S.club = null; render(); }; const r = got[c]; l.append(el('span', {}, c, r && el('small', { textContent: `Really ${r}` })), i); return l; })); $('clubsBox').showModal();
   }
   $('clubsHit').onclick = () => { $('clubsBox').close(); hitting.open(); }; $('menuClubs').onclick = () => { $('menu').close(); openClubs(); }; $('clubsClose').onclick = () => { $('clubsBox').close(); repaint(); };
 
@@ -733,7 +734,7 @@ export function start() {
   function setOpt(k, on) { opt[k] = on; store.set('opt', opt); look(); if (k === 'real') rebag(); if (k === 'awake' && S.pack) stayAwake(); render(); }
   $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); $('settings').close(); };
   if (!document.documentElement.requestFullscreen) $('full').hidden = true;
-  function look() { document.documentElement.classList.toggle('dark', opt.dark); document.querySelector('meta[name=theme-color]').content = '#0b1f17'; }
+  function look() { document.documentElement.classList.toggle('dark', opt.dark); document.querySelector<HTMLMetaElement>('meta[name=theme-color]').content = '#0b1f17'; }
 
   let lock = null;
   async function stayAwake() {

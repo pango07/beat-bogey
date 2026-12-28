@@ -3,7 +3,7 @@
 import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
 const E = process.env, pub = new URL('../public/', import.meta.url), lib = new URL('vendor/posthog.js', pub), from = new URL('../node_modules/posthog-js/dist/module.slim.no-external.js', import.meta.url);
 const build = process.argv.includes('--build'), real = build && (!E.VERCEL_ENV || E.VERCEL_ENV === 'production'), odd = (name, want) => { console.warn(`${name} doesn't look right, so it's off. It should be ${want}.`); };
-const token = (E.POSTHOG_TOKEN || '').trim(), host = (E.POSTHOG_HOST || '').trim().replace(/\/+$/, ''), pixel = (E.META_PIXEL_ID || '').trim(), ids = {};
+const token = (E.POSTHOG_TOKEN || '').trim(), host = (E.POSTHOG_HOST || '').trim().replace(/\/+$/, ''), pixel = (E.META_PIXEL_ID || '').trim(), ids: { posthog?: { token: string; host: string }; meta?: string; players?: boolean; replay?: boolean } = {};
 if (real) {
   if (token) { if (!/^phc_\w+$/.test(token)) odd('POSTHOG_TOKEN', 'the project token that starts with phc_'); else if (!/^https:\/\/[\w.-]+$/.test(host)) odd('POSTHOG_HOST', 'like https://us.i.posthog.com'); else ids.posthog = { token, host }; }
   if (pixel) { if (/^\d{8,20}$/.test(pixel)) ids.meta = pixel; else odd('META_PIXEL_ID', 'the number Meta gave the pixel'); }

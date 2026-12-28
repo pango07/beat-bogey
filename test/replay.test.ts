@@ -1,14 +1,22 @@
 // What a recording of the first screens may hold, and when it ends.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-const here0 = () => ({ origin: 'https://www.beatbogey.com', pathname: '/' }), root = new URL('../', import.meta.url).pathname, listeners = {};
+import { page as built } from './built.ts';
+const here0 = () => ({ origin: 'https://www.beatbogey.com', pathname: '/' }), listeners = {};
 globalThis.location = here0(); globalThis.document = { visibilityState: 'visible', addEventListener(t, f) { listeners[t] = f; }, removeEventListener(t) { delete listeners[t]; } };
 const { SHOWN, BLOCK, words, attribute, piece, Tape } = await import('../lib/ui/replay.ts'), here = here0();
 
+/** The ids of what sits right under the body. */
+function under(page) {
+  const out = [], open = [], empty = new Set(['img', 'input', 'br', 'hr', 'meta', 'link', 'wbr', 'source', 'col']);
+  for (const [, end, tag, rest] of page.slice(page.indexOf('<body')).matchAll(/<(\/?)([a-z][a-z0-9-]*)([^>]*)>/g)) {
+    if (end) { while (open.length && open.pop() !== tag); continue; } if (open.length === 1) out.push(/ id="([^"]+)"/.exec(rest)?.[1]); if (!empty.has(tag) && !rest.endsWith('/')) open.push(tag);
+  } return out.filter(Boolean);
+}
+
 test('only the first screen, the guide and the cookie banner are in it', () => {
-  assert.equal(BLOCK, 'body > :not(#start):not(#phone):not(#cookies):not(#cookieBox)'); const page = readFileSync(root + 'public/index.html', 'utf8');
-  for (const id of ['start', 'phone', 'cookies', 'cookieBox', 'home', 'library', 'play', 'accountBox', 'scoreBox', 'courseBox', 'roundBox', 'clubsBox', 'growthBox', 'newsBox']) assert.match(page, new RegExp(`^<(main|dialog|section)[^>]* id="${id}"`, 'm'), `${id} sits right under the body, where the rule sees it`);
+  assert.equal(BLOCK, 'body > :not(#start):not(#phone):not(#cookies):not(#cookieBox)'); const page = built('/'), top = under(page);
+  for (const id of ['start', 'phone', 'cookies', 'cookieBox', 'home', 'library', 'play', 'accountBox', 'scoreBox', 'courseBox', 'roundBox', 'clubsBox', 'growthBox', 'newsBox']) assert.ok(top.includes(id), `${id} sits right under the body, where the rule sees it`);
   for (const id of SHOWN) { const from = page.indexOf(`<main id="${id}"`), part = page.slice(from, page.indexOf('</main>', from)); assert.ok(from > 0); assert.doesNotMatch(part, /<(input|select|textarea|canvas|iframe)/, `nothing to type in on ${id}`); }
 });
 

@@ -33,7 +33,7 @@ function hole(open, n, { g: i, tee }) {
 const blank = (n) => ({ n, unset: true, par: 4, parGuess: 4, yards: { Map: 0 }, line: [[FAR, FAR + 100], [FAR, FAR]], length: 100, tees: [], green: { about: true, center: [FAR, FAR], poly: [[FAR - 5, FAR - 5], [FAR + 5, FAR - 5], [FAR + 5, FAR + 5], [FAR - 5, FAR + 5]] } });
 
 /** A pack like loadPack() gives, with open: true. Holes nobody has numbered yet are marked unset. */
-export function openPack(json, mine) {
+export function openPack(json, mine?) {
   if (!isOpen(json) || ![9, 18].includes(json.size) || !(json.greens?.length >= json.size)) throw new Error('not a golfopen/1 file');
   const open = { ...json, greens: json.greens.map((g) => ({ ...g, grid: g.grid && new Grid(g.grid) })) }, { greens, tees, size, ...rest } = json;
   return number({ ...rest, open, elevation: new Grid(json.elevation), hills: !json.elevation.rough, holes: Array.from({ length: size }, (_, i) => blank(i + 1)) }, mine);

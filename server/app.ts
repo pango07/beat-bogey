@@ -16,7 +16,7 @@ import * as requests from './requests.ts';
 import { rate, ratings } from './ratings.ts';
 import { check, news, publish, seen, sent, takeDown, trial } from './news.ts';
 
-const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...rows(library).map((r) => expand(r)).filter((c) => c.open), ...courses, ...retired]; // rounds on a course that came off, or whose holes the player numbered, still get saved. Those two have no leaderboard: nobody can check that two players meant the same hole 7
+const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever: any[] = [...rows(library).map((r) => expand(r)).filter((c) => c.open), ...courses, ...retired]; // rounds on a course that came off, or whose holes the player numbered, still get saved. Those two have no leaderboard: nobody can check that two players meant the same hole 7
 let known; const lists = () => (known ||= requests.lists([...courses, ...ever.filter((c) => c.open)], later.courses));
 /** What a round has besides its scores, or null. rounds.ts clean() has checked it. */
 const extra = ({ tee, pars, nine, from, skip, hide }) => { const x = Object.fromEntries(Object.entries({ tee, pars, nine, from, skip, hide }).filter(([, v]) => v)); return Object.keys(x).length ? x : null; };

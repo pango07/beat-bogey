@@ -52,7 +52,7 @@ export class Friends {
   asks(g, hole) { return missing(g, hole, g.dev, g.me); }
   who(g, id) { return id === g.me ? 'You' : g.players[id]?.name || ''; }
   rows(g) { return standing(g, this.io.pars(g), g.me); }
-  says(g, done) { return says(this.rows(g), g.me, done); }
+  says(g, done?) { return says(this.rows(g), g.me, done); }
   brief(g) { return brief(this.rows(g), g.me); }
   won(g, hole) { return holeSays(g, hole, g.me); }
   setPars(g, v) { g.pars = { v: [...v], t: Math.max(Date.now(), (g.pars?.t || 0) + 1) }; this.changed(g); }
@@ -66,7 +66,7 @@ export class Friends {
 
   /* ---------- the other phones ---------- */
   /** Sends what changed and takes what's new, or only looks. */
-  async sync(g, look) {
+  async sync(g, look?) {
     if (!g.code || g.ended || this.busy.has(g.id)) return false; this.busy.add(g.id); const dirty = g.dirty; let d;
     try { d = !dirty && look && g.made ? await this.io.api(`/party?code=${g.code}`) : await this.io.api('/party', { code: g.code, group: this.pure(g), make: !g.made }); } catch (e) {
       this.busy.delete(g.id); if (e.status === 404 && g.made) { g.ended = true; this.keep(); } g.missed = Date.now(); if (e.status === 409 && !g.made) { g.code = makeCode(random); return this.sync(g); } this.trouble = e.status ? e.message : ''; this.io.changed(); return false;
@@ -91,7 +91,7 @@ export class Friends {
   /** Taken off the card on another phone. My own round stays. */
   left(g) { this.all = this.all.filter((x) => x !== g); this.keep(); }
   /** opened: somebody just opened the card, so they want to know now. */
-  catchUp(opened) { for (const g of this.all.slice(-6)) if (g.code && !g.ended && (g.dirty || !g.made)) this.sync(g); const open = this.box || this.io.reading(), g = open || this.live(this.io.here()); if (g?.code && !g.ended && Date.now() - (g.seen || 0) > (opened ? WAITING : open ? OPEN : PLAYING)) this.sync(g, true); }
+  catchUp(opened?) { for (const g of this.all.slice(-6)) if (g.code && !g.ended && (g.dirty || !g.made)) this.sync(g); const open = this.box || this.io.reading(), g = open || this.live(this.io.here()); if (g?.code && !g.ended && Date.now() - (g.seen || 0) > (opened ? WAITING : open ? OPEN : PLAYING)) this.sync(g, true); }
   tick() {
     if (document.visibilityState !== 'visible') return; const waiting = this.all.slice(-6).find((g) => g.code && !g.ended && (g.dirty || !g.made) && Date.now() - (g.missed || 0) > OPEN); if (waiting && Date.now() - (this.tried || 0) > OPEN) { this.tried = Date.now(); this.sync(waiting); }
     const g = this.box || this.io.reading(); if (!g?.code || g.ended) return; const every = this.box && Date.now() - this.shown < SHOW ? WAITING : OPEN; if (Date.now() - Math.max(g.seen || 0, g.missed || 0) > every) this.sync(g, true); // waiting for friends to scan the code
@@ -108,7 +108,7 @@ export class Friends {
     return el('ol', { className: 'ranks' }, ...this.rows(g).map((r) => el('li', { className: r.id === g.me ? 'mine' : '' }, el('i', { textContent: r.place || '–' }), el('span', { textContent: this.who(g, r.id) }), el('small', { textContent: r.thru ? `${r.total} through ${r.thru}${r.holes ? `. Won ${r.holes === 1 ? '1 hole' : `${r.holes} holes`}` : ''}` : 'No scores yet' }), el('b', { textContent: r.thru ? over(r.over) : '–' }))));
   }
   /** Every hole, every player. Tap a square to change it. */
-  card(g, tap, at) {
+  card(g, tap?, at?) {
     const P = people(g, g.me), pars = this.io.pars(g), rows = Object.fromEntries(this.rows(g).map((r) => [r.id, r])), half = (a, b) => { const sum = (s) => { let t = 0; for (let h = a; h <= b; h++) t += s[h] || 0; return t || '–'; }; return el('tr', { className: 'sum' }, el('th', { scope: 'row', textContent: a === 1 ? 'Out' : 'In' }), ...P.map((p) => el('td', { textContent: sum(scoresOf(g, p.id)) }))); };
     const row = (h) => { const w = holeWon(g, h); return el('tr', { className: h === at ? 'now' : '' }, el('th', { scope: 'row' }, String(h), el('small', { textContent: `Par ${pars[h - 1]}` })), ...P.map((p) => { const v = g.scores[p.id]?.[h]?.[0], won = w?.ids.length === 1 && w.ids[0] === p.id, s = scoreMark(v, mark(v, pars[h - 1])), say = `${this.who(g, p.id)}, hole ${h}, ${v ? `${v}${won ? ', won the hole' : ''}` : 'no score'}`, cell = el('td', { className: won ? 'won' : '' }); if (tap) { const b = el('button', { type: 'button', onclick: () => tap(h, p.id) }, s); b.setAttribute('aria-label', say); cell.append(b); } else { s.setAttribute('aria-label', say); cell.append(s); } return cell; })); };
     const n = pars.length, [a, b] = stretch(g, n), holes = Array.from({ length: b - a + 1 }, (_, i) => row(a + i)); if (n === 18) { if (b > 9) holes.push(half(10, 18)); if (a === 1) holes.splice(9, 0, half(1, 9)); }
@@ -123,7 +123,7 @@ export class Friends {
   withWhom(r) { const g = this.of(r.id), names = g ? people(g, g.me).filter((p) => p.id !== g.me).map((p) => p.name) : []; return names.length ? `With ${names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} others`}` : ''; }
 
   /* ---------- who's playing ---------- */
-  open(course, playing) {
+  open(course, playing?) {
     this.playing = playing; this.course = course; this.box = this.live(course) || this.start(course); this.shown = Date.now(); this.asking = this.sure = null; this.note = ''; this.paint(); $('friendsBox').showModal(); if (this.box.code) this.sync(this.box, true);
   }
   repaint() { if (this.box && $('friendsBox').open && !['INPUT'].includes(document.activeElement?.tagName)) this.paint(); this.redo?.(); }
@@ -140,8 +140,8 @@ export class Friends {
       const f = el('form', { className: 'add', onsubmit: (e) => { e.preventDefault(); const i = f.querySelector('input'), v = i.value; i.blur(); this.add(v); $('friendsBody').querySelector('.add input')?.focus(); } }, el('input', { className: 'bb-input', placeholder: P.length > 1 ? 'Another friend' : 'Friend’s name', maxLength: NAME, autocomplete: 'off', autocapitalize: 'words', enterKeyHint: 'done' }), el('button', { className: 'bb-btn', textContent: 'Add' })); f.querySelector('input').setAttribute('aria-label', 'Friend’s name'); out.push(f);
       const old = this.names.filter((n) => !on.has(n.toLowerCase())).slice(0, 6); if (old.length) out.push(el('div', { className: 'again' }, ...old.map((n) => { const b = btn('', () => this.add(n)); b.innerHTML = PLUS; b.append(n); return b; })));
     }
-    if (this.note) out.push(el('p', { className: 'bad', role: 'alert', textContent: this.note })); out.push(this.sharing(g, P));
-    $('friendsBody').replaceChildren(...out); $('friendsGo').textContent = this.playing === 'setup' ? 'Done' : this.playing || this.io.current(this.course) ? 'Keep playing' : 'Play'; $('friendsGo').onclick = () => { const c = this.course, go = !this.playing; $('friendsBox').close(); if (go) this.io.play(c); }; $('friendsClose').hidden = !!this.playing; $('friendsJoin').hidden = !!g.code || P.length > 1; $('friendsJoin').onclick = () => { $('friendsBox').close(); this.join(); };
+    if (this.note) out.push(el('p', { className: 'bad', role: 'alert', textContent: this.note })); out.push(this.sharing(g));
+    $('friendsBody').replaceChildren(...out); $('friendsGo').textContent = this.playing === 'setup' ? 'Done' : this.playing || this.io.current(this.course) ? 'Keep playing' : 'Play'; $('friendsGo').onclick = () => { const c = this.course, go = !this.playing; $('friendsBox').close(); if (go) this.io.play(c); }; $('friendsClose').hidden = !!this.playing; $('friendsJoin').hidden = !!g.code || P.length > 1; $('friendsJoin').onclick = () => { $('friendsBox').close(); this.join(''); };
   }
   sharing(g) {
     const box = el('section', { className: 'share' });
@@ -163,7 +163,7 @@ export class Friends {
   /* ---------- joining ---------- */
   /** Came in on a friend's link, now or before it went on the home screen. */
   arrive() { const code = this.store.get('join', null); if (code === null) return false; this.store.set('join', null); this.join(code, true); return true; }
-  join(code = '', link) { this.found = null; this.link = link; this.wrong = link && !code ? 'That link doesn’t have a whole code in it. Type the code instead.' : ''; this.typed = code; this.paintJoin(); if (!$('joinBox').open) $('joinBox').showModal(); if (code) this.lookUp(code); else $('joinBody').querySelector('input')?.focus(); }
+  join(code = '', link = false) { this.found = null; this.link = link; this.wrong = link && !code ? 'That link doesn’t have a whole code in it. Type the code instead.' : ''; this.typed = code; this.paintJoin(); if (!$('joinBox').open) $('joinBox').showModal(); if (code) this.lookUp(code); else $('joinBody').querySelector('input')?.focus(); }
   async lookUp(code) {
     this.looking = true; this.wrong = ''; this.paintJoin(); const had = this.all.find((g) => g.code === code);
     if (had) { this.looking = false; $('joinBox').close(); return this.into(had); }
@@ -186,7 +186,7 @@ export class Friends {
     if (this.wrong) out.push(el('p', { className: 'bad', role: 'alert', textContent: this.wrong })); $('joinBody').replaceChildren(...out);
   }
   /** On the card, as someone who's there or someone new. My own round picks up any scores a friend already kept for me. */
-  async enter(id, name) {
+  async enter(id, name?) {
     const { code, g: theirs, c } = this.found, now = Date.now(), dev = this.io.newId().slice(0, 12), me = id || this.io.newId().slice(0, 8), g = { ...theirs, code, made: true, me, dev, seen: now }, r = g.day === this.io.today() ? this.io.current(g.course) : null; this.looking = this.getting = true; this.paintJoin();
     if (!(await this.io.get(c))) { this.looking = this.getting = false; this.wrong = 'Couldn’t get the course. Check your signal and try again.'; return this.paintJoin(); }
     change(g, me, id ? { by: dev } : { name, at: now, by: dev }, now); if (id) this.store.set('myname', g.players[id].name); if (r) { g.round = r.id; for (const [h, v] of Object.entries(r.scores)) if (!g.scores[me]?.[h]) put(g, me, h, v, r.edited); }

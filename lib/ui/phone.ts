@@ -41,7 +41,7 @@ const draw = (pic, tip = '') => `<svg viewBox="0 0 320 260">${PICTURES[pic]}${ti
 /** The fingertip for the clip: it slides in to the middle of the ring and presses. */
 const finger = (pic) => { const [, x, y, w, h] = /class="ring" x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/.exec(PICTURES[pic]).map(Number), X = x + w / 2, Y = y + h / 2; return `<circle class="wave" cx="${X}" cy="${Y}" r="20"/><g class="finger"><circle cx="${X}" cy="${Y}" r="17"/></g>`; };
 /** What the bottom of an iPhone's screen can look like in Safari, and the way that goes with it. */
-const LOOKS = [[(v) => (v > 26 ? 'menu' : 'dots'), 64, (v) => (v > 26 ? lines : dots)(32), (v) => `The web address, with ${v > 26 ? '3 lines' : '3 dots'} next to it`], [() => 'top', 64, () => five(32), () => 'Only a row of buttons, no web address'], [() => 'bottom', 114, () => `${pill(16, 10, 288)}${site(160, 32)}${five(82)}`, () => 'The web address, with a row of buttons under it']];
+const LOOKS: [way: (v: number) => string, height: number, art: (v: number) => string, say: (v: number) => string][] = [[(v) => (v > 26 ? 'menu' : 'dots'), 64, (v) => (v > 26 ? lines : dots)(32), (v) => `The web address, with ${v > 26 ? '3 lines' : '3 dots'} next to it`], [() => 'top', 64, () => five(32), () => 'Only a row of buttons, no web address'], [() => 'bottom', 114, () => `${pill(16, 10, 288)}${site(160, 32)}${five(82)}`, () => 'The web address, with a row of buttons under it']];
 
 export class PhoneGuide {
   declare first: any; declare flat: any; declare held: any; declare io: any; declare kind: any; declare p: any; declare pic: any; declare prompt: any; declare reel: any; declare scene: any; declare store: any; declare stuck: any; declare then: any; declare timer: any; declare turned: any; declare watched: any; declare way: any;
@@ -62,7 +62,7 @@ export class PhoneGuide {
   get card() { return this.can && this.store.get('phone') !== 'hide'; }
   hide() { this.store.set('phone', 'hide'); }
   part(id) { for (const s of $('phoneIn').children) s.hidden = s.id !== id; $('phoneIn').scrollTop = 0; this.pic = 0; clearTimeout(this.timer); this.turned = undefined; const h = $(id).querySelector('h1'); h.focus({ preventScroll: true }); return h; }
-  buttons(go, skip, act) { $('phoneBar').hidden = !go; $('phoneOut').hidden = true; $('phoneGo').hidden = !go; $('phoneGo').textContent = go || ''; $('phoneGo').onclick = act; $('phoneSkip').hidden = !skip; $('phoneSkip').textContent = skip || ''; $('phoneArrow').hidden = true; }
+  buttons(go, skip?, act?) { $('phoneBar').hidden = !go; $('phoneOut').hidden = true; $('phoneGo').hidden = !go; $('phoneGo').textContent = go || ''; $('phoneGo').onclick = act; $('phoneSkip').hidden = !skip; $('phoneSkip').textContent = skip || ''; $('phoneArrow').hidden = true; }
   /** Which part of the guide they're at, for ui/count.ts. */
   get at() { return $('phoneOffer').hidden ? 'steps' : 'offer'; }
   /** Instagram opens this same address in the other browser, so while the guide is up the address says who's coming. */

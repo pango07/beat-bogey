@@ -36,7 +36,7 @@ export function miles(c, here) {
 }
 /** Nearest first when we know where you are, or else by name. Ready courses come before ones that aren't, unless you searched. */
 export function order(list, here) {
-  const d = here ? new Map(list.map((c) => [c, miles(c, here)])) : null;
+  const d = here ? new Map<any, number>(list.map((c) => [c, miles(c, here)])) : null;
   return [...list].sort((a, b) => (d ? d.get(a) - d.get(b) : 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 

@@ -41,7 +41,7 @@ export function doubt(holes, yards) {
  * set: { yards: the color's total on the card, fix: { hole: yards typed for that hole } }. map: { hole: box } where the map has the color.
  * What you typed counts over the map. null when there's nothing to go by.
  */
-export function place(holes, set = {}, map = null) {
+export function place(holes, set: { yards?: number; fix?: Record<number, number> } = {}, map = null) {
   const fix = set.fix || {}, known = !set.yards && map ? map : {}; if (!set.yards && !Object.keys(known).length) return null;
   const H = holes.map((h) => { const B = boxes(h), [long, short] = ends(B), k = B.find((b) => b.i === known[h.n]), card = fix[h.n]; return { h, B, long, short, card, sure: card || k?.d, k }; });
   const rest = H.filter((q) => !q.sure), told = H.filter((q) => q.sure), base = set.yards ? rest : told;

@@ -26,7 +26,7 @@ export class GreenMap {
     c.putImageData(im, 0, 0);
     const arrows = [], step = Math.max(2.4, Math.sqrt(g.poly.length ? (nx * ny * CELL * CELL) / 95 : 9));
     for (let y = y0 + step / 2; y < y0 + ny * CELL; y += step) for (let x = x0 + step / 2; x < x0 + nx * CELL; x += step) {
-      const p = [x, y]; if (!pointInPolygon(p, g.poly)) continue; const s = slopeAt(g.grid, p); if (s && s.percent >= .5) arrows.push({ p, d: s.downhill, pc: s.percent });
+      const p: [number, number] = [x, y]; if (!pointInPolygon(p, g.poly)) continue; const s = slopeAt(g.grid, p); if (s && s.percent >= .5) arrows.push({ p, d: s.downhill, pc: s.percent });
     }
     const f = { img: cv, x0, y0, arrows, step }; this.cache.set(key, f); return f;
   }

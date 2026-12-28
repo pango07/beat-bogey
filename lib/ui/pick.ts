@@ -17,7 +17,7 @@ export class HolePicker {
     pointers($('pickMap'), this.v, { view: () => io.render(), down: () => null, drag() {}, tap: (p) => this.tap(p), swipe: (k) => io.go(k) });
   }
   /** Another course, or another hole: forget a half finished answer. */
-  fresh(all) { this.g = -1; this.twice = -1; if (all) { this.v.user = null; this.v.whole = null; } }
+  fresh(all?) { this.g = -1; this.twice = -1; if (all) { this.v.user = null; this.v.whole = null; } }
   tap(p) {
     const { open, holes } = this.io.pack(), n = this.io.n(), near = (list, get, most) => { let best = -1, d = most; list.forEach((x, i) => { const q = this.v.to(get(x)), e = Math.hypot(q[0] - p[0], q[1] - p[1]); if (e < d) { d = e; best = i; } }); return best; };
     if (this.g < 0) {
@@ -44,7 +44,7 @@ export class HolePicker {
     const pts = [...O.greens.flatMap((g) => [g.center, ...(g.line || [])]), ...O.tees.map((t) => t.c)], xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
     v.bounds = [Math.min(...xs) - 100, Math.min(...ys) - 100, Math.max(...xs) + 100, Math.max(...ys) + 100]; const pick = O.greens[this.g], from = pick ? O.tees.filter((t) => canStart(t.c, pick)) : O.tees, key = `${pack.id}|${v.w}x${v.h}|${this.g}`; if (this.key !== key) { this.key = key; v.user = null; }
     if (!v.user) v.fit(pick && from.length ? [pick.center, ...from.map((t) => t.c)] : pts, (w > h) === (v.w > v.h) ? [0, 1] : [1, 0], { t: 84, r: 30, b: 30, l: 30 }); // north is up, or east when that makes it bigger. Asking for the tee, only the part it can be in
-    c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h); c.lineJoin = c.lineCap = 'round'; const fill = (list, color, edge) => { for (const p of list) { v.path(p); c.fillStyle = color; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = 1; c.stroke(); } } };
+    c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h); c.lineJoin = c.lineCap = 'round'; const fill = (list, color, edge?) => { for (const p of list) { v.path(p); c.fillStyle = color; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = 1; c.stroke(); } } };
     fill(F.fairways, P.fairway, P.edge); fill(F.water.map((q) => q.poly), P.water); c.strokeStyle = P.water; c.lineWidth = 2; for (const s of F.streams) { v.path(s, false); c.stroke(); } fill(F.bunkers, P.bunker);
     const tee = this.g >= 0; for (const t of from) { const q = v.to(t.c), r = tee ? 7 : 3; c.beginPath(); c.roundRect(q[0] - r, q[1] - r, 2 * r, 2 * r, 2); c.fillStyle = tee ? '#fff' : P.tee; c.fill(); if (tee) { c.strokeStyle = '#0b1f17'; c.lineWidth = 2; c.stroke(); } }
     const by = new Map(); for (const q of pack.holes) if (!q.unset) by.set(q.gi, [...(by.get(q.gi) || []), q]);

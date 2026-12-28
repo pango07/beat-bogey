@@ -19,7 +19,7 @@ export class Saved {
     } catch { this.ready = false; } // private browsing: play straight from the network
   }
   /** Stores a course, or brings a saved one up to date. The old copy stays until every new file is in. */
-  async save(c, step = () => {}) {
+  async save(c, step = (_share: number) => {}) {
     if (this.busy.has(c.id)) return this.busy.get(c.id);
     const job = (async () => {
       const store = await caches.open(NAME), got = []; let done = 0;
@@ -48,7 +48,7 @@ export async function readFile(f) {
   let hit = null; try { hit = await (await caches.open(NAME)).match(f, { ignoreSearch: true }); } catch { /* no store in private browsing */ }
   const r = hit || await fetch(f); if (!r.ok) throw new Error('could not read ' + f); return r.json();
 }
-const PARTS = ['course', 'ground', 'trees']; let last = {};
+const PARTS = ['course', 'ground', 'trees']; let last: { id?: string; all?: Promise<any> } = {};
 /** One part of a course: 'course' (yardages), 'ground' or 'trees'. */
 export async function readPart(c, part) {
   if (!c.lib) return readFile(files(c)[PARTS.indexOf(part)]);

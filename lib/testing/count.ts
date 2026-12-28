@@ -25,25 +25,25 @@ export async function run() {
   }
   const again = Object.assign(document.createElement('button'), { id: 'again', textContent: 'Play it back', hidden: true }); again.onclick = async () => {
     const PLAYER = '/vendor/player.js', { Replayer } = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ PLAYER), box = document.createElement('dialog'); box.id = 'film'; document.body.append(box); box.showModal(); out.hidden = true; const r = new Replayer(film, { root: box, mouseTail: false, skipInactive: true }); globalThis.film = r;
-    const f = box.querySelector('iframe'), fit = () => { const k = Math.min(1, innerHeight / f.height, innerWidth / f.width); r.wrapper.style.cssText = `position:relative;transform-origin:0 0;transform:scale(${k})`; }; r.on('resize', fit); r.play(); setTimeout(fit, 200);
+    const f = box.querySelector<HTMLIFrameElement>('iframe'), fit = () => { const k = Math.min(1, innerHeight / +f.height, innerWidth / +f.width); r.wrapper.style.cssText = `position:relative;transform-origin:0 0;transform:scale(${k})`; }; r.on('resize', fit); r.play(); setTimeout(fit, 200);
   };
-  for (const t of ['error', 'unhandledrejection']) addEventListener(t, (e) => show('Error', String(e.message || e.reason?.stack || e.reason), ''));
+  for (const t of ['error', 'unhandledrejection']) addEventListener(t, (e: any) => show('Error', String(e.message || e.reason?.stack || e.reason), ''));
   if (q.has('debug')) { localStorage.setItem('ph_debug', 'true'); for (const k of ['log', 'warn', 'error']) { const was = console[k]; console[k] = (...a) => { was(...a); if (/PostHog/.test(a[0])) show('Log', a.map((x) => { try { return typeof x === 'string' ? x : JSON.stringify(x); } catch { return String(x); } }).join(' ').slice(0, 400), ''); }; } show('Browser', `${navigator.userAgent} ${navigator.webdriver} ${JSON.stringify(navigator.userAgentData)} ${document.visibilityState}`, ''); }
   if (q.get('accounts')) (await import('./accounts.ts')).install(q.get('accounts'));
-  const isHog = (u) => String(u).startsWith('https://posthog.invalid'), real = fetch; window.fetch = (u, o = {}) => { const a = u?.url || u; if (!isHog(a)) return real(u, o); hog(o.body); return Promise.resolve(new Response('{"status":1}')); };
+  const isHog = (u) => String(u).startsWith('https://posthog.invalid'), real = fetch; window.fetch = (u: any, o: RequestInit = {}) => { const a = (u as Request)?.url || u; if (!isHog(a)) return real(u, o); hog(o.body); return Promise.resolve(new Response('{"status":1}')); };
   const beacon = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, b) => (isHog(u) ? (hog(b), true) : beacon(u, b));
   /** Meta's page: whatever its code asks facebook.com for, by any road, ends here. */
-  document.addEventListener('load', (e) => {
-    const w = e.target.tagName === 'IFRAME' && e.target.contentWindow; if (!w) return; const hit = (u, body) => { const url = new URL(u, w.location.href), p = Object.fromEntries(body instanceof w.FormData || body instanceof FormData ? body : url.searchParams); show('Meta', `${p.ev} ${JSON.stringify(p)}`, url.href + JSON.stringify(p)); }, fb = (u) => /facebook\.com/.test(u);
+  document.addEventListener('load', (e: any) => {
+    const w = e.target.tagName === 'IFRAME' && e.target.contentWindow; if (!w) return; const hit = (u, body?) => { const url = new URL(u, w.location.href), p = Object.fromEntries(body instanceof w.FormData || body instanceof FormData ? body : url.searchParams); show('Meta', `${p.ev} ${JSON.stringify(p)}`, url.href + JSON.stringify(p)); }, fb = (u) => /facebook\.com/.test(u);
     const src = Object.getOwnPropertyDescriptor(w.HTMLImageElement.prototype, 'src'); Object.defineProperty(w.HTMLImageElement.prototype, 'src', { ...src, set(v) { fb(v) ? hit(v) : src.set.call(this, v); } });
-    const f = w.fetch; w.fetch = (u, o = {}) => (fb(u?.url || u) ? (hit(u?.url || u, o.body), Promise.resolve(new w.Response(''))) : f.call(w, u, o)); w.navigator.sendBeacon = (u, b) => { hit(u, b); return true; }; w.HTMLFormElement.prototype.submit = function () { hit(this.action, new w.FormData(this)); };
+    const f = w.fetch; w.fetch = (u: any, o: RequestInit = {}) => (fb(u?.url || u) ? (hit(u?.url || u, o.body), Promise.resolve(new w.Response(''))) : f.call(w, u, o)); w.navigator.sendBeacon = (u, b) => { hit(u, b); return true; }; w.HTMLFormElement.prototype.submit = function () { hit(this.action, new w.FormData(this)); };
     show('Meta’s page', `${w.location.href}, its code ${w.fbq?.callMethod ? 'loaded' : 'did NOT load'}`, w.location.href);
   }, true);
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok) { const go = () => ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); go(); return setInterval(go, 1000); }, clearWatch(i) { clearInterval(i); }, getCurrentPosition(ok) { ok({ coords: { ...HERE, accuracy: 4 }, timestamp: Date.now() }); } } });
   const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ', AS = { iphone: `${IOS}Version/27.2 Mobile/15E148 Safari/604.1`, facebook: `${IOS}Mobile/15E148 [FBAN/FBIOS;FBAV/500.0]`, instagram: `${IOS}Mobile/15E148 Instagram 455.0.0.0`, android: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36' };
   for (const [k, v] of [['webdriver', false], ['userAgent', AS[q.get('as')] || navigator.userAgent.replace(/; compatible;[^)]*|Headless/g, '')], ['userAgentData', undefined], ...(q.has('as') ? [['maxTouchPoints', 5], ['standalone', q.has('app')]] : [])]) Object.defineProperty(navigator, k, { configurable: true, value: v }); // PostHog skips test browsers
   { const r = Intl.DateTimeFormat.prototype.resolvedOptions, timeZone = q.get('tz') || 'America/Los_Angeles'; Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...r.call(this), timeZone }; }; }
-  addEventListener('input', (e) => { if (e.target.value) typed.add(e.target.value); }, true); 
+  addEventListener('input', (e: any) => { if (e.target.value) typed.add(e.target.value); }, true); 
   if (q.has('old')) localStorage.setItem('gg.later', JSON.stringify([{ name: 'round_finished', details: { holes: 18, played: 18 }, at: Date.now() - 864e5 }]));
   out.onclick = () => { if (getSelection().isCollapsed) out.classList.toggle('small'); out.scrollTop = 1e6; };
   if (q.has('hide')) out.hidden = true;

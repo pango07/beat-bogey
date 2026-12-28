@@ -29,7 +29,7 @@ export class ShotTracker {
   /* ---------- which round these belong to ---------- */
   done(s) { return !!s.round && !this.io.rounds().some((r) => r.id === s.round && !r.done); }
   /** A course opens: carry on with today's shots there, unless that round is finished. Practice keeps its own and drops them. */
-  start(pack, sim) {
+  start(pack, sim?) {
     this.pack = pack; this.sim = !!sim; this.want = 0; this.lost = null; this.at = null; this.meant = null;
     if (!sim) this.at = this.all.findLast((s) => s.course === pack.id && s.day === this.io.today() && !this.done(s)) || null;
     this.t = new Shots(pack.holes, thaw(this.at?.holes, pack.origin, pack.holes.length)); this.sheet = null; this.view = 0; this.sig = '';
@@ -79,7 +79,7 @@ export class ShotTracker {
     if (s.length > 1 && !v.gone) { const q = t.list(n).at(-1); return { kind: 'done', big: `${q.about ? '~' : ''}${yards(q.d)}`, note: q.club ? `${name(q.k).toLowerCase()}, ${nameOf(q.club)}` : name(q.k).toLowerCase(), act: t.log[n].done ? '' : act, undo: t.past.at(-1)?.n === n, q }; }
     if (t.log[n]?.done || v.gone || !t.near(n, me)) return null; return { kind: 'ready', big: '', note: stale ? 'Waiting for GPS' : 'Hit it, then tap this at your ball.', act };
   }
-  tap(again) {
+  tap(again?) {
     const n = this.io.n(), X = this.now(), me = this.io.me(); if (!X) { this.want = 0; return; }
     if (X.kind === 'again') { if (again) this.want = 0; else this.t.again(n, this.t.here(me)); return this.touched(); }
     const there = this.there && this.io.target(); if (this.want && !again) { this.want = 0; return this.io.render(); }
@@ -99,7 +99,7 @@ export class ShotTracker {
   }
   /** You called a shot, so you're standing at your ball. */
   called(from) { if (this.t && this.io.on()) { this.t.hitFrom(this.io.n(), from); this.touched(); } }
-  touched(sheet) { const me = this.io.me(); if (me) this.t.leave(this.io.n(), me); /* an undo can put you well away from the last spot */ this.save(); if (sheet && this.sheet) this.sheet.force = true; this.io.render(); if ($('trackBox').open) this.paintSheet(); }
+  touched(sheet?) { const me = this.io.me(); if (me) this.t.leave(this.io.n(), me); /* an undo can put you well away from the last spot */ this.save(); if (sheet && this.sheet) this.sheet.force = true; this.io.render(); if ($('trackBox').open) this.paintSheet(); }
 
   /** Which club was that? Asked while you're at your ball, with three guesses. Leave it and it goes away when you hit the next one. */
   asking(X) { return X?.kind === 'done' && this.io.asks() && !X.q.club && !X.q.skip && !X.q.about ? X.q : null; }
@@ -122,7 +122,7 @@ export class ShotTracker {
   turnTo(k) { const H = this.pack.holes.length; this.view = ((this.view - 1 + k + H) % H) + 1; this.pick = 0; this.sheet.v.user = null; this.sheet.force = true; this.paintSheet(); }
   make() {
     if (this.sheet) { this.sheet.v.user = null; this.sheet.force = true; return; } const m = (this.sheet = new HoleMap($('trackMap'))); m.setPack(this.pack);
-    const again = () => this.paintSheet(); if (this.wired) { this.wired.m = m; return; } const w = (this.wired = { m }), near = (p) => { let best = -1, d = 34; this.t.spots(this.view).forEach((s, i) => { const q = w.m.v.to(s.p), e = Math.hypot(q[0] - p[0], q[1] - p[1]); if (e < d) { d = e; best = i; } }); return best; };
+    const again = () => this.paintSheet(); if (this.wired) { this.wired.m = m; return; } const w: { m: HoleMap; held?: boolean } = (this.wired = { m }), near = (p) => { let best = -1, d = 34; this.t.spots(this.view).forEach((s, i) => { const q = w.m.v.to(s.p), e = Math.hypot(q[0] - p[0], q[1] - p[1]); if (e < d) { d = e; best = i; } }); return best; };
     const zoom = { zoomAt: (...a) => w.m.v.zoomAt(...a), pan: (...a) => w.m.v.pan(...a), get user() { return w.m.v.user; } };
     pointers($('trackMap'), zoom, {
       view: again, swipe: (k) => this.turnTo(k), tap: () => { this.pick = 0; again(); },

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { page } from './built.ts';
 import { alike, check, close, core, keyOf, Known, LONGEST, MOST, place, rank } from '../lib/core/requests.ts';
 const c = (name, city, lat = 40, lon = -100, more = {}) => ({ name, city, lat, lon, ...more }), wait = [c('Sample Creek Golf Club', 'Reno, NV', 39.5, -119.8, { code: 'holes' }), c('Riverside Golf Course', 'Fresno, CA', 36.8, -119.8, { code: 'par' }), c('Riverside Golf Course', 'Tyler, TX', 32.3, -95.3, { code: 'par' }), c('The Golf Club', 'Dover, NH', 43.2, -70.9, { code: 'holes' }), c('Drawn Since', 'Bend, OR', 44, -121, { code: 'holes' })];
 const ready = [c('Pretend Pines North', 'San Diego, CA', 32.9, -117.2), c('Pretend Pines South', 'San Diego, CA', 32.9, -117.2), c('Drawn Since', 'Bend, OR', 44.01, -121)], K = new Known(ready, wait), row = (name, city, who, last = 1) => ({ key: keyOf({ name, city }), name, city, who, last });
@@ -51,4 +52,4 @@ test('the course list says a request is in, however it was typed, and Hide takes
   assert.deepEqual(a.r.inRows().map((x) => x.row), ['Pretend Pines North'], 'asked for under two spellings, shown once'); assert.equal(a.r.inNow(a.r.find(wait[0])), null);
   assert.equal(a.r.row({ name: 'pretend pine nroth', city: 'CA' }), 'Pretend Pines North', 'and in a search that finds nothing'); const { quiet } = rows[0][1]; assert.ok(quiet); quiet.onclick(); assert.deepEqual(a.r.d.list.map((x) => x.name), ['Sample Creek Golf Club']); assert.deepEqual(a.r.inRows(), []);
 });
-test('the privacy page says it', () => { const t = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8'); assert.match(t, /id="requests"/); assert.match(t, /courses you asked for/); });
+test('the privacy page says it', () => { const t = page('/privacy.html'); assert.match(t, /id="requests"/); assert.match(t, /courses you asked for/); });

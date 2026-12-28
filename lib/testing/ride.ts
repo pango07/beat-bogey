@@ -11,7 +11,7 @@ export class Ride {
   /** wobble: metres of slow drift (one sigma) that a phone's GPS has under open sky. */
   constructor(start, { seed = 1, wobble = 2.5, t = 0 } = {}) { this.R = rng(seed); this.p = [...start]; this.t = t; this.wobble = wobble; this.off = [this.n() * wobble, this.n() * wobble]; this.fixes = []; this.quiet = false; }
   n() { return Math.sqrt(-2 * Math.log(1 - this.R())) * Math.cos(6.2832 * this.R()); }
-  tick(what) {
+  tick(what?) {
     this.t += 1000; const k = Math.exp(-1 / 40), s = this.wobble * Math.sqrt(1 - k * k); this.off = this.off.map((o) => o * k + this.n() * s);
     if (!this.quiet) this.fixes.push({ t: this.t, p: [...this.p], g: this.p.map((v, i) => v + this.off[i] + this.n() * 0.4), acc: 4 + 2 * this.wobble * this.R(), ...(what && { do: what }) }); return this;
   }
@@ -26,8 +26,8 @@ export class Ride {
   dark(f) { this.quiet = true; f(this); this.quiet = false; return this; }
 
   /** One hole as people play it: cart by the tee, tee shot, stop at a partner's ball, walk to yours, and so on. balls: [[along, side], ...], the last one on the green. */
-  hole(h, balls, { path = 24, tee = [0, 0], tap = () => 'ball', partner = true, green = true } = {}) {
-    this.tee = spot(h, ...tee); this.go(spot(h, tee[0], 14), 4).stand(25).walk(this.tee).stand(40).walk(spot(h, tee[0] + 3, 14)).stand(12);
+  hole(h, balls, { path = 24, tee = [0, 0], tap = (_shot?: number, _at?: number[]): any => 'ball', partner = true, green = true } = {}) {
+    this.tee = spot(h, tee[0], tee[1]); this.go(spot(h, tee[0], 14), 4).stand(25).walk(this.tee).stand(40).walk(spot(h, tee[0] + 3, 14)).stand(12);
     this.truth = [[...this.tee]];
     balls.forEach(([along, side], i) => {
       const last = i === balls.length - 1, ball = spot(h, along, side), was = locateOnLine(this.p, h.line).along;
@@ -40,4 +40,4 @@ export class Ride {
 }
 /** Some believable places for the ball on a hole, for a fair player. */
 export function balls(h, seed = 1) { const R = rng(seed * 97 + h.n), out = []; let left = h.length, along = 0; while (left > 40) { const d = Math.min(left, (out.length || h.par === 3 ? 125 : 185) + 30 * R()); along += d; left = h.length - along; out.push([left < 12 ? h.length - 6 * R() : along, left < 12 ? 6 * R() - 3 : 34 * R() - 17]); } if (left > 12) out.push([h.length - 5, 2]);
-  for (const b of out.slice(0, -1)) while (distToPolygon(spot(h, ...b), h.green.poly) < 9) b[0] -= 3; return out; } // a yard off the green and on it look the same to GPS
+  for (const b of out.slice(0, -1)) while (distToPolygon(spot(h, b[0], b[1]), h.green.poly) < 9) b[0] -= 3; return out; } // a yard off the green and on it look the same to GPS

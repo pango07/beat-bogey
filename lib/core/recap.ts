@@ -15,8 +15,10 @@ export function takes(y) { const i = CURVE.findIndex(([d]) => d >= y); if (i < 0
  *   known: holes with every shot marked, parts: { long, close, green } strokes past a bogey's share on them, one: { kind, strokes, ... } or null, pars: when there's no telling, the par that cost most
  * }.
  */
+type Hole = { n: number; par: number; score: number; cost: number; marked?: number; parts?: Record<'long' | 'close' | 'green', number>; took?: Record<'long' | 'close' | 'green', number>; shot?: { i: number; club: string | null; yards: number; to: number; left: number; cost: number; tee: boolean } };
+
 export function recap({ scores, pars, list = [], drive = 0 }) {
-  const by = {}; for (const h of list) (by[h.hole] ||= []).push(h); const H = Object.keys(scores).map(Number).filter((n) => pars[n - 1]).sort((a, b) => a - b).map((n) => ({ n, par: pars[n - 1], score: scores[n], cost: scores[n] - pars[n - 1] - 1 })); if (H.length < 3) return null;
+  const by: Record<number, any[]> = {}; for (const h of list) (by[h.hole] ||= []).push(h); const H = Object.keys(scores).map(Number).filter((n) => pars[n - 1]).sort((a, b) => a - b).map((n): Hole => ({ n, par: pars[n - 1], score: scores[n], cost: scores[n] - pars[n - 1] - 1 })); if (H.length < 3) return null;
   const sum = { long: 0, close: 0, green: 0 }, count = { close: 0, closeHoles: 0, green: 0, long: 0 }, tees = { short: 0, all: 0 }; let known = 0;
   for (const h of H) {
     const l = by[h.n]; if (!l) continue; const end = l.every((s) => s.to !== null), after = h.score - l.length; h.marked = l.length;
@@ -26,7 +28,7 @@ export function recap({ scores, pars, list = [], drive = 0 }) {
     const long = l.filter((s) => s.to > CLOSE).length, close = l.length - long, parts = (h.parts = { long: long - (h.par - 2), close: close - 1, green: after - 2 }); h.took = { long, close, green: after };
     for (const k of Object.keys(sum)) if (parts[k] > 0) sum[k] += parts[k]; count.close += close; if (close) count.closeHoles++; count.green += after; count.long += long; if (l[0].tee) { tees.all++; if (drive && l[0].yards < drive * 0.7) tees.short++; }
   }
-  const holes = H.filter((h) => h.cost > 0).sort((a, b) => b.cost - a.cost || (b.shot?.cost || 0) - (a.shot?.cost || 0) || a.n - b.n), out = { played: H.length, kept: H.length - holes.length, cost: holes.reduce((t, h) => t + h.cost, 0), holes, known, parts: sum, one: null };
+  const holes = H.filter((h) => h.cost > 0).sort((a, b) => b.cost - a.cost || (b.shot?.cost || 0) - (a.shot?.cost || 0) || a.n - b.n), out = { played: H.length, kept: H.length - holes.length, cost: holes.reduce((t, h) => t + h.cost, 0), holes, known, parts: sum, one: null as any, pars: undefined as { par: number; holes: number; cost: number } | undefined };
   if (known >= Math.max(4, Math.ceil(H.length / 2))) {
     const [kind, strokes] = Object.entries(sum).sort((a, b) => b[1] - a[1])[0]; // most strokes first, and long before close before green when they're level
     if (strokes >= 2) out.one = kind === 'long' && tees.short >= 3 && tees.short >= strokes / 2 ? { kind: 'tee', strokes, short: tees.short, of: tees.all } : { kind, strokes, count: count[kind], holes: kind === 'close' ? count.closeHoles : known };

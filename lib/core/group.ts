@@ -9,6 +9,11 @@ import { neat as holesOk, span } from './setup.ts';
 export const MOST = 8, NAME = 14, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', LONG = 6;
 const ID = /^[\w-]{4,64}$/, DAY = /^20\d\d-\d{1,2}-\d{1,2}$/;
 
+/** Strokes on a hole, and when that was last changed. */
+type Score = [strokes: number, t: number];
+type Player = { name?: string; at?: number; by?: string; t: number; gone?: boolean };
+export type Group = { id: string; course: string; day: string; at: number; pars?: { v: number[]; t: number }; plan?: { nine?: number; from?: number; t: number }; players: Record<string, Player>; scores: Record<string, Record<string, Score>> };
+
 /** A name as it goes on the card: one line, no more than fits. */
 export const neat = (s) => Array.from(String(s ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, NAME).join('').trim();
 /** A code as somebody typed it, or null. Nothing in it looks like something else: no O or 0, no I or 1. */
@@ -23,7 +28,7 @@ export const flat = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? `[$
 /** What a group is without what only this phone knows, checked and trimmed, or null. Somebody else's phone wrote it. courses: as for rounds.ts clean(). */
 export function clean(g, courses, now) {
   const c = g && courses.find((x) => x.id === g.course); if (!c || typeof g.id !== 'string' || !/^[\w-]{8,64}$/.test(g.id) || !DAY.test(g.day) || !(g.at > 1.6e12 && g.at < now + 2 * 86400e3)) return null;
-  const holes = c.pars?.length ?? c.holes, time = (t) => (t > 0 ? Math.min(Math.round(t), now + 60e3) : 0), out = { id: g.id, course: g.course, day: g.day, at: Math.round(g.at), players: {}, scores: {} };
+  const holes = c.pars?.length ?? c.holes, time = (t) => (t > 0 ? Math.min(Math.round(t), now + 60e3) : 0), out = { id: g.id, course: g.course, day: g.day, at: Math.round(g.at), players: {}, scores: {} } as Group;
   if (parsOk(g.pars?.v, holes) && time(g.pars.t)) out.pars = { v: [...g.pars.v], t: time(g.pars.t) }; if (time(g.plan?.t)) out.plan = { ...holesOk(g.plan, holes), t: time(g.plan.t) };
   for (const [id, p] of Object.entries(g.players && typeof g.players === 'object' ? g.players : {}).slice(0, 40)) {
     if (!ID.test(id) || !p || !time(p.t)) continue; if (p.gone) { out.players[id] = { gone: true, t: time(p.t) }; continue; } // nothing else is kept about someone who left
@@ -49,7 +54,7 @@ export function merge(a, b) {
 const inOrder = ([i, a], [j, b]) => a.at - b.at || (i < j ? -1 : 1);
 
 /** Everyone in it, whoever's phone this is first, then in the order they came. */
-export const people = (g, me) => Object.entries(g.players).filter(([, p]) => !p.gone).sort(inOrder).map(([id, p]) => ({ id, ...p })).sort((a, b) => (b.id === me) - (a.id === me));
+export const people = (g, me?) => Object.entries(g.players).filter(([, p]) => !p.gone).sort(inOrder).map(([id, p]) => ({ id, ...p })).sort((a, b) => +(b.id === me) - +(a.id === me));
 /** One player's scores as a round has them: { hole: strokes }. */
 export const scoresOf = (g, id) => Object.fromEntries(Object.entries(g.scores[id] || {}).filter(([, s]) => s[0]).map(([h, s]) => [h, s[0]]));
 /** The first and last hole on the card. */

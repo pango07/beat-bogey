@@ -21,7 +21,7 @@ export async function run() {
   { const name = new URLSearchParams(location.search).get('phone'), all = window.localStorage; if (name) { const pre = `phone-${name}:`, keys = () => Object.keys(all).filter((k) => k.startsWith(pre)); Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => all.getItem(pre + k), setItem: (k, v) => all.setItem(pre + k, v), removeItem: (k) => all.removeItem(pre + k), clear: () => keys().forEach((k) => all.removeItem(k)) } }); } }
   const q = new URLSearchParams(location.search), id = q.get('course') || 'oak-creek', speed = +(q.get('speed') || 0), noise = +(q.get('noise') || 0);
   if (q.get('fresh')) { // drop the saved copy first, so the newest files are tested
-    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); q.delete('fresh'); location.search = q; await new Promise(() => {});
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); q.delete('fresh'); location.search = String(q); await new Promise(() => {});
   }
   const got = await (await fetch(q.has('lib') ? `library/${id}.json` : `courses/${id}.json`)).json(), J = got.course || got; let pack = isOpen(J) ? openPack(J) : loadPack(J), plan = null; // &lib=1 for a library course
   if (pack.open) { // hole 1 is the first green in the file, and so on
@@ -37,7 +37,7 @@ export async function run() {
   let ride = null; const shown = Date.now.bind(Date); let shift = 0, clock = null, flatMap = null; const later = []; if (q.has('ride')) {
     if (!q.has('keep')) localStorage.removeItem('gg.shots'); // &keep=1 carries on from the ride before, like opening the app again
     const { Ride, spot, balls } = await import('./ride.ts'), h = pack.holes[n - 1], kind = q.get('case'), r = (ride = new Ride(spot(h, 0, 14), { seed: +(q.get('seed') || 1), wobble: +(q.get('wobble') || 2.5) })), b = balls(h, +(q.get('seed') || 1)), at = (a, s = 0) => spot(h, a, s);
-    if (kind === 'dark') { r.walk(at(0)).stand(40); r.dark((w) => w.walk(at(2, 14)).drive(h, 160, 24).stand(120)); r.drive(h, b[0][0], 24).walk(at(...b[0])).stand(8).tap('ball').stand(5); }
+    if (kind === 'dark') { r.walk(at(0)).stand(40); r.dark((w) => w.walk(at(2, 14)).drive(h, 160, 24).stand(120)); r.drive(h, b[0][0], 24).walk(at(b[0][0], b[0][1])).stand(8).tap('ball').stand(5); }
     else if (kind === 'wrong') r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, 150, 24).walk(at(150, 12)).stand(6).tap('ball').stand(4);
     else if (kind === 'retee') r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, 200, 24).walk(at(200, 8)).tap('ball').stand(20).drive(h, 0, 14).walk(at(1, 2)).stand(25);
     else if (kind === 'far') { r.walk(at(0)).stand(40).walk(at(2, 14)).drive(h, b[0][0], 24).stand(6).tap({ ball: at(b[0][0], -16) }).stand(3); }
@@ -45,7 +45,7 @@ export async function run() {
     Date.now = () => clock ?? shown() + shift;
     const { HoleMap } = await import('../ui/holemap.ts'), draw = HoleMap.prototype.draw; HoleMap.prototype.draw = function (...a) { if (!a[0].solo) flatMap = this; return draw.apply(this, a); };
   }
-  const press = (id) => document.getElementById(id).click();
+  const press = (id: string) => document.getElementById(id).click();
   const fake = {
     watchPosition(ok, no) {
       if (q.has('practice')) { setTimeout(() => no({ code: 1 }), 50); return 0; }
@@ -83,10 +83,10 @@ export async function run() {
   if (q.has('dark')) localStorage.setItem('gg.opt', JSON.stringify({ ...JSON.parse(localStorage.getItem('gg.opt') || '{}'), dark: q.get('dark') === '1' })); // &dark=1 or 0
   if (q.has('tour')) localStorage.setItem('gg.opt', JSON.stringify({ ...JSON.parse(localStorage.getItem('gg.opt') || '{}'), tour: q.get('tour') === '1' })); // tournament mode, the same way
   if (q.has('rounds')) { // &rounds=9&played=7 fills in nine made-up rounds here, and seven holes of today's
-    const pars = pack.holes.map((h) => h.par), out = [], put = (back, over, upto, x) => { const d = new Date(Date.now() - back * 864e5), scores = {}; pars.slice(0, upto).forEach((p, i) => { scores[i + 1] = p + [0, 1, 1, 0, 2, 1, 0, 1, 0, 1, -1, 1, 0, 2, 0, 1, 1, 0][(i + back) % 18] + (i < over ? 1 : 0); }); out.push({ id: `made-up-${back}`, course: id, day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, at: +d, scores, done: upto === pars.length, tee: { rating: 71.2, slope: 128 }, edited: +d, ...x }); };
+    const pars = pack.holes.map((h) => h.par), out = [], put = (back, over, upto, x?) => { const d = new Date(Date.now() - back * 864e5), scores = {}; pars.slice(0, upto).forEach((p, i) => { scores[i + 1] = p + [0, 1, 1, 0, 2, 1, 0, 1, 0, 1, -1, 1, 0, 2, 0, 1, 1, 0][(i + back) % 18] + (i < over ? 1 : 0); }); out.push({ id: `made-up-${back}`, course: id, day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, at: +d, scores, done: upto === pars.length, tee: { rating: 71.2, slope: 128 }, edited: +d, ...x }); };
     for (let i = +q.get('rounds'); i > 0; i--) put(i * 6, [3, 0, 5, 1, 7, 2][i % 6], pars.length); if (q.get('played')) put(0, 0, +q.get('played'));
     const made = q.has('hits') ? (await import('./hits.ts')).madeUp(pack, out.filter((r) => r.done), { bare: { old: 99, some: out.length - 2 }[q.get('hits')] || 0, ...(q.has('recap') && { off: 0.27, seed: +(q.get('seed') || 3) }) }) : [];
-    if (q.has('recap')) for (const m of made) { const r = out.find((x) => x.id === m.round); for (const [n, L] of Object.entries(m.holes)) r.scores[n] = L.s.length - 1 + [2, 1, 2, 3, 2, 2, 4, 2, 1, 2][(+n * 7 + out.indexOf(r)) % 10]; if (q.get('recap') === 'loose') for (const [n, L] of Object.entries(m.holes)) if (n % 3) { L.s.pop(); delete L.done; } }
+    if (q.has('recap')) for (const m of made) { const r = out.find((x) => x.id === m.round); for (const [n, L] of Object.entries(m.holes)) r.scores[n] = L.s.length - 1 + [2, 1, 2, 3, 2, 2, 4, 2, 1, 2][(+n * 7 + out.indexOf(r)) % 10]; if (q.get('recap') === 'loose') for (const [n, L] of Object.entries(m.holes)) if (+n % 3) { L.s.pop(); delete L.done; } }
     localStorage.setItem('gg.rounds', JSON.stringify(out)); if (made.length) localStorage.setItem('gg.shots', JSON.stringify(made));
   }
   if (q.has('tees')) { const [use, y] = q.get('tees').split(':'); localStorage.setItem('gg.teebox', JSON.stringify(use ? { [id]: { use, set: { [use]: y ? { yards: +y } : {} } } } : {})); } // &tees=White:6104, or &tees=White where the map has them, or &tees= for none
@@ -106,11 +106,11 @@ export async function run() {
     const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), $ = (id) => document.getElementById(id); let b; while (!(b = document.querySelector('#notice:not([hidden]) button'))) await wait(100); b.click(); await wait(1800);
     const { HoleMap } = await import('../ui/holemap.ts'), draw = HoleMap.prototype.draw; let map = null, me = null; HoleMap.prototype.draw = function (o) { if (!o.solo) { map = this; me = o.me; } return draw.call(this, o); }; let at = n;
     const drag = async (to) => { window.dispatchEvent(new Event('resize')); $('tabGreen').click(); $('tabGreen').click(); await wait(300); const cv = $('map'), box = cv.getBoundingClientRect(), send = (t, p) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: box.left + p[0], clientY: box.top + p[1], bubbles: true, buttons: 1 })), from = [...me], a = map.v.to(me); send('pointerdown', a); for (let i = 1; i <= 12; i++) { send('pointermove', map.v.to([from[0] + ((to[0] - from[0]) * i) / 12, from[1] + ((to[1] - from[1]) * i) / 12])); await wait(40); } send('pointermove', map.v.to(to)); await wait(60); send('pointermove', map.v.to(to)); send('pointerup', map.v.to(to)); };
-    for (const step of (q.get('steps') || '').split(',').filter(Boolean)) { const [k, v] = step.split(':'), h = pack.holes[at - 1]; if (k === 'record') $('ballBtn').click(); if (k === 'undo') $('undoBtn').click(); if (k === 'club') $('hitPick').children[+v].click(); if (k === 'next') { $('next').click(); at++; } if (k === 'hit') { document.querySelector('#act button').click(); await wait(3500); } if (k === 'walk') { $('walk').click(); await wait(v * 1000); } if (k === 'drag') await drag(+v >= h.length ? h.green.center : pointAlong(h.line, +v)); await wait(400); }
+    for (const step of (q.get('steps') || '').split(',').filter(Boolean)) { const [k, v] = step.split(':'), h = pack.holes[at - 1]; if (k === 'record') $('ballBtn').click(); if (k === 'undo') $('undoBtn').click(); if (k === 'club') $('hitPick').querySelectorAll('button')[+v].click(); if (k === 'next') { $('next').click(); at++; } if (k === 'hit') { document.querySelector('#act button').click(); await wait(3500); } if (k === 'walk') { $('walk').click(); await wait(+v * 1000); } if (k === 'drag') await drag(+v >= h.length ? h.green.center : pointAlong(h.line, +v)); await wait(400); }
   })();
   if (q.has('setup')) (async () => { let b; while (!(b = document.querySelector('#top1 .hero .bb-btn-primary')) || document.getElementById('home').hidden || b.textContent !== 'Play') await new Promise((r) => { setTimeout(r, 100); }); b.click(); })();
   if (q.get('with')) (async () => { // &with=Ann,Bo puts friends on the round, the way a person does
-    const $ = (id) => document.getElementById(id), box = $('friendsBox'); while (!$('scoreBtn').offsetParent) await new Promise((r) => { setTimeout(r, 100); }); $('menuFriends').click();
+    const $ = (id): any => document.getElementById(id), box = $('friendsBox'); while (!$('scoreBtn').offsetParent) await new Promise((r) => { setTimeout(r, 100); }); $('menuFriends').click();
     for (const name of q.get('with').split(',')) { const i = box.querySelector('[aria-label="Friend’s name"]'); if (!i) break; i.value = name; i.form.requestSubmit(); } if (!q.has('stay')) box.close();
     const holes = (q.get('scores') || '').split(',').filter(Boolean); for (const [h, row] of holes.entries()) for (const [who, v] of [...row].entries()) { // &scores=4543,5434 fills in the card, a number for each player on each hole
       if (!$('scoreBox').open) document.querySelector('#chip:not([hidden]),#scoreBtn').click(); [...document.querySelectorAll('#card tbody tr:not(.sum)')][h].querySelectorAll('button')[who].click(); [...document.querySelectorAll('#strokes button')].find((b) => parseInt(b.textContent, 10) === +v).click(); await new Promise((r) => { setTimeout(r, 20); });

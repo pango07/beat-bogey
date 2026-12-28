@@ -6,6 +6,7 @@ import { Scene3D } from '../ui/scene3d.ts';
 export function install() {
   const toS = (v) => { v = Math.max(0, Math.min(1, v)); return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); };
   class Soft {
+    declare domElement: any; declare x: any; declare info: any; declare pr: number;
     constructor({ canvas }) { this.domElement = canvas; this.x = canvas.getContext('2d'); this.info = { render: { triangles: 0 } }; this.pr = 1; }
     setPixelRatio() {} dispose() {}
     setSize(w, h) { this.domElement.width = w; this.domElement.height = h; }
@@ -42,5 +43,5 @@ export function install() {
       this.info.render.triangles = count; this.x.putImageData(im, 0, 0); window.soft3dFrames = (window.soft3dFrames || 0) + 1;
     }
   }
-  Scene3D.prototype.paints = function () { return new Soft({ canvas: this.gl }); };
+  Scene3D.prototype.paints = function () { return new Soft({ canvas: this.gl }) as any; };
 }

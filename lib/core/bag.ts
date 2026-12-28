@@ -17,8 +17,8 @@ const LOW = 0.7, HIGH = 1.15; // a club you typed never moves further than this 
  * or 'about', typed but moved by as much as your measured clubs came out different.
  * list: every measured shot, from hits(). real: false goes by what was typed only.
  */
-export function bagFor(list, typed = {}, real = true) {
-  const said = CLUBS.filter((n) => typed[n] > 0), S = real && list.length ? hitting(list, typed) : null, got = {};
+export function bagFor(list, typed: Record<string, number> = {}, real = true) {
+  const said = CLUBS.filter((n) => typed[n] > 0), S = real && list.length ? hitting(list, typed) : null, got: Record<string, number> = {};
   if (S) { for (const c of S.clubs) if (c.n >= ENOUGH) got[c.name] = c.yards; if (S.drives.n >= ENOUGH && (typed.Driver > 0 || !said.length || list.some((h) => h.club === 'Driver'))) got.Driver = S.drives.yards; }
   const both = said.filter((n) => got[n]).map((n) => ({ n, y: typed[n], k: Math.max(LOW, Math.min(HIGH, got[n] / (typed[n] * (1 + ROLL[n])))) }));
   return CLUBS.filter((n) => got[n] || typed[n] > 0).map((name) => {
@@ -38,7 +38,7 @@ export const PLENTY = 4;
  * over: [{ kind, yards }] what lies across the way, yards being what it takes to fly over it, on the same count. back: the back edge of the green, when that's where you're going.
  * If the closest club wouldn't fly over it, the shortest one that does and still stays on the green is taken, and over says what for. With none, over.no is true.
  */
-export function tip(bag, yards, { over = [], back = 0 } = {}) {
+export function tip(bag, yards, { over = [], back = 0 }: { over?: { kind: string; yards: number }[]; back?: number } = {}) {
   if (!bag.length || yards > bag[0].yards + 10 || yards < bag.at(-1).yards * 0.6) return null;
   const club = bag.reduce((b, c) => (Math.abs(c.yards - yards) < Math.abs(b.yards - yards) ? c : b)), most = over.reduce((a, o) => (o.yards > (a?.yards || 0) ? o : a), null);
   if (!most || club.carry >= most.yards + SPARE) return { club };

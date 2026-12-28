@@ -29,7 +29,7 @@ export function loadScene(json, trees) {
   return { flight: json.flight, slabs, trees, ground: new Ground(json.ground, unpackHeights(json.ground)), around: new Ground(json.around, unpackHeights(json.around)) };
 }
 /** Fairways the line of play runs through for more than 25 m. */
-export const ownFairways = (hole, fairways) => fairways.filter((f) => { let n = 0; for (let s = 0; s < hole.length; s += 8) n += pointInPolygon(pointAlong(hole.line, s), f); return n * 8 > 25; });
+export const ownFairways = (hole, fairways) => fairways.filter((f) => { let n = 0; for (let s = 0; s < hole.length; s += 8) n += +pointInPolygon(pointAlong(hole.line, s), f); return n * 8 > 25; });
 
 /** Rounds off banks too steep for the grid, which otherwise draw as saw teeth. For the picture only. */
 function soften(g) {

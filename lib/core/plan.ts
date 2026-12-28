@@ -22,7 +22,7 @@ const worth = (spare) => (spare > 0 ? 1.15 : spare === 0 ? 1 : spare === -1 ? 0.
 export function putts(n, m) { const ft = Math.max(1, m / 0.3048), one = 1 / (1 + (ft / 5.8) ** 1.7), three = 1 / (1 + (85 / ft) ** 1.7); return n < 1 ? 0 : n === 1 ? one : n === 2 ? Math.max(one, 1 - three) : n === 3 ? 1 - three * 0.1 : 1; }
 
 /** Like locateOnLine, without the parts nobody needs here: this runs for every cell. */
-function nearLine([x, y], L) { let m = Infinity, along = 0, s = 0; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], dx = L[i][0] - ax, dy = L[i][1] - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), ex = ax + t * dx - x, ey = ay + t * dy - y, q = ex * ex + ey * ey, len = Math.sqrt(l2); if (q < m) { m = q; along = s + t * len; } s += len; } return { dist: Math.sqrt(m), along }; }
+function nearLine([x, y]: number[], L) { let m = Infinity, along = 0, s = 0; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], dx = L[i][0] - ax, dy = L[i][1] - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), ex = ax + t * dx - x, ey = ay + t * dy - y, q = ex * ex + ey * ey, len = Math.sqrt(l2); if (q < m) { m = q; along = s + t * len; } s += len; } return { dist: Math.sqrt(m), along }; }
 /** The ground around one hole, as cells, so looking up a spot costs nothing. */
 class Ground {
   declare go: any; declare kind: any; declare mapped: any; declare nx: any; declare ny: any; declare total: any; declare x0: any; declare y0: any;
@@ -55,10 +55,10 @@ function ahead(p, hole, m, total) {
  * Returns { on, goal, steps: [{ club, name, yards, from, to, side, green?, chip?, left }] } or null when there aren't enough clubs to say.
  * on: how many strokes it takes to be on the green, the ones you've had included. goal: how many bogey allows for that. side: -1 or 1 when it's worth favouring the left or the right.
  */
-export function plan({ hole, features, bag, from, used = 0, tee = used === 0, extra = () => 0 }) {
+export function plan({ hole, features, bag, from, used = 0, tee = used === 0, extra = (_a: number[], _b: number[]) => 0 }) {
   if (!bag.length) return null; const G = groundOf(hole, features), { total } = G, center = hole.green.center, N = Math.ceil((total + 40) / STEP), short = bag.at(-1), limit = hole.par + 1;
   /** Every place a shot can end, as [weight, node, share of a stroke lost, metres from the hole if it's on the green]. */
-  const spread = (p, to, club, off) => {
+  const spread = (p, to, club, off?) => {
     const full = club.name !== '', d = dist(p, to) || 1, ux = (to[0] - p[0]) / d, uy = (to[1] - p[1]) / d, mean = full ? club.yards * YARD - extra(p, to) : d, fly = full ? (club.carry / club.yards) : 0.75, run = full ? Math.max(0, (club.stop - club.yards) * YARD) : 0;
     const sl = full ? mean * 0.095 : 2.5 + mean * 0.13, sw = full ? mean * wide(club.name) : 1.8 + mean * 0.08, duff = off && full ? DUFF.tee : DUFF[sort(club.name)], out = [];
     const ball = (w, fw, fly, side, run) => {
@@ -109,7 +109,7 @@ const NAMES = { bunker: 'Bunker', water: 'Water', stream: 'Creek' }, wet = (h) =
  * Water counts before sand, and what's across the way before what's beside it.
  */
 export function heed(step, list) {
-  if (step.chip) return ''; const y = step.yards, L = list.filter((h) => !h.inside).map((h) => ({ ...h, a: yd(h.reach), b: yd(h.carry) })).sort((p, q) => wet(q) - wet(p) || p.a - q.a), across = L.filter((h) => h.where === 'across');
+  if (step.chip) return ''; const y = step.yards, L = list.filter((h) => !h.inside).map((h) => ({ ...h, a: yd(h.reach), b: yd(h.carry) })).sort((p, q) => +wet(q) - +wet(p) || p.a - q.a), across = L.filter((h) => h.where === 'across');
   if (step.green) {
     const by = L.filter((h) => h.where !== 'across' && h.b > y - 25 && h.a < y + 20), front = across.find((h) => h.b < y && h.b > y - 45), side = (w, only) => by.some((h) => h.where === w && (!only || wet(h))); if (front) return `${NAMES[front.kind]} in front. It takes ${front.b} to clear it.`;
     for (const only of [true, false]) { const l = side('left', only), r = side('right', only), what = only ? 'Water' : 'Bunker'; if (l && r) return only ? 'Water on both sides. Aim for the middle.' : 'Bunkers on both sides. Aim for the middle.'; if (l || r) return `${what} on the ${l ? 'left' : 'right'}. ${l ? 'Right' : 'Left'} is the safer side.`; } return '';

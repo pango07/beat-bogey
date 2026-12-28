@@ -12,7 +12,7 @@ export const upgrade = (rounds, id) => rounds.map((r) => (r.id ? r : { ...r, id:
 
 /** The server's full list laid over this device's. A round changed here since it was sent stays as it is and goes next time. */
 export function merge(local, server) {
-  const theirs = new Map(server.map((r) => [r.id, r])), out = [];
+  const theirs = new Map<string, any>(server.map((r) => [r.id, r])), out = [];
   for (const r of local) {
     const s = theirs.get(r.id); theirs.delete(r.id);
     if (s && s.edited >= r.edited) out.push({ ...s, synced: s.edited }); else if (s) out.push({ ...r, synced: s.edited }); else if (r.edited !== r.synced) out.push(r); // else deleted on another device
@@ -45,7 +45,7 @@ export function boards(rounds, pars, day, year) {
   const today = each(live.filter((r) => r.day === day), (a, b) => a.at > b.at).sort((a, b) => a.over - b.over || b.thru - a.thru);
   const best = each(live.filter((r) => r.thru === pars.length), (a, b) => a.total < b.total || (a.total === b.total && a.at < b.at)).sort((a, b) => a.total - b.total || a.at - b.at);
   const holes = pars.map((par, i) => { const h = live.filter((r) => r.scores[i + 1]), low = h.length ? Math.min(...h.map((r) => r.scores[i + 1])) : null, by = new Map(h.filter((r) => r.scores[i + 1] === low).map((r) => [r.user, r.name])); return { hole: i + 1, par, low, users: [...by.keys()], names: [...by.values()] }; });
-  const under = new Map(); for (const r of live.filter((r) => r.day.startsWith(`${year}-`))) { const u = under.get(r.user) || { user: r.user, name: r.name, birdies: 0, rounds: 0 }; u.rounds++; u.birdies += Object.entries(r.scores).filter(([n, v]) => v < pars[n - 1]).length; under.set(r.user, u); }
+  const under = new Map<string, { user: string; name: string; birdies: number; rounds: number }>(); for (const r of live.filter((r) => r.day.startsWith(`${year}-`))) { const u = under.get(r.user) || { user: r.user, name: r.name, birdies: 0, rounds: 0 }; u.rounds++; u.birdies += Object.entries(r.scores).filter(([n, v]) => v < pars[+n - 1]).length; under.set(r.user, u); }
   return {
     today: place(today.map(row), (a, b) => a.over === b.over), best: place(best.map(row), (a, b) => a.total === b.total), holes,
     birdies: place([...under.values()].sort((a, b) => b.birdies - a.birdies || a.rounds - b.rounds), (a, b) => a.birdies === b.birdies),

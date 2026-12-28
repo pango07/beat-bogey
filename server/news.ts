@@ -6,7 +6,7 @@ import { deliver, later } from './players.ts';
 const line = (v, most) => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim() : '').slice(0, most + 1);
 export const LONGEST = { title: 60, body: 400 };
 /** What the owner wrote, checked: the message, or { wrong: a line to show }. */
-export function check(b) {
+export function check(b): { title?: string; body?: string; link?: string; wrong?: string } {
   const m = { title: line(b.title, LONGEST.title).replace(/\s+/g, ' '), body: line(b.body, LONGEST.body), link: line(b.link, 500) }; let u = null;
   if (!m.title || !m.body) return { wrong: 'It needs a title and a message.' }; for (const k of ['title', 'body']) if (m[k].length > LONGEST[k]) return { wrong: `The ${k === 'title' ? 'title' : 'message'} is too long. ${LONGEST[k]} letters at most.` };
   if (m.link) { try { u = new URL(m.link); } catch { /* not one */ } if (u?.protocol !== 'https:' || u.username || !u.hostname.includes('.')) return { wrong: 'The link has to start with https://' }; m.link = u.href; } return m;

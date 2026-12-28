@@ -12,7 +12,7 @@ type World3D = typeof import('./world.ts');
 let lib: World3D | null = null; // the 3D library comes with world.ts, and only once somebody opens a 3D view
 
 export class Scene3D {
-  declare H: any; declare Hh: any; declare W: any; declare anim: any; declare boxes: any; declare building: any; declare cancel: any; declare dpr: any; declare eye: any; declare files: any; declare frameMs: any; declare frames: any; declare gl: any; declare intro: any; declare look: any; declare miniCanvas: any; declare on: any; declare orbit: any; declare pic: any; declare renderer: any; declare s: any; declare sig: any; declare size: any; declare slow: any; declare tags: any; declare w: any; declare worlds: any;
+  declare H: any; declare Hh: any; declare W: any; declare anim: any; declare boxes: any; declare building: any; declare cancel: any; declare dpr: any; declare eye: any; declare files: any; declare frameMs: any; declare frames: any; declare gl: any; declare intro: any; declare look: any; declare miniCanvas: any; declare on: any; declare orbit: any; declare pic: any; declare renderer: any; declare s: any; declare sig: any; declare size: any; declare slow: any; declare slowNote: any; declare tags: any; declare w: any; declare worlds: any;
   /** on: { ready, target(p), me(p), fail(why), flown, change } */
   constructor(gl, tags, mini, on) {
     Object.assign(this, { gl, tags, miniCanvas: mini, on, files: {}, worlds: {}, orbit: null, look: { yaw: 0, pitch: 0, zoom: 1 }, dpr: Math.min(2, devicePixelRatio || 1), slow: [], s: null, anim: null });
@@ -60,7 +60,7 @@ export class Scene3D {
     this.gl.parentElement.style.background = s.dark ? '#10160f' : w.slab ? 'linear-gradient(#c9e1ec,#eef4e4 75%)' : '#d9ecf5'; if (s.wind) w.wind(s.wind.from);
     const pin = s.pin || s.hole.green.center; if (w.at !== pin) w.setPin(pin);
     this.w = w; if (w.slab && !fly && !w.met) { w.met = true; if (!still && !(this.frameMs > 40) && !s.sim) this.intro = performance.now(); }
-    const seen = new Set(), tag = (...a) => { seen.add(a[0]); this.tag(...a); };
+    const seen = new Set(), tag = (...a: Parameters<Scene3D['tag']>) => { seen.add(a[0]); this.tag(...a); };
     if (fly) this.flyFrame(w, s, tag); else if (w.slab) this.tableFrame(w, s, tag); else this.ballFrame(w, s, tag);
     for (const t of this.tags.children) if (!seen.has(t.id.slice(2))) t.hidden = true;
     requestAnimationFrame(() => this.pace(performance.now() - t0)); this.frames = (this.frames || 0) + 1;
@@ -175,7 +175,7 @@ export class Scene3D {
   overhead() { const o = this.orbit, h = this.s.hole; if (!o) return; const up = o.tilt > 0.2; o.tilt = up ? 0.04 : 0.86; o.az = Math.atan2(h.green.center[0] - h.line[0][0], h.green.center[1] - h.line[0][1]) + (up ? 0 : 0.22); this.on.change(); }
   slide(dx, dy) { const o = this.orbit, w = this.w; if (o.zoom <= 1) return; const m = (2 * Math.tan((w.cam.fov * Math.PI) / 360) * (o.d / o.zoom)) / this.Hh, a = o.az, q = o.mid || this.s.goal, fy = dy * m / Math.max(0.35, Math.cos(o.tilt)); o.mid = [clamp(q[0] - dx * m * Math.cos(a) + fy * Math.sin(a), w.h.x0, w.h.x1), clamp(q[1] + dx * m * Math.sin(a) + fy * Math.cos(a), w.h.y0, w.h.y1)]; }
   touch() {
-    const v = this.gl, F = new Map(); let moved = 0, gap = 0, mid = null, hold = null; const at = (e) => { const r = v.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, two = () => { const [a, b] = [...F.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]; };
+    const v = this.gl, F = new Map(); let moved = 0, gap = 0, mid = null, hold = null; const at = (e) => { const r = v.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, two = (): [number, number[]] => { const [a, b] = [...F.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]; };
     const near = (p, q, r) => { const s = this.w.screen(this.w.pos(...q)); return s.seen && Math.hypot(s.x - p[0], s.y - p[1]) < r ? [s.x - p[0], s.y - p[1]] : null; };
     const allowed = (q) => q && (!this.w.slab || pointInPolygon(q, this.w.H.slab));
     v.addEventListener('pointerdown', (e) => {
@@ -184,7 +184,7 @@ export class Scene3D {
     });
     v.addEventListener('pointermove', (e) => {
       const o = F.get(e.pointerId); if (!o || !this.w) return; const p = at(e), dx = p[0] - o[0], dy = p[1] - o[1]; F.set(e.pointerId, p); moved += Math.abs(dx) + Math.abs(dy); if (moved < 9 || this.anim) return; const s = this.s, b = this.orbit;
-      if (F.size === 2) { const [g, m] = two(); if (s.view === 'tabletop') { b.zoom = clamp((b.zoom * g) / gap, 1, 9); if (!b.mid) { const q = this.w.pick(...m); b.mid = allowed(q) ? q : [...s.goal]; } this.slide(m[0] - mid[0], m[1] - mid[1]); if (b.zoom < 1.04 && g < gap) { b.zoom = 1; b.mid = null; } } else { const l = this.look; l.zoom = clamp((l.zoom * g) / gap, 1, 5); l.yaw = clamp(l.yaw - (m[0] - mid[0]) * 0.004 / l.zoom, -3.1, 3.1); l.pitch = clamp(l.pitch + (m[1] - mid[1]) * 0.004, -0.2, 1.5); } gap = g; mid = m; return this.on.change(); }
+      if (F.size === 2) { const [g, m] = two(); if (s.view === 'tabletop') { b.zoom = clamp((b.zoom * g) / gap, 1, 9); if (!b.mid) { const q = this.w.pick(m[0], m[1]); b.mid = allowed(q) ? q : [...s.goal]; } this.slide(m[0] - mid[0], m[1] - mid[1]); if (b.zoom < 1.04 && g < gap) { b.zoom = 1; b.mid = null; } } else { const l = this.look; l.zoom = clamp((l.zoom * g) / gap, 1, 5); l.yaw = clamp(l.yaw - (m[0] - mid[0]) * 0.004 / l.zoom, -3.1, 3.1); l.pitch = clamp(l.pitch + (m[1] - mid[1]) * 0.004, -0.2, 1.5); } gap = g; mid = m; return this.on.change(); }
       if (F.size > 2) return;
       if (hold) { const q = this.w.pick(p[0] + hold.o[0], p[1] + hold.o[1]); if (allowed(q)) this.on[hold.what](q); return; }
       if (s.view === 'tabletop') { b.az -= dx * 0.007; b.tilt = clamp(b.tilt - dy * 0.005, 0.04, 1.35); b.turned = true; return this.on.change(); }

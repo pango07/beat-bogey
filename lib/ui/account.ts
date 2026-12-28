@@ -23,7 +23,7 @@ export class Account {
   boardUp() { return !$('boardBox').hidden && !$('home').hidden; }
   waiting() { return unsaved(this.io.rounds()).length + this.gone.length; }
 
-  async api(path, body, headers = {}) {
+  async api(path, body?, headers = {}) {
     let r, data; if (navigator.onLine === false) throw new NoSignal();
     try { r = await fetch(`/api${path}`, { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout?.(15e3), headers: { ...(body && { 'content-type': 'application/json' }), ...headers }, body: body && JSON.stringify(body) }); data = await r.json(); } catch { throw new NoSignal(); }
     if (!r.ok) throw Object.assign(new Error(data.message || 'That didn’t work. Try again.'), { status: r.status, code: data.code }); return data;
@@ -61,7 +61,7 @@ export class Account {
   }
   paintAccount() {
     this.io.seen?.(this.me && !this.expired ? 'account' : this.mode === 'up' || this.first ? 'sign_up' : 'log_in'); const box = $('accountBody'), fine = (t) => el('p', { className: 'fine', textContent: t }), out = [], email = ['email', 'Email', { type: 'email', autocomplete: 'username', inputMode: 'email', start: this.expired ? this.me.email : '' }];
-    const pass = (text, fresh) => ['password', text, { type: 'password', autocomplete: fresh ? 'new-password' : 'current-password', minLength: 8 }];
+    const pass = (text, fresh?) => ['password', text, { type: 'password', autocomplete: fresh ? 'new-password' : 'current-password', minLength: 8 }];
     $('accountTitle').textContent = this.reset ? 'New password' : this.me && !this.expired ? this.me.name : this.mode === 'up' || this.first ? 'Create your account' : 'Log in';
     if (this.on === false) out.push(fine('Accounts aren’t switched on yet. Your scores are kept on this device.'));
     else if (this.reset) out.push(this.form([pass('New password, 8 characters or more', true)], 'Save password', async (v) => { await this.api('/auth/reset-password', { newPassword: v.password, token: this.reset }); this.reset = ''; this.mode = 'in'; this.typed = {}; }));
@@ -76,7 +76,7 @@ export class Account {
       if (!this.first) out.push(btn('I have an account', () => { this.mode = 'in'; this.note = ''; this.paintAccount(); }, 'bb-btn wide'));
     } else {
       if (this.expired) out.push(fine('You were signed out. Your rounds are safe on this device.'));
-      out.push(this.form([email, pass('Password')], 'Log in', async (v) => this.signedInAs(await this.api('/auth/sign-in/email', { email: v.email.trim(), password: v.password, rememberMe: true }))));
+      out.push(this.form([email, pass('Password')], 'Log in', async (v) => { await this.api('/auth/sign-in/email', { email: v.email.trim(), password: v.password, rememberMe: true }); return this.signedInAs(); }));
       out.push(this.expired ? btn('Sign out on this device', () => this.signOut(), 'bb-btn wide') : btn(this.open4all ? 'Create an account' : 'I have an invite', () => { this.mode = 'up'; this.note = ''; this.paintAccount(); }, 'bb-btn wide'));
       if (!this.mail) out.push(fine('Forgot your password? Ask whoever runs your group for a new password link.'));
       else out.push(btn(this.sent || 'Forgot your password?', async () => { const e = $('accountBody').querySelector('[name=email]'); if (!e.reportValidity()) return; this.typed = { ...this.typed, email: e.value }; try { await this.api('/auth/request-password-reset', { email: e.value.trim() }); this.sent = 'Check your email for a link'; } catch (x) { this.note = x instanceof NoSignal ? 'No signal. Try again when you have one.' : x.message; } this.paintAccount(); }, 'bb-btn-quiet bb-btn wide'));

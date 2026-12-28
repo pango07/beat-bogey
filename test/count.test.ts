@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { page as built } from './built.ts';
 const root = new URL('../', import.meta.url).pathname; let nth = 0;
-/** count.js on a pretend browser. */
+/** count.ts on a pretend browser. */
 async function browser(url = 'https://www.beatbogey.com/', { nav = {}, kept = {}, app = false, referrer = '', cookie = '' } = {}) {
   const u = new URL(url), store = Object.assign(Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } }), kept);
   for (const [k, value] of Object.entries({ location: { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, hostname: u.hostname }, navigator: { onLine: false, ...nav }, localStorage: store, sessionStorage: store, addEventListener() {}, document: { cookie, referrer }, matchMedia: () => ({ matches: app }) })) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
-  return { ...(await import(`../public/ui/count.js?${++nth}`)), kept: store };
+  return { ...(await import(`../lib/ui/count.ts?${++nth}`)), kept: store };
 }
 const sent = (event, properties = {}) => ({ uuid: 'u', event, timestamp: new Date(0), properties, $set: { email: 'jo@example.com' }, $set_once: { $initial_current_url: 'https://x/?reset=abc' } });
 
@@ -44,8 +45,8 @@ test('each switch works on its own', async () => {
 });
 
 test('the banner and its settings name nobody, and the privacy page names both', () => {
-  const page = readFileSync(root + 'public/index.html', 'utf8'), box = page.slice(page.indexOf('<section id="cookies"'), page.indexOf('</dialog>', page.indexOf('id="cookieBox"'))); assert.match(box, /Analytics[^]*Advertising/); assert.doesNotMatch(box, /meta|posthog|facebook/i);
-  const privacy = readFileSync(root + 'public/privacy.html', 'utf8'); for (const w of ['PostHog', 'Meta', 'choiceAnalytics', 'choiceAds']) assert.ok(privacy.includes(w), w);
+  const page = built('/'), box = page.slice(page.indexOf('<section id="cookies"'), page.indexOf('</dialog>', page.indexOf('id="cookieBox"'))); assert.match(box, /Analytics[^]*Advertising/); assert.doesNotMatch(box, /meta|posthog|facebook/i);
+  const privacy = built('/privacy.html'); for (const w of ['PostHog', 'Meta', 'choiceAnalytics', 'choiceAds']) assert.ok(privacy.includes(w), w);
 });
 
 test('the cookie banner shows until they pick, and only when something is on', async () => {
@@ -88,12 +89,12 @@ test('the home screen app takes over the browser’s number, unless it has one o
 test('the app only counts events and details that are listed, and the docs list them all', async () => {
   const { EVENTS } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), used = new Set();
   for (const [name, own] of Object.entries(EVENTS)) for (const taken of ['at', 'late']) assert.ok(!own.includes(taken), `${name}: ${taken} already says when it happened`);
-  for (const f of readdirSync(root + 'public/ui').filter((x) => x !== 'count.js')) for (const m of readFileSync(`${root}public/ui/${f}`, 'utf8').matchAll(/\bcount\('([$\w]+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }
+  for (const f of readdirSync(root + 'lib/ui').filter((x) => x !== 'count.ts')) for (const m of readFileSync(`${root}lib/ui/${f}`, 'utf8').matchAll(/\bcount\('([$\w]+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }
   assert.deepEqual([...used].sort(), Object.keys(EVENTS).sort()); for (const e of used) assert.ok(docs.includes(`\`${e}\``), `docs/TRACKING.md is missing ${e}`);
 });
 
 test('IDs come from settings, and only a real build uses them', () => {
-  const out = root + 'public/count.json', run = (args, env) => { const r = spawnSync(process.execPath, ['tools/count.mjs', ...args], { cwd: root, env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(readFileSync(out)); };
+  const out = root + 'public/count.json', run = (args, env) => { const r = spawnSync(process.execPath, ['tools/count.ts', ...args], { cwd: root, env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(readFileSync(out)); };
   const all = { POSTHOG_TOKEN: 'phc_abc', POSTHOG_HOST: 'https://us.i.posthog.com/', META_PIXEL_ID: '1234567890' };
   try {
     assert.deepEqual(run(['--build'], { ...all, VERCEL_ENV: 'production' }), { posthog: { token: 'phc_abc', host: 'https://us.i.posthog.com' }, meta: '1234567890' });
@@ -101,11 +102,11 @@ test('IDs come from settings, and only a real build uses them', () => {
     assert.deepEqual(run(['--build'], {}), {}, 'someone else’s copy');
     const db = { DATABASE_URL: 'postgres://x', BETTER_AUTH_SECRET: 'x' }; assert.deepEqual(run(['--build'], db), {}, 'someone else’s copy with accounts'); assert.deepEqual(run(['--build'], { ...db, COUNT_PLAYERS: '1' }), { players: true }); assert.equal(run(['--build'], { ...all, ...db, VERCEL_ENV: 'production' }).players, true); assert.deepEqual(run(['--build'], { ...all, ...db, VERCEL_ENV: 'preview' }), { players: true }, 'a preview copy, into its own tables'); assert.deepEqual(run([], { ...all, ...db }), {}, 'npm run dev'); assert.deepEqual(run(['--build'], { ...all, POSTHOG_HOST: '', META_PIXEL_ID: '<script>' }), {}, 'settings that can’t be right');
   } finally { run([], {}); }
-  for (const f of ['public/ui/count.js', 'public/meta.html', 'public/index.html', 'tools/count.mjs', '.env.example', 'README.md', 'docs/TRACKING.md', 'docs/DEPLOY.md']) assert.doesNotMatch(readFileSync(root + f, 'utf8'), /phc_\w{8}|fbq\('init', '\d/, `${f} has someone’s ID in it`);
+  for (const f of ['lib/ui/count.ts', 'public/meta.html', 'app/(app)/layout.tsx', 'tools/count.ts', '.env.example', 'README.md', 'docs/TRACKING.md', 'docs/DEPLOY.md']) assert.doesNotMatch(readFileSync(root + f, 'utf8'), /phc_\w{8}|fbq\('init', '\d/, `${f} has someone’s ID in it`);
 });
 
 test('shots stay out of it: where you hit from, how far, and how many', async () => {
   const { clean, EVENTS } = await browser(), spots = { s: [[33.654321, -117.765432], [33.655, -117.764]], done: 1 };
   for (const e of [...Object.keys(EVENTS), '$pageview', '$pageleave']) { const got = JSON.stringify(clean(sent(e, { shots: { 2: spots }, shot: 214, yards: 214, from: [33.654321, -117.765432], p: [33.655, -117.764], d: 195.7, left: 168 })) || {}); assert.doesNotMatch(got, /33\.6|117\.7|214|195|168|shot/, e); }
-  for (const f of ['core/shots.js', 'ui/shots.js', 'ui/holemap.js', 'ui/scene3d.js']) assert.doesNotMatch(readFileSync(`${root}public/${f}`, 'utf8'), /count\.js|posthog|fbq|fetch\(|sendBeacon/, `${f} has no way to send anything`);
+  for (const f of ['core/shots.ts', 'ui/shots.ts', 'ui/holemap.ts', 'ui/scene3d.ts', 'ui/world.ts']) assert.doesNotMatch(readFileSync(`${root}lib/${f}`, 'utf8'), /count\.ts|posthog|fbq|fetch\(|sendBeacon/, `${f} has no way to send anything`);
 });

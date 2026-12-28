@@ -26,7 +26,7 @@ const at = (l, q) => l[Math.round(q * (l.length - 1))];
 export function hits(shots, parsOf) {
   const out = []; for (const s of [...shots].sort((a, b) => a.at - b.at)) {
     let pars = null; try { pars = parsOf(s.course, s.round); } catch { /* a course that's gone */ }
-    for (const [n, L] of Object.entries(s.holes || {})) { const end = L.done ? L.s.at(-1) : null, open = !end || !!((end[2] || 0) & 1); lengths(L).forEach((q, k) => out.push({ yards: q.yards, club: nameOf(q.club), tee: k === 0 && pars?.[n - 1] >= 4, to: end && Math.round(apart(L.s[k], end)), about: q.about, skip: q.skip, open, hole: +n, i: k + 1, at: s.at, day: s.day, course: s.course, round: s.round })); }
+    for (const [n, L] of Object.entries(s.holes || {})) { const end = L.done ? L.s.at(-1) : null, open = !end || !!((end[2] || 0) & 1); lengths(L).forEach((q, k) => out.push({ yards: q.yards, club: nameOf(q.club), tee: k === 0 && pars?.[+n - 1] >= 4, to: end && Math.round(apart(L.s[k], end)), about: q.about, skip: q.skip, open, hole: +n, i: k + 1, at: s.at, day: s.day, course: s.course, round: s.round })); }
   } return out;
 }
 /** The newest n rounds that have any shots. */
@@ -54,7 +54,7 @@ const most = (name, typed) => Math.max(PLAIN[name] * 1.7, (typed || 0) * 1.4);
  * drives: the driver, plus tee shots on par 4s and 5s that never got a club, which is all of them from before the app asked. A bag without a driver counts whichever wood or hybrid leaves the tee.
  * clubs: the rest, in the order they sit in a bag. bare: measured shots still without a club, tee shots included.
  */
-export function hitting(list, typed = {}, every = null) {
+export function hitting(list, typed: Record<string, number> = {}, every = null) {
   const whole = every && hitting(every, typed), known = (q) => (q?.n >= ENOUGH ? q.yards : 0);
   const none = Object.values(typed).some((v) => v > 0) && !(typed.Driver > 0) && !list.some((h) => h.club === 'Driver'), is = (h) => h.club === 'Driver' || (h.tee && (!h.club || (none && LONG.has(h.club))));
   const all = list.filter(is), drives = { ...usual(all, { most: most('Driver', typed.Driver), known: known(whole?.drives) || typed.Driver }), all }; drives.bare = [...drives.used].filter((h) => !h.club).length;
@@ -63,8 +63,8 @@ export function hitting(list, typed = {}, every = null) {
 }
 
 /** What the app thinks you get from each club: measured, or else typed in, or else a plain guess scaled to your drives. { name: yards } */
-export function reckon(list, typed = {}) {
-  const S = hitting(list, typed), mine = {}; for (const [n, y] of Object.entries(typed)) if (y > 0) mine[n] = y; for (const c of S.clubs) if (c.n >= ENOUGH || (c.n && !mine[c.name])) mine[c.name] = c.yards; const known = Object.values(typed).some((v) => v > 0);
+export function reckon(list, typed: Record<string, number> = {}) {
+  const S = hitting(list, typed), mine: Record<string, number> = {}; for (const [n, y] of Object.entries(typed)) if (y > 0) mine[n] = y; for (const c of S.clubs) if (c.n >= ENOUGH || (c.n && !mine[c.name])) mine[c.name] = c.yards; const known = Object.values(typed).some((v) => v > 0);
   if (S.drives.n >= ENOUGH || !known) mine.Driver = S.drives.n >= 3 ? S.drives.yards : mine.Driver || PLAIN.Driver; if (known) return mine;
   const k = mine.Driver / PLAIN.Driver; for (const n of USUAL_BAG) mine[n] ??= Math.round(PLAIN[n] * k); return mine;
 }

@@ -32,7 +32,7 @@ const plain = (v) => typeof v === 'boolean' || Number.isFinite(v) || (typeof v =
 export function clean(e) {
   if (e?.event === '$snapshot') return tape && taping() ? recording(e) : null;
   if (!e || !on('analytics') || !(e.event in EVENTS || e.event === '$pageview' || e.event === '$pageleave')) return null;
-  const p = e.properties || {}, own = EVENTS[e.event] || [], late = p.late === true, out = { $current_url: location.origin + location.pathname };
+  const p = e.properties || {}, own = EVENTS[e.event] || [], late = p.late === true, out: Record<string, any> = { $current_url: location.origin + location.pathname };
   for (const k of KEEP) if (['string', 'number', 'boolean'].includes(typeof p[k]) && !(late && /^\$(session_id|window_id|pageview_id|time)$/.test(k))) out[k] = k.startsWith('utm_') ? String(p[k]).replace(/[^\w .-]/g, '').slice(0, 80) : p[k];
   for (const k of own) if (plain(p[k])) out[k] = p[k];
   Object.assign(out, about(late)); if (late) out.late = true; if (p.$referring_domain) out.$referrer = p.$referring_domain === '$direct' ? '$direct' : `https://${p.$referring_domain}/`;
@@ -68,7 +68,7 @@ function firstVisit() {
 function keepFirst(d) { first = d; if (d && inUS()) try { localStorage.setItem(FIRST, JSON.stringify(d)); } catch { /* it still counts for this visit */ } }
 /** What goes with every event: where the app is open, and what first brought this person. `matched` is whether the home screen app knows the browser visit it came from. */
 function about(late) {
-  const f = firstVisit(), out = late ? {} : { place }; if (!f) return out; if (home && !late) out.matched = f.at !== 'home_screen';
+  const f = firstVisit(), out: Record<string, any> = late ? {} : { place }; if (!f) return out; if (home && !late) out.matched = f.at !== 'home_screen';
   for (const k of ['source', 'medium', 'campaign', 'ad']) if (f[k]) out[`first_${k}`] = f[k]; return out;
 }
 /** PostHog's number for this browser and what brought them, to take along to the home screen, or from Facebook's browser to Safari. Without it one person looks like two, and the first one looks like they left. */
@@ -90,7 +90,7 @@ const picked = () => unsaved ?? read(OFF);
 export const left = (kind) => { const p = picked(); return p !== '1' && p !== kind; };
 const allowed = () => !secret && !signal(), on = (kind) => allowed() && left(kind);
 /** Whether our own count of players (ui/players.ts) may run. Until count.json is here it's only a maybe, and nothing is sent. */
-export const counting = (sure) => on('analytics') && inUS() && !!(ids ? ids.players : !sure);
+export const counting = (sure?) => on('analytics') && inUS() && !!(ids ? ids.players : !sure);
 /** The kinds this visit could use. With no advertising outside the US, there's no switch for it either. */
 const kinds = () => [(ids?.posthog || (ids?.players && inUS())) && 'analytics', ids?.meta && inUS() && 'ads'].filter(Boolean);
 
@@ -113,7 +113,7 @@ function stopAds() { box?.remove(); box = frame = null; forget('_fbp', '_fbc'); 
 
 /** The banner, until they've picked, and the settings it opens. It tells --ask how tall it is, so app.css can move things out from under it. */
 function ask() {
-  const $ = (id) => document.getElementById(id), b = typeof document === 'object' && document.getElementById && $('cookies'); if (!b) return; const have = kinds(), box = $('cookieBox'), sw = { analytics: $('cookieAnalytics'), ads: $('cookieAds') };
+  const $ = (id: string): any => document.getElementById(id), b = typeof document === 'object' && document.getElementById && $('cookies'); if (!b) return; const have = kinds(), box = $('cookieBox'), sw = { analytics: $('cookieAnalytics'), ads: $('cookieAds') };
   b.hidden = !have.length || !allowed() || picked() !== null; $('cookieTape').hidden = !mayTape(); $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
   const save = () => { const a = sw.analytics.checked; choose({ analytics: a, ads: have.includes('ads') ? sw.ads.checked : a }); }; // no ads switch showing: a no to analytics is a no to both
   for (const k of ['analytics', 'ads']) { sw[k].checked = left(k); sw[k].onchange = save; $(k === 'ads' ? 'cookieAdsRow' : 'cookieAnalyticsRow').hidden = !have.includes(k); }
@@ -171,13 +171,13 @@ async function roll() {
 }
 
 /** Called once as the app opens. `testing` is only for test-count.html. */
-export function start(testing) {
+export function start(testing?) {
   if (test && !testing) return asked; return asked ||= (async () => {
-    addEventListener('online', () => { begin(testing); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e) => { if (e.key ? e.key !== OFF : !e.persisted) return; if (e.key) unsaved = null; follow(); begin(testing); }); // they picked on the privacy page, or in another tab
+    addEventListener('online', () => { begin(testing); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e: any) => { if (e.key ? e.key !== OFF : !e.persisted) return; if (e.key) unsaved = null; follow(); begin(testing); }); // they picked on the privacy page, or in another tab
     await begin(testing);
   })();
 }
-async function begin(testing) {
+async function begin(testing?) {
   if (!allowed()) return; try {
     if (!ids) { const r = testing ? null : await fetch('count.json', { cache: 'no-store' }); ids = testing || (r.ok ? await r.json() : {}); }
     ask();

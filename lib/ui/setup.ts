@@ -32,7 +32,7 @@ export class Setup {
     const p = this.plan(id), r = this.io.round(id); if (this.picked(id) || r || this.io.group(id)?.plan) return { ...(r && !half(r, n, r.scores) ? extend(r, n) : neat(p, n)), skip: !!p.skip, hide: !!p.hide };
     const one = this.io.rounds().findLast((r) => r.course === id && r.day === this.io.today() && r.done), was = one && half(one, n, one.scores); return neat({ nine: was ? 3 - was : this.last[id] }, n);
   }
-  open(editing) { this.editing = !!editing; this.holes = this.io.pack().holes.length; this.id = this.io.pack().id; this.draft = this.first(this.id, this.holes); this.grid = false; this.more = null; this.paint(); }
+  open(editing?) { this.editing = !!editing; this.holes = this.io.pack().holes.length; this.id = this.io.pack().id; this.draft = this.first(this.id, this.holes); this.grid = false; this.more = null; this.paint(); }
   shut() { this.draft = null; }
   /** Everything picked goes where it belongs. */
   go() {
@@ -49,7 +49,7 @@ export class Setup {
   pick(change) { Object.assign(this.draft, change); this.paint(); }
   paint() {
     if (!this.draft) return; const io = this.io, P = io.pack(), c = io.course(), n = this.holes, D = this.draft, g = io.group(this.id), r = io.round(this.id), scores = [r?.scores, ...(g ? io.scores(g) : [])], begun = scores.some((s) => Object.keys(s || {}).length), out = [];
-    const at = document.activeElement?.dataset?.k, key = (e, k) => { e.dataset.k = k; return e; }, held = $('setupBody').querySelector('canvas'), pars = (a, b) => P.holes.slice(a - 1, b).reduce((t, h) => t + h.par, 0), way = order(D, n, ...scores), [a, b] = span(D, n);
+    const at = (document.activeElement as HTMLElement)?.dataset?.k, key = (e, k) => { e.dataset.k = k; return e; }, held = $('setupBody').querySelector('canvas'), pars = (a, b) => P.holes.slice(a - 1, b).reduce((t, h) => t + h.par, 0), way = order(D, n, ...scores), [a, b] = span(D, n);
 
     const cv = held?.dataset.id === this.id ? held : el('canvas', { width: 400, height: 110 }); cv.dataset.id = this.id; cv.setAttribute('aria-hidden', 'true'); const lacks = missing(c);
     out.push(el('section', { className: 'where' }, cv, el('div', {}, el('h2', { textContent: c.name }), el('p', { textContent: [c.city, io.facts(c)].filter(Boolean).join('. ') }), lacks.length > 0 && el('p', { className: 'lacks', textContent: `${lacks.join('. ')}.` })), !this.editing && key(btn('Change', () => { this.shut(); io.change(); }, 'bb-btn'), 'course')));
@@ -59,7 +59,7 @@ export class Setup {
       out.push(el('section', {}, el('h3', { textContent: 'How many holes?' }), el('div', { className: 'picks3' }, one(0, '18 holes', 1, 18), one(1, 'Front 9', 1, 9), one(2, 'Back 9', 10, 18))));
     }
 
-    const row = (k, label, small, value, act, more) => { const e = key(el('button', { type: 'button', onclick: act }, el('b', { textContent: label }), small && el('small', { textContent: small }), el('span', { className: 'end' }, ...value)), k); return el('li', {}, e, more); }, rows = [];
+    const row = (k, label, small, value, act, more?) => { const e = key(el('button', { type: 'button', onclick: act }, el('b', { textContent: label }), small && el('small', { textContent: small }), el('span', { className: 'end' }, ...value)), k); return el('li', {}, e, more); }, rows = [];
     if (!begun) {
       const grid = this.grid && el('div', { className: 'starts' }, ...Array.from({ length: b - a + 1 }, (_, i) => { const h = a + i, e = key(btn(h, () => { this.grid = false; this.pick({ from: h === a ? undefined : h }); $('setupBody').querySelector('[data-k=from]')?.focus({ preventScroll: true }); }), `h${h}`); e.setAttribute('aria-label', `Start on hole ${h}`); e.setAttribute('aria-pressed', h === way[0]); return e; }));
       const e = row('from', 'Start on', '', [`Hole ${way[0]}`], () => { this.grid = !this.grid; this.paint(); }, grid); e.firstChild.setAttribute('aria-expanded', !!this.grid); rows.push(e);

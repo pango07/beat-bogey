@@ -41,12 +41,12 @@ export class HoleMap {
     this.v.fit(pts, this.v.user || dist(start, hole.green.center) < 20 ? this.v.up : up, { t: 46, r: this.strip ? 104 : 64, b: 46, l: 64 }, 70);
   }
 
-  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball }) {
+  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball }: Record<string, any>) {
     const v = this.v, c = v.ctx, P = dark ? NIGHT : DAY, F = this.pack.features; v.resize(); if (!v.w) return;
     this.strip = !!strip; this.frame(hole, me, onHole, extra, solo);
     c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h);
     c.lineJoin = 'round'; c.lineCap = 'round';
-    const fill = (list, color, edge, lw) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };
+    const fill = (list, color, edge?, lw?) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };
     fill(F.range, P.fairway); fill(F.scrub, P.tree + '66');
     fill(F.fairways, P.other, P.otherEdge, 1); fill(this.own[hole.n - 1], P.fairway, P.edge, 2);
     if (this.pack.open) { fill(this.pack.open.tees.map((t) => t.poly), P.tee, P.otherEdge, 1); fill(this.pack.open.greens.map((g) => g.poly), P.fringe, '#0006', 1); }
@@ -109,7 +109,7 @@ export class HoleMap {
     }
     if (v.user) { // scale bar
       const y = [5, 10, 20, 50, 100].find((n) => n * .9144 * v.k > 60) || 100, L = y * .9144 * v.k; c.lineCap = 'butt';
-      for (const [w, s] of [[7, '#000'], [3, '#fff']]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.moveTo(14 - (w - 3) / 4, 34); c.lineTo(14 + L + (w - 3) / 4, 34); c.stroke(); }
+      for (const [w, s] of [[7, '#000'], [3, '#fff']] as [number, string][]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.moveTo(14 - (w - 3) / 4, 34); c.lineTo(14 + L + (w - 3) / 4, 34); c.stroke(); }
       c.font = font(18); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = '#000'; c.fillStyle = '#fff'; c.strokeText(`${y} yd`, 14, 18); c.fillText(`${y} yd`, 14, 18);
     }
     if (aim) {

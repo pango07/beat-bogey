@@ -49,7 +49,7 @@ export class Rounds {
   }
 
   /* ---------- one round ---------- */
-  card(r, c) { const box = el('div', { className: 'card' }), n = c?.pars.length || this.io.gone(r.course)?.holes || Math.max(0, ...Object.keys(r.scores)), [a, b] = c ? span(r, n, r.scores) : [1, n]; for (let i = a - 1; i < b; i++) { const v = r.scores[i + 1]; box.append(el('div', {}, el('small', { textContent: i + 1 }), scoreMark(v, c ? mark(v, c.pars[i]) : ''))); } return box; }
+  card(r, c?) { const box = el('div', { className: 'card' }), n = c?.pars.length || this.io.gone(r.course)?.holes || Math.max(0, ...Object.keys(r.scores).map(Number)), [a, b] = c ? span(r, n, r.scores) : [1, n]; for (let i = a - 1; i < b; i++) { const v = r.scores[i + 1]; box.append(el('div', {}, el('small', { textContent: i + 1 }), scoreMark(v, c ? mark(v, c.pars[i]) : ''))); } return box; }
   /** The course rating, typed from the card, and the slope if METHOD uses it. Kept for the course, so it's only asked once. */
   tee(r, c, after) {
     const hint = own ? 'It’s printed on the scorecard, for the tees you play.' : 'Both are printed on the scorecard, for the tees you play.', t = r?.tee || this.io.tee(c.id) || {}, box = el('div', { className: 'tee' }), make = (label, key, step, min, max) => el('label', {}, label, el('input', { type: 'number', inputMode: 'decimal', step, min, max, value: t[key] ?? '', oninput: read })), note = el('p', { className: 'fine', role: 'status', style: 'grid-column:1/-1', textContent: hint });
@@ -58,7 +58,7 @@ export class Rounds {
   }
   setTee(r, c, v) { this.io.setTee(c.id, v); if (r) { if (v) r.tee = v; else delete r.tee; this.io.change(r); } }
   /** shots: opens it at the shots of that day, to say which clubs they were. */
-  open(r, shots) {
+  open(r, shots?) {
     const c = this.io.course(r.course, r), box = $('roundBox'), shut = btn('Done', () => box.close(), 'bb-btn wide'); let sure = false;
     const drop = btn('Delete round', () => { if (!sure) { sure = true; drop.textContent = 'Tap again to delete it for good'; drop.classList.add('bb-btn-danger'); return; } box.close(); this.io.remove(r); this.paint(); }, 'bb-btn wide');
     this.now = r;
@@ -75,7 +75,7 @@ export class Rounds {
   finish(r) {
     const c = this.io.course(r.course, r), before = handicap(this.io.rounds().filter((q) => q !== r), (r) => this.io.course(r.course, r)?.pars || null).value; r.done = true; this.io.closed(r); this.io.change(r); this.io.friends().finished(r); this.now = r;
     const t = tally(r.scores, c.pars); count('round_finished', { holes: c.pars.length, played: t.thru });
-    const m = { ...match(r.scores, c.pars), over: true }, marks = Object.entries(r.scores).map(([h, v]) => mark(v, c.pars[h - 1])), n = (k) => marks.filter((x) => x === k).length, plural = (k, one, many) => k > 0 && el('span', { textContent: `${k} ${k === 1 ? one : many}` }), box = $('roundBox'), a = this.io.account;
+    const m = { ...match(r.scores, c.pars), over: true }, marks = Object.entries(r.scores).map(([h, v]) => mark(v, c.pars[+h - 1])), n = (k) => marks.filter((x) => x === k).length, plural = (k, one, many) => k > 0 && el('span', { textContent: `${k} ${k === 1 ? one : many}` }), box = $('roundBox'), a = this.io.account;
     const line = el('p', { className: 'lead' }), say = () => { const now = this.estimate.value; line.textContent = r.skip ? 'Left out of your handicap estimate.' : now === null ? '' : before === null || before === now ? `Handicap estimate: ${show(now)}` : `Handicap estimate: ${show(now)}, was ${show(before)}`; }; say();
     $('roundBody').replaceChildren(el('div', { className: 'done' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { className: 'bb-title', tabIndex: -1, autofocus: true, textContent: tell(m) }), el('p', { className: 'num', textContent: t.total }), el('p', { className: 'lead', textContent: `${over(t.over)} at ${c.name}${part(r, c.pars.length) ? `, ${part(r, c.pars.length)}` : ''}` }),
       el('div', { className: 'medals' }, plural(n('eagle'), 'eagle', 'eagles'), plural(n('birdie'), 'birdie', 'birdies'), plural(n('par'), 'par', 'pars'), plural(n('bogey'), 'bogey', 'bogeys')), line), this.io.rate() || '', this.card(r, c), this.io.recap(r, c) || '', this.io.hits(r) || '');

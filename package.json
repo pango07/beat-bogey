@@ -14,7 +14,7 @@
     "dev": "npm run ready && next dev -p 4173",
     "build": "node tools/courses.ts && node tools/count.ts --build && node tools/stamp.ts && next build && node tools/offline.ts && node server/migrate.ts && node server/check.ts",
     "start": "next start -p 4173",
-    "test": "node --test --test-force-exit test/*.test.ts",
+    "test": "npm run ready && next build && node tools/offline.ts && node --test --test-force-exit test/*.test.ts",
     "types": "next typegen && tsc",
     "courses": "node tools/courses.ts",
     "db": "node --env-file-if-exists=.env server/migrate.ts",

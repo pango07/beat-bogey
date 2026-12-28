@@ -94,7 +94,7 @@ let mine; const keys = () => (mine ||= (async () => { const k = newKeys(); await
 export const pushKey = async () => (await keys()).pub;
 const from = baseURL.startsWith('https:') ? baseURL : 'https://localhost';
 /** Sends to a lot of phones, 40 at a time, and forgets the ones that turned it off. Says how many took it. */
-export async function deliver(to, message, more) {
+export async function deliver(to, message, more?) {
   const k = await keys(), line = [...to], gone = []; let took = 0;
   await Promise.all(Array.from({ length: Math.min(40, line.length) }, async () => { for (let p; (p = line.shift());) { const r = await send(p, message, k, from, more); if (r === true) took++; else if (r === 'gone') gone.push(p.endpoint); } }));
   if (gone.length) await q('delete from push where endpoint = any($1)', [gone]); return took;

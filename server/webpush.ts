@@ -14,7 +14,7 @@ export function subscription(s) {
 export function newKeys() { const e = createECDH('prime256v1'); e.generateKeys(); return { pub: b64(e.getPublicKey()), key: b64(e.getPrivateKey()) }; }
 
 /** `fixed` is only for the test: the same salt and key give the same answer. */
-export function seal(text, { p256dh, auth }, fixed = {}) {
+export function seal(text, { p256dh, auth }, fixed: { key?: string; salt?: string } = {}) {
   const me = createECDH('prime256v1'); if (fixed.key) me.setPrivateKey(un(fixed.key)); else me.generateKeys(); const salt = fixed.salt ? un(fixed.salt) : randomBytes(16), them = un(p256dh), mine = me.getPublicKey();
   const mix = (secret, by, info, n) => Buffer.from(hkdfSync('sha256', secret, by, Buffer.concat(info.map((x) => Buffer.from(x))), n)), root = mix(me.computeSecret(them), un(auth), ['WebPush: info\0', them, mine], 32);
   const c = createCipheriv('aes-128-gcm', mix(root, salt, ['Content-Encoding: aes128gcm\0'], 16), mix(root, salt, ['Content-Encoding: nonce\0'], 12)), size = Buffer.alloc(4); size.writeUInt32BE(4096);
