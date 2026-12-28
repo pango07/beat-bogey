@@ -12,7 +12,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run ready && next dev -p 4173",
-    "build": "node tools/courses.ts && node tools/count.ts --build && node tools/stamp.ts && next build && node server/migrate.ts && node server/check.ts",
+    "build": "COURSES=all node tools/courses.ts && node tools/count.ts --build && node tools/stamp.ts && next build && node server/migrate.ts && node server/check.ts",
     "start": "next start -p 4173",
     "test": "npm run ready && next build && node --test --test-force-exit test/*.test.ts",
     "types": "next typegen && tsc",
