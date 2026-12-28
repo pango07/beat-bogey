@@ -10,11 +10,11 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 
 | Key | What | Shape |
 |---|---|---|
-| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, view }`, `view` is `tabletop`, `behind` or `book` |
+| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, view }`, `view` is `tabletop`, `behind` or `book` |
 | `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, nine?, from?, skip?, hide?, edited, synced? }]`, see `core/rounds.js` and [SETUP.md](SETUP.md). `edited` differing from `synced` means not sent yet |
 | `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.js` |
 | `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |
-| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. See `core/shots.js` |
+| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?, club?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. The club is what the shot that ended there was hit with, once they said: `"D"`, `"7i"`, `"PW"`, see `CODES` in `core/clubs.js`. With a club, flags is always there, `0` for none. See `core/shots.js` and [HITTING.md](HITTING.md) |
 | `gg.groups` | Cards with friends on them, the last 150. [FRIENDS.md](FRIENDS.md). `me` is my player, `dev` this phone's number in that group, `round` my own round, `code` there once it's shared, `dirty` when something hasn't gone out. Dropped with their round, and all of them on sign-out | see the top of `core/group.js`, plus `{ me, dev, round?, done?, code?, made?, seen?, dirty?, ended? }` |
 | `gg.friends`, `gg.myname` | Names typed before, to add with one tap, and my own name on a shared card | `["Ann"]`, `"Jo"` |
 | `gg.join` | A code from a link that hasn't been used yet | `"K7RM2P"` |

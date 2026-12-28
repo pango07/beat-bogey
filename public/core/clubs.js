@@ -4,6 +4,11 @@ import { playsLike } from './yardage.js';
 import { windOnShot } from './wind.js';
 
 export const CLUBS = ['Driver', '3 wood', '5 wood', '7 wood', '3 hybrid', '4 hybrid', '5 hybrid', '3 iron', '4 iron', '5 iron', '6 iron', '7 iron', '8 iron', '9 iron', 'Pitching wedge', 'Gap wedge', 'Sand wedge', 'Lob wedge'];
+/** The same clubs as a stored shot has them, and as they're stamped on the club. In CLUBS' order. */
+export const CODES = ['D', '3w', '5w', '7w', '3h', '4h', '5h', '3i', '4i', '5i', '6i', '7i', '8i', '9i', 'PW', 'GW', 'SW', 'LW'];
+export const codeOf = (name) => CODES[CLUBS.indexOf(name)] || null, nameOf = (code) => CLUBS[CODES.indexOf(code)] || null;
+/** Short enough for a button: wedges go by their letters. */
+export const label = (name) => (/wedge/.test(name) ? codeOf(name) : name);
 /** { name: yards } as typed in, to a list with the longest first. Blank clubs aren't carried. */
 export const bag = (saved) => CLUBS.filter((c) => saved[c] > 0).map((name) => ({ name, yards: saved[name] })).sort((a, b) => b.yards - a.yards);
 /** The club whose distance is closest to what the shot plays. None when it's well past your longest, or a touch shot. */

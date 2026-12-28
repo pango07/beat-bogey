@@ -17,6 +17,7 @@ import { teeOk } from '../core/handicap.js';
 import { Account } from './account.js';
 import { Rounds, ASK } from './rounds.js';
 import { ShotTracker } from './shots.js';
+import { Hitting } from './hitting.js';
 import { TeePicker } from './tees.js';
 import { teeSpot } from '../core/tees.js';
 import { Saved, readPart, keptPars } from './saved.js';
@@ -43,7 +44,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gg.' +
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-const opt = { plays: true, wind: true, tour: false, dark: false, awake: true, clubs: true, shots: true, view: 'tabletop', ...store.get('opt', {}) };
+const opt = { plays: true, wind: true, tour: false, dark: false, awake: true, clubs: true, shots: true, askClub: true, view: 'tabletop', ...store.get('opt', {}) };
 const S = { pack: null, auto: null, n: 1, manual: false, me: null, sim: null, tab: 'hole', target: null, ball: {}, hazards: [], flat: false, club: null, call: null, ask: null, simScores: {}, simCalls: [] };
 let pins = store.get('pins', {}); if (pins.day !== today()) pins = { day: today() };
 const map = new HoleMap($('map')), green = new GreenMap($('greenMap'));
@@ -68,7 +69,7 @@ const account = new Account(store, {
 const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
 const mineIds = () => new Set([...rounds.map((r) => r.course), ...(saved.ready ? saved.ids : [])]);
 const book = new Rounds({
-  friends: () => friends, rounds: () => rounds, shots: (id) => track.round(id), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course), closed: (r) => setup.clear(r.course), extend: (r) => playOn(r),
+  friends: () => friends, rounds: () => rounds, hits: (r, open) => hitting.round(r, open), hitCard: () => hitting.card(), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course), closed: (r) => setup.clear(r.course), extend: (r) => playOn(r),
   remove(r) { rounds = rounds.filter((x) => x.id !== r.id); keepRounds(); track.dropped(r.id); friends.dropped(r.id); if (r.synced) account.dropped(r.id); },
   setTee(id, t) { if (t) tees[id] = t; else delete tees[id]; store.set('tees', tees); },
 });
@@ -78,10 +79,12 @@ const picker = new TeePicker(store, {
   setRating(id, v) { if (v) tees[id] = v; else delete tees[id]; store.set('tees', tees); const r = !S.sim && current(rounds, id, today()); if (r) { if (v) r.tee = v; else delete r.tee; changed(r); } },
   changed(old) { if (S.sim && dist(S.sim, old) < 1) { S.sim = [...teeSpot(hole())]; track.teed(); } map.force = true; render(); },
 });
+/** How far you hit each club, from the shots kept here: hitting.js. */
+const hitting = new Hitting({ shots: () => track.all, rounds: () => rounds, course: (id, round) => courseOf(id, rounds.find((r) => r.id === round)), typed: () => store.get('clubs', {}), on: () => opt.shots, turnOn: () => setOpt('shots', true), openRound: (r) => book.open(r, true), hit: (...a) => track.hit(...a) });
 /** Shots, from the tee to your ball. Practice has its own and they go away with it. */
 const track = new ShotTracker(store, {
   on: () => opt.shots && !!S.pack, rounds: () => rounds, today, hole: (n) => S.pack.holes[n - 1], n: () => S.n, me: () => S.sim || (S.me && S.away < ON_COURSE ? S.me : null), age: () => (S.sim ? 0 : gps.age), manual: () => S.manual,
-  from: () => picker.name, steady: () => !!S.sim || (gps.fix?.acc <= 15 && gps.age <= 15), target: () => S.target, aimed: (p) => { S.target = p; }, flag: (n) => pins[`${S.pack.id}|${n}`] || S.pack.holes[n - 1].green.center, judge: (p, d) => judged(p, d), say: (t, ms) => say(t, ms), render: () => render(), dark: () => opt.dark,
+  from: () => picker.name, steady: () => !!S.sim || (gps.fix?.acc <= 15 && gps.age <= 15), target: () => S.target, aimed: (p) => { S.target = p; S.club = null; }, flag: (n) => pins[`${S.pack.id}|${n}`] || S.pack.holes[n - 1].green.center, judge: (p, d) => judged(p, d), say: (t, ms) => say(t, ms), render: () => render(), dark: () => opt.dark, asks: () => opt.askClub, hitting, club: () => S.club,
 });
 /** You tapped or dragged a spot on the hole. Close to you with a shot on its way, it can also be where your ball is. */
 function aimAt(p) { S.target = p; track.spotted(opt.view === 'behind' && !S.flat ? null : p); render(); }
@@ -93,7 +96,7 @@ const ON_COURSE = 400; // metres from any hole that still count as being at the 
 const SCREENS = ['start', 'phone', 'home', 'library', 'setup', 'play'], screen = (id) => { if (id === 'library') saw('find_course'); if (id === 'setup') saw('round_setup'); if (id === 'play') saw('hole'); for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; watching(id); };
 
 /** Which screen they're on, by name only: never which course, or whose round. */
-let onScreen = ''; const TABS = { tabPlay: 'home', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', teesBox: 'tees', hcpBox: 'handicap', newsBox: 'news', friendsBox: 'friends', joinBox: 'join' };
+let onScreen = ''; const TABS = { tabPlay: 'home', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', hitBox: 'distances', whichBox: 'which_club', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', teesBox: 'tees', hcpBox: 'handicap', newsBox: 'news', friendsBox: 'friends', joinBox: 'join' };
 function saw(name) { if (name === onScreen) return; onScreen = name; count('$screen', { $screen_name: name }); }
 for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.showModal; box.showModal = function () { show.call(box); saw(name); }; }
 
@@ -674,7 +677,7 @@ function paintAct(at) {
 function openClubs() {
   const saved = store.get('clubs', {}); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 10; i.max = 400; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); clubs = bag(saved); S.club = null; render(); }; l.append(c, i); return l; })); $('clubsBox').showModal();
 }
-$('menuClubs').onclick = () => { $('menu').close(); openClubs(); }; $('clubsClose').onclick = () => { $('clubsBox').close(); repaint(); };
+$('clubsHit').onclick = () => { $('clubsBox').close(); hitting.open(); }; $('menuClubs').onclick = () => { $('menu').close(); openClubs(); }; $('clubsClose').onclick = () => { $('clubsBox').close(); repaint(); };
 
 /* ---------- controls ---------- */
 $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
@@ -693,11 +696,11 @@ $('menuSetup').onclick = () => { $('menu').close(); three.stop(); screen('setup'
 $('menuShots').onclick = () => { $('menu').close(); track.open(); }; $('menuCard').onclick = () => { $('menu').close(); openScores(S.n); }; $('menuSettings').onclick = () => { $('menu').close(); openSettings(); };
 $('finish').onclick = () => { const r = current(rounds, S.pack.id, today()); $('menu').close(); store.set('last', null); home('roundsBox').then(() => book.finish(r)); };
 function openSettings() {
-  $('setPlays').checked = opt.plays; $('setTour').checked = opt.tour; $('setWind').checked = opt.wind; $('setDark').checked = opt.dark; $('setAwake').checked = opt.awake; $('setClubs').checked = opt.clubs; $('setShots').checked = opt.shots;
+  $('setPlays').checked = opt.plays; $('setTour').checked = opt.tour; $('setWind').checked = opt.wind; $('setDark').checked = opt.dark; $('setAwake').checked = opt.awake; $('setClubs').checked = opt.clubs; $('setShots').checked = opt.shots; $('setAskClub').checked = opt.askClub;
   $('about').textContent = !S.pack ? '' : ['map', 'traced', 'player'].includes(S.pack.card.from) ? `${S.pack.card.from === 'traced' ? `${S.pack.name} was drawn by hand from USDA aerial photos and USGS terrain, with some shapes from OpenStreetMap. Lengths are measured on the drawing, and par and stroke index are from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}` : S.pack.open ? `${S.pack.name} was built from open maps, which don’t number its holes here. The numbers are yours and stay on this phone.` : `${S.pack.name} was built from open maps, not from the club’s scorecard. Hole numbers and pars are what OpenStreetMap’s volunteers entered, and lengths are measured along the map’s lines, so check them against the card on the first tee.`} Greens and ground: ${forecasts(S.course) ? 'USGS 1 m heights' : S.pack.flight.source}, ${S.course.flight ? `flown ${S.course.flight}` : 'no flight date given'}. ${S.pack.treeSurvey === 'canopy' ? 'Trees: Meta and World Resources Institute canopy height map, CC BY 4.0.' : `Trees: USGS laser survey from ${S.pack.treeSurvey || '2011'}.`} Tabletop raises heights 1.6 times.` : `${S.pack.name}: greens ${S.pack.flight.source}. The 3D ground is USGS laser data too; its trees are from a ${S.pack.treeSurvey || '2011'} survey, so some have grown or gone. Their shapes, the sky and ball flight are drawn for looks, and Tabletop raises heights 1.6 times. Par and stroke index from ${S.pack.card.sources.join(' and ')}. ${S.pack.card.notes.join(' ')}`; $('settings').showModal();
 }
 $('settingsClose').onclick = () => $('settings').close();
-for (const [id, k] of [['setPlays', 'plays'], ['setWind', 'wind'], ['setTour', 'tour'], ['setDark', 'dark'], ['setAwake', 'awake'], ['setClubs', 'clubs'], ['setShots', 'shots']]) $(id).onchange = (e) => setOpt(k, e.target.checked);
+for (const [id, k] of [['setPlays', 'plays'], ['setWind', 'wind'], ['setTour', 'tour'], ['setDark', 'dark'], ['setAwake', 'awake'], ['setClubs', 'clubs'], ['setShots', 'shots'], ['setAskClub', 'askClub']]) $(id).onchange = (e) => setOpt(k, e.target.checked);
 function setOpt(k, on) { opt[k] = on; store.set('opt', opt); look(); if (k === 'awake' && S.pack) stayAwake(); render(); }
 $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); $('settings').close(); };
 if (!document.documentElement.requestFullscreen) $('full').hidden = true;

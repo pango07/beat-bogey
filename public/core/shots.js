@@ -1,11 +1,12 @@
 // Follows you from where you hit to where your ball is, and keeps the shots on each hole.
 // GPS can see where you teed off and that you left. It can't see your ball, so you say when you're at it. No browser APIs: this moves to Kotlin with core/.
 //
-// A hole's log: { s: [{ p, about?, skip? }], done?, green? }. s holds every spot you hit from, tee first, so a shot runs from one spot to the next.
-// about: the app filled the spot in, nobody measured it. skip: don't count the shot that ended here. done: the last spot is on the green.
+// A hole's log: { s: [{ p, about?, skip?, club? }], done?, green? }. s holds every spot you hit from, tee first, so a shot runs from one spot to the next.
+// about: the app filled the spot in, nobody measured it. skip: don't count the shot that ended here. club: what that shot was hit with, as in CODES, when you said. done: the last spot is on the green.
 import { YARD, dist, distToPolygon, locateOnLine, pointInPolygon, unproject, project } from './geo.js';
 import { ON_TEE, teeDistance } from './autohole.js';
 import { teeSpot } from './tees.js';
+import { CODES } from './clubs.js';
 
 const GONE = 14, BACK = 8;      // metres from a spot before you count as having left it, and close enough to count as back
 const LOOK = 10e3, CALM = 3;    // standing still: over this many ms your average position moved less than this many metres
@@ -96,6 +97,8 @@ export class Shots {
   move(n, i, p) { const s = this.spots(n)[i]; s.p = [...p]; delete s.about; if (i === this.spots(n).length - 1 && !this.on(n, p)) delete this.log[n].done; else if (i === this.spots(n).length - 1 && i) this.log[n].done = 1; }
   drop(n, i) { this.keep(n); const L = this.log[n], last = i === L.s.length - 1; L.s.splice(i, 1); if (last) delete L.done; if (!L.s.length) { delete this.log[n]; this.v[n] = undefined; } }
   skip(n, i) { this.keep(n); const s = this.log[n].s[i]; if (s.skip) delete s.skip; else s.skip = 1; }
+  /** What you hit shot i with. null takes it back. Undo leaves it alone, because that's for the marks. */
+  hit(n, i, club) { const s = this.spots(n)[i]; if (!s || !i) return; if (CODES.includes(club)) s.club = club; else delete s.club; }
   /** A shot you forgot to mark, put into shot k: at the longest stop you made on the way, or half way. Drag it from there. */
   add(n, k, end) {
     this.keep(n); const L = (this.log[n] ||= { s: [{ p: [...teeSpot(this.hole(n))], about: 1 }] }), a = L.s[k - 1].p, b = L.s[k]?.p || end, D = dist(a, b);
@@ -103,13 +106,18 @@ export class Shots {
     L.s.splice(k, 0, { p: [...at], about: 1 }); return k;
   }
 
-  /** Every measured shot: [{ k, from, to, d, left, about, skip }], metres. left is to flag. */
-  list(n, flag = this.hole(n).green.center) { const s = this.spots(n); return s.slice(1).map((q, i) => ({ k: i + 1, from: s[i].p, to: q.p, d: dist(s[i].p, q.p), left: dist(q.p, flag), about: !!(q.about || s[i].about), skip: !!q.skip })); }
+  /** Every measured shot: [{ k, from, to, d, left, about, skip, club? }], metres. left is to flag. */
+  list(n, flag = this.hole(n).green.center) { const s = this.spots(n); return s.slice(1).map((q, i) => ({ k: i + 1, from: s[i].p, to: q.p, d: dist(s[i].p, q.p), left: dist(q.p, flag), about: !!(q.about || s[i].about), skip: !!q.skip, ...(q.club && { club: q.club }) })); }
 }
 
 /* ---------- stored as latitude and longitude, so a course rebuilt later still fits ---------- */
 const six = (v) => Math.round(v * 1e6) / 1e6;
-export function freeze(log, origin) { const out = {}; for (const [n, L] of Object.entries(log)) if (L?.s.length) out[n] = { s: L.s.map((q) => { const g = unproject(origin, q.p), f = (q.about ? 1 : 0) + (q.skip ? 2 : 0); return [six(g.lat), six(g.lon), ...(f ? [f] : [])]; }), ...(L.done && { done: 1 }), ...(L.green && { green: 1 }) }; return out; }
-export function thaw(saved, origin, holes) { const out = {}; for (const [n, L] of Object.entries(saved || {})) if (+n >= 1 && +n <= holes && Array.isArray(L?.s) && L.s.length && L.s.every((q) => Number.isFinite(q?.[0]) && Number.isFinite(q[1]))) out[n] = { s: L.s.map(([lat, lon, f = 0]) => ({ p: project(origin, lat, lon), ...(f & 1 && { about: 1 }), ...(f & 2 && { skip: 1 }) })), ...(L.done && { done: 1 }), ...(L.green && { green: 1 }) }; return out; }
+const spotOf = (lat, lon, f, club) => [lat, lon, ...(f || club ? [f] : []), ...(club ? [club] : [])]; // [lat, lon, flags?, club?]
+export function freeze(log, origin) { const out = {}; for (const [n, L] of Object.entries(log)) if (L?.s.length) out[n] = { s: L.s.map((q) => { const g = unproject(origin, q.p); return spotOf(six(g.lat), six(g.lon), (q.about ? 1 : 0) + (q.skip ? 2 : 0), q.club); }), ...(L.done && { done: 1 }), ...(L.green && { green: 1 }) }; return out; }
+export function thaw(saved, origin, holes) { const out = {}; for (const [n, L] of Object.entries(saved || {})) if (+n >= 1 && +n <= holes && Array.isArray(L?.s) && L.s.length && L.s.every((q) => Number.isFinite(q?.[0]) && Number.isFinite(q[1]))) out[n] = { s: L.s.map(([lat, lon, f = 0, club], i) => ({ p: project(origin, lat, lon), ...(f & 1 && { about: 1 }), ...(f & 2 && { skip: 1 }), ...(i && CODES.includes(club) && { club }) })), ...(L.done && { done: 1 }), ...(L.green && { green: 1 }) }; return out; }
+/** The club on a stored hole's shot i, without its course file. */
+export function mend(L, i, club) { const [lat, lon, f = 0] = L.s[i]; L.s[i] = spotOf(lat, lon, f, CODES.includes(club) ? club : null); }
+/** Yards between two stored spots. */
+export function apart([a, b], [lat, lon]) { const r = Math.PI / 180, m = ((lat + a) / 2) * r, x = (lon - b) * (111412.84 * Math.cos(m) - 93.5 * Math.cos(3 * m)), y = (lat - a) * (111132.95 - 559.82 * Math.cos(2 * m)); return Math.hypot(x, y) / YARD; }
 /** Shot lengths of a stored hole in yards, without its course file. */
-export function lengths(L) { return L.s.slice(1).map(([lat, lon, f = 0], i) => { const [a, b, g = 0] = L.s[i], r = Math.PI / 180, m = ((lat + a) / 2) * r, x = (lon - b) * (111412.84 * Math.cos(m) - 93.5 * Math.cos(3 * m)), y = (lat - a) * (111132.95 - 559.82 * Math.cos(2 * m)); return { yards: Math.round(Math.hypot(x, y) / YARD), about: !!((f | g) & 1), skip: !!(f & 2) }; }); }
+export function lengths(L) { return L.s.slice(1).map((q, i) => { const [, , f = 0, club] = q; return { yards: Math.round(apart(L.s[i], q)), about: !!((f | (L.s[i][2] || 0)) & 1), skip: !!(f & 2), ...(CODES.includes(club) && { club }) }; }); }
