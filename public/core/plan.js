@@ -77,9 +77,10 @@ export function plan({ hole, features, bag, from, used = 0, tee = used === 0, ex
     for (let o = 4; o <= 60; o += 4) for (const w of [o, -o]) { const t = [q[0] + ((v[1] - u[1]) / e) * w, q[1] - ((v[0] - u[0]) / e) * w]; if (under(t) !== WATER && under(t) !== SAND) return t; } return q;
   };
   const choices = (p, d, off, sides) => {
-    const l = [], add = (club, to, side) => l.push({ club, to, side, out: spread(p, to, club, off) }); if (d <= short.yards * YARD) l.push({ club: touch, to: center, side: 0, out: spread(p, center, touch) });
-    for (const c of bag) { if (c.name === 'Driver' && !off && bag.length > 1) continue; const m = c.yards * YARD, mid = ahead(p, hole, m - extra(p, center) * Math.min(1, m / d), total), to = mid && beside(mid); if (!to) { if (m < d * 1.3) add(c, center, 0); continue; } if (under(to) === WATER) continue; add(c, to, 0); if (!sides) continue; const e = dist(p, to) || 1, w = Math.min(11, e * 0.06); for (const s of [-1, 1]) { const t = [to[0] + ((to[1] - p[1]) / e) * w * s, to[1] - ((to[0] - p[0]) / e) * w * s]; if (under(t) !== WATER) add(c, t, s); } }
-    if (!l.length) l.push({ club: short, to: center, side: 0, out: spread(p, center, short, off) }); // water everywhere the map knows
+    const l = [], wet = [], add = (club, to, side) => l.push({ club, to, side, out: spread(p, to, club, off) }); if (d <= short.yards * YARD) l.push({ club: touch, to: center, side: 0, out: spread(p, center, touch) });
+    for (const c of bag) { if (c.name === 'Driver' && !off && bag.length > 1) continue; const m = c.yards * YARD, mid = ahead(p, hole, m - extra(p, center) * Math.min(1, m / d), total), to = mid && (under(mid) === WATER ? null : beside(mid)); if (mid && !to) { wet.push([c, mid]); continue; } if (!to) { if (m < d * 1.3) add(c, center, 0); continue; } add(c, to, 0); if (!sides) continue; const e = dist(p, to) || 1, w = Math.min(11, e * 0.06); for (const s of [-1, 1]) { const t = [to[0] + ((to[1] - p[1]) / e) * w * s, to[1] - ((to[0] - p[0]) / e) * w * s]; if (under(t) !== WATER) add(c, t, s); } }
+    if (!l.some((c) => c.club !== touch)) for (const [c, q] of wet) add(c, beside(q), 0); // every club ends in the water on the map's line: go round it
+    if (!l.length) l.push({ club: short, to: center, side: 0, out: spread(p, center, short, off) });
     return l;
   };
   // best[k][j]: what it's worth to have k strokes left before a bogey is gone, j steps from the hole. k runs below zero, because the hole isn't over then.
@@ -96,7 +97,7 @@ export function plan({ hole, features, bag, from, used = 0, tee = used === 0, ex
     // As good as each other: the club that fits when it's for the green, and otherwise the longer one off the tee, because nearer is nearer, and the shorter one off the grass, because it's easier to hit.
     const pick = (off || !at.length) && !at.some((c) => c.v === top) && same.length > at.length ? same.filter((c) => c.to !== center).sort((a, b) => (y(b) - y(a)) * (off ? 1 : -1) || b.v - a.v)[0] : at.sort((a, b) => Math.abs(y(a) - need) - Math.abs(y(b) - need))[0], green = pick.to === center || distToPolygon(pick.to, hole.green.poly) < 1, name = pick.club.name || short.name;
     steps.push({ club: pick.club.name ? pick.club : short, name, part: !pick.club.name, yards: Math.round(dist(p, pick.to) / YARD), from: p, to: pick.to, side: pick.side, v: pick.v, ...(green && { green: true }), left: green ? 0 : Math.round(dist(pick.to, center) / YARD) });
-    if (green) break; const l2 = locateOnLine(pick.to, hole.line); p = pick.side ? beside(pointAlong(hole.line, l2.along)) : pick.to; k--; off = false;
+    if (green) break; p = pick.to; k--; off = false;
   }
   return { steps, on: used + steps.length, goal: hole.par - 1 };
 }
