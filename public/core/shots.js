@@ -13,6 +13,7 @@ const LOOK = 10e3, CALM = 3;    // standing still: over this many ms your averag
 const HOLD = 10e3;              // ms still in a tee box before it counts as where you teed off
 const PAUSE = 15e3;             // ms still anywhere else before it's worth remembering as a place you may have hit from
 const SAME = 15;                // metres: the same teeing spot as before
+const CHIP = 6;                 // metres: from off the green onto it, even a shot this short counts
 const SURE = 230 * YARD;        // a last shot longer than this was probably two, so the app doesn't close it by itself
 const mean = (l) => [l.reduce((s, f) => s + f.p[0], 0) / l.length, l.reduce((s, f) => s + f.p[1], 0) / l.length];
 
@@ -63,9 +64,13 @@ export class Shots {
   /** The shot on its way: metres from where you last hit. When the app never saw you on the tee, it counts from the tee you picked, or the back one, and says so. null when there's nothing to follow. */
   live(n, p) {
     const s = this.spots(n), v = this.now(n), h = this.hole(n); if (this.log[n]?.done) return null;
-    if (s.length) return v.gone ? { d: dist(s.at(-1).p, p), from: s.at(-1).p, k: s.length, about: !!s.at(-1).about } : null;
+    if (s.length) return v.gone || this.chip(n, p) ? { d: dist(s.at(-1).p, p), from: s.at(-1).p, k: s.length, about: !!s.at(-1).about } : null;
     const l = locateOnLine(p, h.line), tee = teeSpot(h); return l.dist < 45 && l.along - locateOnLine(tee, h.line).along > 80 && teeDistance(p, h) > 30 ? { d: dist(tee, p), from: tee, k: 1, about: true, guess: true } : null;
   }
+  /** Too close to have left the last spot, but that one was off the green and this one is on it. */
+  chip(n, p) { const last = this.spots(n).at(-1); return !!last && !this.now(n).far && dist(p, last.p) > CHIP && this.on(n, p) && !this.on(n, last.p); }
+  /** Are you anywhere on this hole? Not in the car park, and not looking at another one. */
+  near(n, p) { const h = this.hole(n); return this.spots(n).length > 0 || teeDistance(p, h) < 40 || locateOnLine(p, h.line).dist < 60; }
   /** Teed off here and not at the green yet. */
   open(n) { const L = this.log[n]; return !!L && !L.done && !L.green && (this.now(n).out || L.s.length > 1); }
   /** Your ball, while you're not beside it: yardages count from here. */
@@ -76,8 +81,12 @@ export class Shots {
 
   /* ---------- what you say ---------- */
   keep(n) { this.past.push({ n, was: JSON.stringify(this.log[n] || null) }); if (this.past.length > 20) this.past.shift(); }
-  /** You're about to hit from here. Only matters when the app doesn't know that yet. */
-  hitFrom(n, p) { const s = this.spots(n); if (!s.length) { this.keep(n); this.tee(n, p, 2); } else if (s.length === 1 && !this.now(n).gone) this.tee(n, p, 2); }
+  /** You're about to hit from here. Only matters when the app doesn't know that yet. sure: how sure it is that this is the tee. A 1 still gives way to standing in a tee box later. */
+  hitFrom(n, p, sure = 2) { const s = this.spots(n); if (!s.length) { this.keep(n); this.tee(n, p, sure); } else if (s.length === 1 && !this.now(n).gone) this.tee(n, p, sure); }
+  /** The same from the button on the hole screen, which is there before you've reached the tee too. */
+  start(n, p) { this.hitFrom(n, p, teeDistance(p, this.hole(n)) < ON_TEE ? 2 : 1); }
+  /** Practice puts you on the tee: nothing hit here yet, and nothing to undo. */
+  fresh(n, p) { delete this.log[n]; this.v[n] = undefined; this.past = this.past.filter((u) => u.n !== n); this.fixes = []; this.spell = null; this.tee(n, p, 2); }
   /** Your ball is at p, and you're standing at me. Closes the shot, and the next one starts there. */
   mark(n, p, me = p, about = false) {
     const h = this.hole(n), v = this.now(n); if (this.log[n]?.done) return null; if (this.log[n] && dist(this.log[n].s.at(-1).p, p) < 3) return null;

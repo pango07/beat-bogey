@@ -7,7 +7,7 @@ import { ENOUGH, GROUPS, TOUCH, guess, hits, hitting, newest, reckon, usual } fr
 const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`, SPANS = [[1, 'Last round'], [5, 'Last 5'], [0, 'All']];
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 /** Which shots didn't count, in words. */
-const leftOut = (q) => { const l = [q.left.short && `${q.left.short} that came up well short`, q.left.touch && `${s(q.left.touch, 'part swing')}`, q.left.long && `${q.left.long} too long to be one shot`, q.left.open && `${q.left.open} from holes with no tap on the green`].filter(Boolean); return l.length ? `Left out: ${and(l)}.${q.left.open > q.n ? ' Tap “I’m at my ball” on the green too, and they count.' : ''}` : ''; };
+const leftOut = (q) => { const l = [q.left.short && `${q.left.short} that came up well short`, q.left.touch && `${s(q.left.touch, 'part swing')}`, q.left.long && `${q.left.long} too long to be one shot`, q.left.open && `${q.left.open} from holes with no tap on the green`].filter(Boolean); return l.length ? `Left out: ${and(l)}.${q.left.open > q.n ? ' Tap “Record shot” on the green too, and they count.' : ''}` : ''; };
 const svg = (w, h, inside, name) => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}">${inside}</svg>`; return d.firstChild; };
 
 export class Hitting {
@@ -70,7 +70,7 @@ export class Hitting {
   }
   /** A row for each club, longest at the top, all on one scale so the gaps between them show. */
   clubs(S) {
-    if (!S.clubs.length) return [el('section', {}, el('h3', { textContent: 'Irons and the rest' }), el('p', { textContent: 'Say which club you hit and its number shows up here. The app asks after you tap “I’m at my ball”.' }))];
+    if (!S.clubs.length) return [el('section', {}, el('h3', { textContent: 'Irons and the rest' }), el('p', { textContent: 'Say which club you hit and its number shows up here. The app asks after you tap “Record shot”.' }))];
     const top = Math.max(...S.clubs.map((c) => c.best || 0), 100), low = Math.max(0, Math.min(...S.clubs.flatMap((c) => [...c.used].map((h) => h.yards)), top) - 25), x = (v) => ((v - low) / (top - low)) * 100;
     return GROUPS.map(([title, names]) => [title, S.clubs.filter((c) => names.includes(c.name))]).filter(([, l]) => l.length).map(([title, l]) => el('section', { className: 'ladder' }, el('h3', { textContent: title }), el('ul', {}, ...l.map((c) => {
       const sure = c.n >= ENOUGH, on = this.open1 === c.name, bar = el('span', { className: 'range' }); bar.setAttribute('aria-hidden', 'true'); const put = (cls, left, width) => { const i = el('i', { className: cls }); i.style.left = `${left}%`; if (width !== undefined) i.style.width = `${width}%`; bar.append(i); };
@@ -94,6 +94,6 @@ export class Hitting {
   }
   empty(body) {
     const on = this.io.on(); body.replaceChildren(el('div', { className: 'none' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('p', { className: 'lead', textContent: on ? 'Play a round and your real distances show up here.' : 'Measuring shots is switched off.' })),
-      ...(on ? [el('ol', {}, ...[['Tee off.', 'The app sees where you hit from.'], ['Tap “I’m at my ball” when you get there.', 'That measures the shot.'], ['Tap the club you hit.', 'Three guesses, one tap. Skip it any time.']].map(([a, b]) => el('li', {}, el('b', { textContent: a }), el('small', { textContent: b }))))] : [el('p', { textContent: 'Turn it on, and it measures every shot from the tee to your ball.' }), btn('Measure my shots', () => { this.io.turnOn(); this.paint(); }, 'bb-btn bb-btn-primary wide')]));
+      ...(on ? [el('ol', {}, ...[['Tee off.', 'The app sees where you hit from.'], ['Tap “Record shot” when you get to your ball.', 'That measures the shot.'], ['Tap the club you hit.', 'Three guesses, one tap. Skip it any time.']].map(([a, b]) => el('li', {}, el('b', { textContent: a }), el('small', { textContent: b }))))] : [el('p', { textContent: 'Turn it on, and it measures every shot from the tee to your ball.' }), btn('Measure my shots', () => { this.io.turnOn(); this.paint(); }, 'bb-btn bb-btn-primary wide')]));
   }
 }
