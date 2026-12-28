@@ -22,9 +22,10 @@ The app knows what happened, not what you meant. A club's number is the **middle
 | Part swings | Less than 50 yards to the green when you hit, or a target closer than 75% of what the club goes. Needs the hole to be finished, because that's how the app knows where the green was. Never a tee shot on a par 4 or 5 |
 | Mishits, punches and layups | Shorter than 70% of your good ones, the middle of the better half. With under 5 shots to go by, like in one round, your usual number over all your rounds decides |
 | Two shots measured as one | Longer than 130% of the middle one, once there are four, and never farther than anyone hits that club |
+| The hole has no tap on the green | Every shot but the tee shot on a par 4 or 5. The one that reached the green was never measured there and the ones that fell short were, so the rest would make a club look up to 50 yards shorter than it is |
 | Putts | Never measured: a hole's shots end on the green |
 
-The page says how many it left out and why. Roll, hills and wind stay in, because it's measured from where you hit to where the ball was. The yards under My clubs are carry, so the two aren't the same thing, and the page never changes what you typed.
+The page says how many it left out and why. Roll, hills and wind stay in, because it's measured from where you hit to where the ball was. The yards under My clubs are carry, so the two aren't the same thing, and the page never changes what you typed. Club tips do go by the measured number once there's one, and [COACH.md](COACH.md) says how they keep the two apart.
 
 **Few shots look like few.** Under 5 full shots a club shows each one as a dot, with its number in gray. From 5 on it gets a bar, which holds the middle 60 in 100.
 

@@ -7,7 +7,7 @@ import { ENOUGH, GROUPS, TOUCH, guess, hits, hitting, newest, reckon, usual } fr
 const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`, SPANS = [[1, 'Last round'], [5, 'Last 5'], [0, 'All']];
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 /** Which shots didn't count, in words. */
-const leftOut = (q) => { const l = [q.left.short && `${q.left.short} that came up well short`, q.left.touch && `${s(q.left.touch, 'part swing')}`, q.left.long && `${q.left.long} too long to be one shot`].filter(Boolean); return l.length ? `Left out: ${and(l)}.` : ''; };
+const leftOut = (q) => { const l = [q.left.short && `${q.left.short} that came up well short`, q.left.touch && `${s(q.left.touch, 'part swing')}`, q.left.long && `${q.left.long} too long to be one shot`, q.left.open && `${q.left.open} from holes with no tap on the green`].filter(Boolean); return l.length ? `Left out: ${and(l)}.${q.left.open > q.n ? ' Tap “I’m at my ball” on the green too, and they count.' : ''}` : ''; };
 const svg = (w, h, inside, name) => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}">${inside}</svg>`; return d.firstChild; };
 
 export class Hitting {
