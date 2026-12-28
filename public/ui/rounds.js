@@ -16,7 +16,7 @@ const HOW = {
 export const ASK = own ? 'Course rating, for your handicap estimate' : 'Rating and slope, for your handicap estimate', LEFT = 'This course isn’t in Beat Bogey right now. Your scores are still here.';
 
 export class Rounds {
-  /** io: { rounds(), change(round), remove(round), course(id, round), gone(id), today(), tee(id), setTee(id, tee), account, resume(round), closed(round), extend(round) plays the other nine too, recap(round, course) where its strokes went, hits(round) how far you hit it that day, hitCard() paints the way to all of it } */
+  /** io: { rounds(), change(round), remove(round), course(id, round), gone(id), today(), tee(id), setTee(id, tee), account, resume(round), rate() asks how the app was, closed(round), extend(round) plays the other nine too, recap(round, course) where its strokes went, hits(round) how far you hit it that day, hitCard() paints the way to all of it } */
   constructor(io) { this.io = io; $('roundBox').addEventListener('close', () => { this.now = null; }); $('hcpClose').onclick = () => $('hcpBox').close(); $('hcp').onclick = () => { this.paintHcp(); $('hcpBox').showModal(); }; }
   get estimate() { return handicap(this.io.rounds(), (r) => this.io.course(r.course, r)?.pars || null); }
 
