@@ -110,7 +110,7 @@ export class ShotTracker {
   /** Big number on the left, one button on the right. Nothing at all while there's nothing to follow. */
   paint(show) {
     const X = show ? this.now() : null, go = X?.kind === 'live'; $('shotRow').hidden = !X; this.paintAsk(X); $('ballBtn').classList.toggle('bb-btn-primary', go); $('scoreBtn').classList.toggle('bb-btn-primary', !go); /* one orange button at a time: with a shot on its way, it's this one */ if (!X) return; text('shotD', X.big); text('shotWhat', X.note); $('shotD').hidden = X.big === '';
-    $('shotRow').className = X.kind; $('undoBtn').hidden = !X.undo; $('ballBtn').hidden = !X.act; text('ballBtn', X.act); $('shotsBtn').setAttribute('aria-label', `${X.big === '' ? '' : `${X.big} yards `}${X.note.replace('?', '')}. See the shots on this hole`);
+    $('shotRow').className = X.kind; $('undoBtn').hidden = !X.undo; $('ballBtn').hidden = !X.act; text('ballBtn', X.act); $('shotsBtn').setAttribute('aria-label', `${X.big === '' ? '' : `${X.big} yards `}${X.note.replace(/[?.]$/, '')}. See the shots on this hole`);
   }
   /** For the pictures: the spots you hit from, and whether one is on its way. */
   trail() { if (!this.t || !this.io.on()) return null; const n = this.io.n(), me = this.io.me(), l = me && this.t.live(n, me); return this.t.spots(n).length || l ? { pts: this.t.spots(n).map((s) => s.p), list: this.t.list(n, this.io.flag(n)), live: l ? { from: l.from, to: me } : null } : null; }
