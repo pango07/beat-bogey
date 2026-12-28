@@ -90,7 +90,7 @@ const hitting = new Hitting({ shots: () => track.all, rounds: () => rounds, cour
 /** Shots, from the tee to your ball. Practice has its own and they go away with it. */
 const track = new ShotTracker(store, {
   on: () => opt.shots && !!S.pack, rounds: () => rounds, today, hole: (n) => S.pack.holes[n - 1], n: () => S.n, me: () => S.sim || (S.me && S.away < ON_COURSE ? S.me : null), age: () => (S.sim ? 0 : gps.age), manual: () => S.manual,
-  from: () => picker.name, steady: () => !!S.sim || (gps.fix?.acc <= 15 && gps.age <= 15), target: () => S.target, aimed: (p) => { S.target = p; S.club = null; }, flag: (n) => pins[`${S.pack.id}|${n}`] || S.pack.holes[n - 1].green.center, judge: (p, d) => judged(p, d), say: (t, ms) => say(t, ms), render: () => render(), dark: () => opt.dark, asks: () => opt.askClub, hitting, club: () => S.club,
+  from: () => picker.name, steady: () => !!S.sim || (gps.fix?.acc <= 15 && gps.age <= 15), target: () => S.target, aimed: (p) => { S.target = p; S.club = null; }, flag: (n) => pins[`${S.pack.id}|${n}`] || S.pack.holes[n - 1].green.center, judge: (p, d) => judged(p, d), say: (t, ms) => say(t, ms), render: () => render(), dark: () => opt.dark, asks: () => opt.askClub, hitting, club: () => S.club, marked: () => { if (S.sim) stopWalk(); },
 });
 /** Your clubs as the app counts on them: what you really hit where there's enough to go by, and what you typed for the rest. Looked at again on every hole, not after every shot, so a tip doesn't move while you stand over it. */
 function rebag() { clubs = bagFor(opt.real ? hitting.list() : [], store.get('clubs', {}), opt.real); }
@@ -105,7 +105,7 @@ const planner = new GamePlan({
 /** Where the next shot is from, for the plan: the tee before you've hit, or your ball once you've said you're at it. null in between, and when nobody knows how many you've had. */
 function lying(at) {
   if (opt.tour || !opt.plan || S.tab !== 'hole' || S.ask || flying()) return null; if (!at.live) return { p: at.p, used: 0 }; const h = hole(), X = track.now(); if (greenDistances(at.p, h.green).onGreen) return null;
-  if (X?.kind === 'done') return { p: X.q.to, used: X.q.k, asking: opt.askClub && !S.sim && !X.q.club }; return !X && teeDistance(at.p, h) < 25 ? { p: at.p, used: 0 } : null;
+  if (X?.kind === 'done') return { p: X.q.to, used: X.q.k, asking: !!track.asking(X) }; return (!X || X.kind === 'ready') && teeDistance(at.p, h) < 25 ? { p: at.p, used: 0 } : null;
 }
 /** You tapped or dragged a spot on the hole. Close to you with a shot on its way, it can also be where your ball is. */
 function aimAt(p) { S.target = p; track.spotted(opt.view === 'behind' && !S.flat ? null : p); render(); }
@@ -422,16 +422,16 @@ function titleCard() { const e = $('card1'), h = hole(); if (h.unset) { e.classN
 
 /* ---------- practice rounds ---------- */
 let walkTimer = null, simClock = 0;
-function startSim() { gps.stop(); S.ask = null; S.call = null; S.simScores = {}; S.simCalls = []; S.sim = [...teeSpot(hole())]; track.start(S.pack, true); if (!hole().unset) track.tee(); S.auto.choose(S.n); if (!hole().unset) say('Drag the blue dot to walk around, or tap Walk the hole.', 5000); render(); }
+function startSim() { gps.stop(); S.ask = null; S.call = null; S.simScores = {}; S.simCalls = []; S.sim = [...teeSpot(hole())]; track.start(S.pack, true); if (!hole().unset) track.tee(); S.auto.choose(S.n); if (!hole().unset) say('Drag the blue dot to your ball, or tap Walk the hole.', 5000); render(); }
 function stopWalk() { cancelAnimationFrame(walkTimer); walkTimer = null; $('walk').textContent = 'Walk the hole'; }
 function moveSim(p) { S.sim = p; simClock += 1000; track.moved(p, simClock); if (S.auto.n !== S.n) S.auto.choose(S.n); render(); }
 function walk() {
   if (walkTimer) { stopWalk(); return; }
   $('walk').textContent = 'Pause'; say('');
-  let last = performance.now(), s = locateOnLine(S.sim, hole().line).along; if (s > hole().length - 3) s = 0;
+  let last = performance.now(), s = locateOnLine(S.sim, hole().line).along; if (s > hole().length - 3) { s = 0; S.sim = [...teeSpot(hole())]; track.tee(); }
   const step = (t) => {
     if (!S.sim) return; const dt = Math.min(.1, (t - last) / 1000); last = t; s += dt * 18; S.sim = pointAlong(hole().line, s); simClock += dt * 1000; track.moved(S.sim, simClock); render();
-    if (s >= hole().length) { stopWalk(); if (!S.simScores[S.n]) S.ask = S.n; render(); return; }
+    if (s >= hole().length) { stopWalk(); if (!S.simScores[S.n] && track.now()?.kind !== 'live') S.ask = S.n; /* the question would take Record shot away just as you get to the green */ render(); return; }
     walkTimer = requestAnimationFrame(step);
   };
   walkTimer = requestAnimationFrame(step);
@@ -680,7 +680,7 @@ function paintAsk() {
   e.replaceChildren(el('p', { textContent: `What did ${p && p.id !== g.me ? p.name : 'you'} make on ${n}?` }), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x, p?.id)))), el('div', { className: 'row' }, btn('Another score', () => openScores(n)), btn('Skip', () => { if (p) skipped.add(`${g.id}|${n}|${p.id}`); if (!p || !nextUp(g, n)) S.ask = null; render(); })));
 }
 const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
-function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap I’m at my ball.' : 'Called.', 6000); render(); }
+function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap Record shot.' : 'Called.', 6000); render(); }
 /** You're at your ball. One tap measures the shot, and settles the call if you made one. */
 function judged(p, d) {
   if (!S.call || S.sim) return; const j = judge(S.call, p); calls.push({ course: S.pack.id, hole: S.call.hole, at: Date.now(), d: Math.round(dist(S.call.from, S.call.to)), long: +j.long.toFixed(1), right: +j.right.toFixed(1), in: j.inRing }); calls = calls.slice(-500); store.set('calls', calls); S.call = null;
@@ -699,7 +699,7 @@ function simHit() {
 let actSig = '';
 function paintAct(at) {
   const on = S.tab === 'hole' && opt.view === 'behind' && !S.flat && !opt.tour && !flying() && (S.sim || S.call || at.live) && (S.sim || track.now()?.kind !== 'live'), sig = [on, !!S.sim, !!S.call, !!three.anim, opt.shots].join(); if (sig === actSig) return; actSig = sig;
-  $('act').replaceChildren(...(!on ? [] : S.sim ? [Object.assign(btn('Hit it', simHit, 'bb-btn'), { disabled: !!three.anim })] : S.call ? [...(opt.shots ? [] : [btn('I’m at my ball', atBall, 'bb-btn')]), Object.assign(btn(opt.shots ? 'Cancel the call' : '✕', () => { S.call = null; say(''); render(); }, 'bb-btn x'), { ariaLabel: 'Cancel the call' })] : [btn('Call it', callShot, 'bb-btn')]));
+  $('act').replaceChildren(...(!on ? [] : S.sim ? [Object.assign(btn('Hit it', simHit, 'bb-btn'), { disabled: !!three.anim })] : S.call ? [...(opt.shots ? [] : [btn('Record shot', atBall, 'bb-btn')]), Object.assign(btn(opt.shots ? 'Cancel the call' : '✕', () => { S.call = null; say(''); render(); }, 'bb-btn x'), { ariaLabel: 'Cancel the call' })] : [btn('Call it', callShot, 'bb-btn')]));
 }
 function openClubs() {
   const saved = store.get('clubs', {}), got = Object.fromEntries(bagFor(hitting.list(), saved).filter((c) => c.from === 'real').map((c) => [c.name, c.yards])), any = Object.keys(got).length > 0; $('clubsReal').hidden = !any; text('clubsReal', opt.real ? 'The green numbers are what you really hit: where the ball stops, roll included, from at least 5 good shots. The app goes by those.' : 'The green numbers are what you really hit, roll included. You’ve set the app to go by what you typed.'); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 10; i.max = 400; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); rebag(); S.club = null; render(); }; const r = got[c]; l.append(el('span', {}, c, r && el('small', { textContent: `Really ${r}` })), i); return l; })); $('clubsBox').showModal();

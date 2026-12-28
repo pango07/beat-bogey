@@ -35,7 +35,7 @@ Constants to keep in step: ring 7% of the shot, 5 to 16 m. wind 1% of the shot p
 
 `core/shots.js` moves with `core/`. Feed it a position a second, in metres on the course, and tell it when the player taps. `public/test-ride.js` makes up cart rides with GPS that drifts, and `test/shots.test.js` says what should come out, so both are worth porting. In a foreground service it keeps following with the phone locked, which a browser can't.
 
-Constants: left a spot at 14 m, back at 8 m, still when the average moves under 3 m in 10 s, on the tee after 10 s, a spot tapped within 60 m can be the ball, last shot closed at the flag up to 230 yards.
+Constants: left a spot at 14 m, back at 8 m, a chip onto the green counts from 6 m, still when the average moves under 3 m in 10 s, on the tee after 10 s, a spot tapped within 60 m can be the ball, last shot closed at the flag up to 230 yards.
 
 ## Tees
 
