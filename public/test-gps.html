@@ -81,6 +81,7 @@ if (q.has('nosend')) { const real = window.fetch; window.fetch = (u, o) => (/\/a
 if (q.has('area')) { const real = window.fetch, [lat, lon, city] = q.get('area').split(','); window.fetch = (u, o) => (String(u) === 'api/around' ? (lat === 'off' ? Promise.reject(new TypeError('offline')) : Promise.resolve(Response.json({ lat: +lat, lon: +lon, city }))) : real(u, o)); }
 if (q.has('course')) localStorage.setItem('gg.started', '1');
 if (q.has('dark')) localStorage.setItem('gg.opt', JSON.stringify({ ...JSON.parse(localStorage.getItem('gg.opt') || '{}'), dark: q.get('dark') === '1' })); // &dark=1 or 0
+if (q.has('tour')) localStorage.setItem('gg.opt', JSON.stringify({ ...JSON.parse(localStorage.getItem('gg.opt') || '{}'), tour: q.get('tour') === '1' })); // tournament mode, the same way
 if (q.has('rounds')) { // &rounds=9&played=7 fills in nine made-up rounds here, and seven holes of today's
   const pars = pack.holes.map((h) => h.par), out = [], put = (back, over, upto, x) => { const d = new Date(Date.now() - back * 864e5), scores = {}; pars.slice(0, upto).forEach((p, i) => { scores[i + 1] = p + [0, 1, 1, 0, 2, 1, 0, 1, 0, 1, -1, 1, 0, 2, 0, 1, 1, 0][(i + back) % 18] + (i < over ? 1 : 0); }); out.push({ id: `made-up-${back}`, course: id, day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, at: +d, scores, done: upto === pars.length, tee: { rating: 71.2, slope: 128 }, edited: +d, ...x }); };
   for (let i = +q.get('rounds'); i > 0; i--) put(i * 6, [3, 0, 5, 1, 7, 2][i % 6], pars.length); if (q.get('played')) put(0, 0, +q.get('played'));
