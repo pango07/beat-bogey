@@ -15,7 +15,7 @@ create table if not exists round (
   course text not null, day text not null, at bigint not null,
   scores jsonb not null, done boolean not null default false,
   edited bigint not null, gone boolean not null default false);
-alter table round add column if not exists extra jsonb; -- { tee: { rating, slope }, pars: [corrected] }
+alter table round add column if not exists extra jsonb; -- { tee: { rating, slope }, pars: [corrected], nine, from, skip, hide }
 create index if not exists round_user on round (user_id);
 create index if not exists round_course on round (course) where not gone;
 create table if not exists bag (

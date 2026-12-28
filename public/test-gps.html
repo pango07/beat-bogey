@@ -9,6 +9,7 @@
 // &case= dark (signal lost on the way), wrong (marked a partner's ball), retee (back to the tee for another), far (tapped the ball on the map from the cart), forgot (no taps). &do=undo, sheet or there taps that at the end.
 // &asked=Oak Creek|Irvine, CA;Sample Creek|Reno, NV has asked for those already, so a course that's in shows its card on Play. &nosend=1 keeps requests from going out.
 // The course list: &area=33.7,-117.9,Costa Mesa is what the connection says (off for no answer), &spot=33.66,-117.93 is where Near me finds you (no when they refuse). Add &phone=x and leave out course to come in new.
+// &setup=1 opens the screen before a round instead of a hole, the way a tap on Play does.
 // A course the player numbers: &nums=5 has the first five holes numbered already (made-up numbers), and &pick=2 taps the answers for the next two. &half=1 taps the green and stops at the tee.
 // &phone=a keeps this page's storage apart from the others', so test-friends.html can have several phones on one screen. &join=K7RM2P comes in on a friend's link.
 import { loadPack } from './core/pack.js';
@@ -68,7 +69,7 @@ const fake = {
   },
   clearWatch(i) { clearInterval(i); }, getCurrentPosition(ok, no) { const w = q.get('spot'); if (w === 'no') setTimeout(() => no({ code: 1 }), 300); else if (w) { const [latitude, longitude] = w.split(',').map(Number); setTimeout(() => ok({ coords: { latitude, longitude, accuracy: 9 } }), 300); } },
 };
-if (q.has('course')) localStorage.setItem('gg.last', JSON.stringify({ id, n, at: Date.now() })); // open straight on this hole
+if (q.has('course')) localStorage.setItem('gg.last', JSON.stringify(q.has('setup') ? null : { id, n, at: Date.now() })); // open straight on this hole
 Object.defineProperty(navigator, 'geolocation', { value: fake, configurable: true });
 if (q.get('wx') === 'off') { const real = window.fetch; window.fetch = (u, o) => String(u).includes('api.weather.gov') ? Promise.reject(new TypeError('offline')) : real(u, o); }
 if (q.has('asked')) localStorage.setItem('gg.asks', JSON.stringify({ id: 'made-up-number-for-the-test', list: q.get('asked').split(';').map((a) => { const [name, city = ''] = a.split('|'); return { name, city, at: Date.now() }; }), dirty: 0 }));
@@ -95,6 +96,7 @@ if (q.get('view')) { const o = JSON.parse(localStorage.getItem('gg.opt') || '{}'
 if (q.get('accounts')) (await import('./test-accounts.js')).install(q.get('accounts'));
 const lib = document.createElement('script'); lib.type = 'module'; lib.src = 'ui/app.js'; document.body.append(lib);
 if (q.get('scores')) document.head.append(Object.assign(document.createElement('style'), { textContent: '*{scrollbar-width:none}:focus{outline:0!important}' })); // for pictures
+if (q.has('setup')) (async () => { let b; while (!(b = document.querySelector('#top1 .hero .bb-btn-primary')) || document.getElementById('home').hidden || b.textContent !== 'Play') await new Promise((r) => { setTimeout(r, 100); }); b.click(); })();
 if (q.get('with')) (async () => { // &with=Ann,Bo puts friends on the round, the way a person does
   const $ = (id) => document.getElementById(id), box = $('friendsBox'); while (!$('scoreBtn').offsetParent) await new Promise((r) => { setTimeout(r, 100); }); $('menuFriends').click();
   for (const name of q.get('with').split(',')) { const i = box.querySelector('[aria-label="Friend’s name"]'); if (!i) break; i.value = name; i.form.requestSubmit(); } if (!q.has('stay')) box.close();

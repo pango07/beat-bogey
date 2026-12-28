@@ -1,6 +1,7 @@
 // Signing in, saving rounds to the account, and the leaderboard. Everything still works with no signal and no account:
 // rounds live on the device first and go up when they can.
 import { merge, unsaved } from '../core/rounds.js';
+import { NINES } from '../core/setup.js';
 
 import { $, el, btn, over, dayName } from './bits.js';
 import { count } from './count.js';
@@ -131,7 +132,7 @@ export class Account {
       const any = B.holes.some((h) => h.low); if (!any) return empty('No scores here yet. The first one takes the record.');
       return list.replaceChildren(el('ol', {}, ...B.holes.map((h) => el('li', { className: h.low ? mine(h) : '' }, el('i', { textContent: h.hole }), el('span', { textContent: h.low ? h.names.length > 2 ? `${h.names[0]} and ${h.names.length - 1} others` : h.names.join(' and ') : 'Nobody yet' }), el('small', { textContent: `Par ${h.par}` }), el('b', { textContent: h.low ?? '–' })))));
     }
-    const rows = this.tab === 'today' ? (B.day === this.io.today() ? B.today : []).map((r) => line(r, over(r.over), r.thru === B.holes.length ? `${r.total}, finished` : `${r.total} through ${r.thru}`)) : this.tab === 'best' ? B.best.map((r) => line(r, r.total, `${over(r.over)}, ${dayName(r)}`)) : B.birdies.map((r) => line(r, r.birdies, r.rounds === 1 ? '1 round' : `${r.rounds} rounds`));
+    const rows = this.tab === 'today' ? (B.day === this.io.today() ? B.today : []).map((r) => line(r, over(r.over), r.thru === B.holes.length ? `${r.total}, finished` : r.nine && r.thru === 9 ? `${r.total}, ${NINES[r.nine]}` : `${r.total} through ${r.thru}`)) : this.tab === 'best' ? B.best.map((r) => line(r, r.total, `${over(r.over)}, ${dayName(r)}`)) : B.birdies.map((r) => line(r, r.birdies, r.rounds === 1 ? '1 round' : `${r.rounds} rounds`));
     if (!rows.length) return empty({ today: 'Nobody has a score here today.', best: 'No full rounds here yet.', birdies: 'No rounds here this year.' }[this.tab]);
     list.replaceChildren(el('ol', {}, ...rows)); if (this.tab === 'birdies') list.append(el('p', { className: 'fine', textContent: 'Holes under par this year.' }));
   }
