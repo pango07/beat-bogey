@@ -115,7 +115,7 @@ export function heed(step, list) {
   }
   const over = across.filter((h) => h.b < y * 0.97).at(-1), stop = across.find((h) => h.a >= y * 0.97 && h.a < y * 1.25), beside = L.filter((h) => h.where !== 'across' && h.kind !== 'stream'), away = step.side < 0 ? 'right' : 'left', side = (step.side && beside.find((h) => h.where === away && h.b > y * 0.7 && h.a < y * 1.3)) || beside.find((h) => h.b > y * 0.85 && h.a < y * 1.1), lean = step.side ? ` Favor the ${step.side < 0 ? 'left' : 'right'}.` : '';
   if (stop && wet(stop)) return `Stays short of the ${stop.kind === 'stream' ? 'creek' : 'water'} at ${stop.a}.${lean}`; if (over && wet(over) && over.b > y * 0.5) return `It takes ${over.b} to clear the ${over.kind === 'stream' ? 'creek' : 'water'}.${lean}`;
-  if (side) return `${NAMES[side.kind]} ${side.where}, ${side.b - side.a < 3 ? `at ${side.a}` : `${side.a} to ${side.b}`}.${lean}`; return lean.trim();
+  if (side) return `${NAMES[side.kind]} ${side.where}, ${side.b - side.a < 3 ? `at ${side.a}` : `${side.a} to ${side.b}`}.${lean}`; return step.side ? `Favor the ${step.side < 0 ? 'left' : 'right'}. It’s the safer side.` : '';
 }
 const WORDS = ['No', 'One', 'Two', 'Three'];
 /** How the strokes add up, for when there's nothing to warn about. used: strokes so far. */
