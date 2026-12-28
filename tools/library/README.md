@@ -156,3 +156,19 @@ The yards, pars and stroke indexes to check against are on the scorecard on the 
 - **1, 9, 11 and 16 bend**, and their lengths follow the fairway.
 - **The red tees on 3, 6, 7, 11, 12, 14 and 17** are level with the grass and can't be seen. They're put on the line of play at the card's yards. Four orange tees (6, 7, 11 and 16) weren't found and are left out.
 - A pad 45 yards behind the black tee on 18 and one 25 behind it on 11 aren't on the card, and are left out.
+
+**The Hamptons Golf Club** in Auburndale, Florida, had an outline and some of its ponds in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP), as printed in the 2018, 2021 and 2024 USGS topo maps of Auburndale, about 1.5 m a pixel. The 2018 map says September 2015 to February 2016, and the other two say November 2019 | Greens, sand, fairways, cart paths, small ponds |
+| USGS 1 m terrain, flown between November 2018 and January 2020 | Tee boxes and greens, which stand out as raised pads, and the edges of the big ponds |
+
+The yards, pars and stroke indexes to check against are on the scorecard on the club's own site: 3,488 from the blue tees, par 61. From the drawn tees all four colors are about a yard off the card on average, and 4 at most. The club's site has 228 for the blue tee on 2 in one place, but its own front nine total needs 140, and that's what fits the tee.
+
+The hole numbers come from fitting the card's 72 lengths to the tee pads and greens, and from the cart paths between them. No published map of the course was found to check them against. Google Maps was only looked at, to see that the greens are still in the same places.
+
+- **1 bends** round the trees and a ditch. How far it bends isn't on any source, so the line goes through the lower fairway, which is what the card's four yardages fit. 9, 10, 14 and 18 bend too, and their lengths follow the fairway.
+- **The gold and red tees on 3 and the gold tee on 18** can't be seen. They're put on the line of play at the card's yards.
+- **Greens are ellipses** fitted to the lighter grass. 1, 7 and 8 are the hardest to make out: their edges could be 3 to 4 yards off.
+- The green by the road near the clubhouse, at the first tee, is the practice green. No hole on the card fits it.

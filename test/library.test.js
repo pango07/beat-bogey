@@ -82,3 +82,12 @@ test('whoever asked for River Birch in Star hears it’s in, picked or typed, an
   for (const [name, city] of [[row.name, row.city], ['River Birch', 'Star, Idaho'], ['river birch gc', 'star id']]) { const c = known.match({ name, city }); assert.ok(c.open && c.city === 'Star, ID', name); }
   assert.deepEqual(still([row], own), []);
 });
+test('The Hamptons in Auburndale, drawn by hand: every hole plays, all four of the card’s tees are where the card says, and whoever asked hears it’s in', () => {
+  const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), id = 'the-hamptons-golf-club-fl', p = loadPack(rd(`courses/${id}.json`)); assert.deepEqual(faults(p, loadScene(rd(`scenes/${id}.json`), rd(`scenes/${id}-trees.json`).trees)), []);
+  const card = { Blue: [205, 140, 150, 301, 120, 186, 140, 307, 296, 275, 135, 120, 111, 280, 118, 191, 120, 293], White: [197, 130, 139, 270, 113, 157, 115, 261, 246, 258, 130, 113, 104, 232, 110, 148, 115, 275], Red: [174, 120, 116, 147, 105, 109, 80, 189, 221, 185, 95, 95, 84, 195, 78, 101, 90, 190], Gold: [187, 120, 125, 208, 107, 120, 100, 199, 231, 195, 125, 100, 90, 205, 100, 120, 110, 235] };
+  const m = mapped(rd('tees.json').courses[id], p.holes); assert.deepEqual(Object.keys(m), Object.keys(card)); for (const c in card) for (const [i, t] of place(p.holes, {}, m[c]).entries()) assert.ok(Math.abs(t.yards - card[c][i]) < 6, `${c} on hole ${i + 1} is ${t.yards}, and the card says ${card[c][i]}`);
+  assert.equal(p.holes.reduce((a, h) => a + h.par, 0), 61);
+  const row = waiting(['The Hamptons Golf Club', 'Polk County, FL', 28.057, -81.847, 'holes'], 0), known = new Known(own, [row]);
+  for (const [name, city] of [[row.name, row.city], ['The Hamptons', 'Auburndale, Florida'], ['hamptons golf club', 'fl']]) { const c = known.match({ name, city }); assert.ok(c?.open && c.city === 'Auburndale, FL', name); }
+  assert.deepEqual(still([row], own), []);
+});

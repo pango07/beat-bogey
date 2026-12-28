@@ -9,10 +9,12 @@ from shapely.geometry import shape
 from build import build
 from run import check
 SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11')),
-  'river-birch-golf-course-id':('ID_SouthernGaps_D23',11,[(54,484),(54,485)],('2023/09/12','2024/08/27'))}
+  'river-birch-golf-course-id':('ID_SouthernGaps_D23',11,[(54,484),(54,485)],('2023/09/12','2024/08/27')),
+  'the-hamptons-golf-club-fl':('FL_Peninsular_FDEM_2018_D19_DRRA',17,[(41,311)],('2018/11/30','2020/01/20'))}
 CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
-  'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'})}
-MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds'}   # what OpenStreetMap already had
+  'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'}),
+  'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'})}
+MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds'}   # what OpenStreetMap already had
 MORE={'river-birch-golf-course-id':['The 15th green: contains modified Copernicus Sentinel data 2019 to 2026']}
 class Tiles:
     def __init__(s,p,zone,at,when): s.when={p:when}; s.at=collections.defaultdict(list,{a:[(zone,p,f'StagedProducts/Elevation/1m/Projects/{p}/TIFF/USGS_1M_{zone}_x{a[0]}y{a[1]}_{p}.tif')] for a in at})
