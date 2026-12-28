@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { archive } from './archive.mjs';
+import { archive } from './archive.ts';
 const out = resolve(process.argv[2]), lib = resolve(process.argv[3] || fileURLToPath(new URL('../../public/library', import.meta.url))), root = fileURLToPath(new URL('../../', import.meta.url)); mkdirSync(out, { recursive: true });
 const rows = (f) => { const d = JSON.parse(readFileSync(f)); return [...d.courses, ...(d.open || [])]; }, old = existsSync(out + '/catalog.json') ? new Map(rows(out + '/catalog.json').map((r) => [r[0], r[9]])) : new Map();
 const by = {}; for (const r of rows(lib + '/catalog.json')) if (old.get(r[0]) !== r[9]) (by[archive(r[2])] ||= []).push(r[0] + '.json');

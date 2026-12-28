@@ -2,13 +2,13 @@
 // every yardage must make sense, and every hole must cut out in 3D. check.mjs LIB WORKERS -> LIB.bad.json
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
-import { loadPack } from '../../public/core/pack.js';
-import { entry, isOpen, openPack, picks } from '../../public/core/numbering.js';
-import { loadScene, sceneForHole } from '../../public/core/scene.js';
-import { AutoHole } from '../../public/core/autohole.js';
-import { pointAlong, pointInPolygon, dist } from '../../public/core/geo.js';
-import { greenDistances, hazardsForHole, hazardDistances } from '../../public/core/yardage.js';
-import { slopeAt } from '../../public/core/slope.js';
+import { loadPack } from '../../lib/core/pack.ts';
+import { entry, isOpen, openPack, picks } from '../../lib/core/numbering.ts';
+import { loadScene, sceneForHole } from '../../lib/core/scene.ts';
+import { AutoHole } from '../../lib/core/autohole.ts';
+import { pointAlong, pointInPolygon, dist } from '../../lib/core/geo.ts';
+import { greenDistances, hazardsForHole, hazardDistances } from '../../lib/core/yardage.ts';
+import { slopeAt } from '../../lib/core/slope.ts';
 export function faults(pack, scene) {
   const bad = [], a = new AutoHole(pack.holes); let t = 0, prev = null, wrong = 0, n = 0;
   for (const h of pack.holes) {

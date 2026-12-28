@@ -12,3 +12,9 @@ __pycache__/
 *.npz
 *.pkl
 *.so
+.next/
+next-env.d.ts
+*.tsbuildinfo
+public/sw.js
+public/app.css
+public/brand/*.css

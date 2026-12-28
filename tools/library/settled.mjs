@@ -4,10 +4,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { loadPack } from '../../public/core/pack.js';
-import { left, openPack } from '../../public/core/numbering.js';
-import { loadScene } from '../../public/core/scene.js';
-import { dist } from '../../public/core/geo.js';
+import { loadPack } from '../../lib/core/pack.ts';
+import { left, openPack } from '../../lib/core/numbering.ts';
+import { loadScene } from '../../lib/core/scene.ts';
+import { dist } from '../../lib/core/geo.ts';
 import { faults } from './check.mjs';
 const L = process.argv[2].replace(/\/?$/, '/'), cat = JSON.parse(readFileSync(L + 'catalog.json')), RANGE = { 3: [45, 290], 4: [190, 560], 5: [370, 760] }, stay = [], moved = [];
 for (const row of cat.open || []) {

@@ -1,6 +1,6 @@
-// The app itself is stored at install and always served from storage. Courses are stored one by one, by ui/saved.js, in
+// The app itself is stored at install and always served from storage. Courses are stored one by one, by lib/ui/saved.ts, in
 // a store that updates never clear.
-// VERSION and FILES are filled in by tools/stamp.mjs.
+// VERSION and FILES are filled in by tools/offline.ts, after the build.
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
 const NAME = 'golf-gps-' + VERSION, COURSES = 'golf-courses', isCourse = (p) => /\/(courses\/(?!index\.)|scenes\/|library\/(?!catalog\.|waiting\.))[^/]+\.json$/.test(p);
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname)) return; // accounts and scores always come from the server
   if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
-  e.respondWith(caches.match(e.request, { cacheName: NAME, ignoreSearch: true }).then((r) => r || fetch(e.request)));
+  e.respondWith(caches.match(e.request, { cacheName: NAME, ignoreSearch: true, ignoreVary: true }).then((r) => r || fetch(e.request)));
 });
 // A notification from the server. It always shows something: an iPhone takes the permission away from an app that stays quiet.
 self.addEventListener('push', (e) => {

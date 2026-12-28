@@ -1,0 +1,7 @@
+#caught{position:fixed;inset:auto 0 0;height:34dvh;overflow:auto;z-index:99999;background:#000;color:#cfc;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#caught b{color:#ff0}
+#caught.small{inset:0 30% auto;height:38px;overflow:hidden;opacity:.85}
+#again{position:fixed;top:44px;right:8px;z-index:99999;padding:6px 12px;background:#ff0;color:#000}
+#film{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:#444;overflow:hidden}
+#film iframe{border:0;background:#fff}
+#film .replayer-mouse{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;background:rgba(255,90,0,.6)}

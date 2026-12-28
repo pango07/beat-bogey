@@ -1,0 +1,38 @@
+import type { NextConfig } from 'next';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+
+type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number];
+const NOINDEX = [{ key: 'X-Robots-Tag', value: 'noindex' }];
+const ANYONE = [{ key: 'Access-Control-Allow-Origin', value: '*' }]; // so a recording of the first screen can be played back with its fonts and pictures: docs/TRACKING.md
+/** Links that belong to one person. */
+const PRIVATE = ['join', 'invite', 'reset', 'phone'];
+
+/** Exported for test/search.test.ts. */
+export const headers = (): Header[] => [
+  { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+  { source: '/(fonts|brand|icons|shots|_next/static)/(.*)', headers: ANYONE },
+  { source: '/app.css', headers: ANYONE },
+  // Search engines get four pages at one address, and nothing else: docs/DEPLOY.md
+  { source: '/(.*)', missing: [{ type: 'host', value: 'www.beatbogey.com' }], headers: NOINDEX },
+  { source: '/((?!$|(?:help|privacy|terms)\\.html$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)', headers: NOINDEX },
+  ...PRIVATE.map((key): Header => ({ source: '/(.*)', has: [{ type: 'query', key }], headers: NOINDEX })),
+  { source: '/(.*)', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+];
+
+/** The same source gives the same build, name and all, so phones are only told about a new version when there is one. */
+function sourceHash() {
+  const hash = createHash('sha256'), root = `${import.meta.dirname}/`;
+  const add = (path: string) => { if (statSync(root + path).isDirectory()) for (const f of readdirSync(root + path).sort()) add(`${path}/${f}`); else hash.update(path).update(readFileSync(root + path)); };
+  for (const path of ['app', 'components', 'lib', 'styles', 'package-lock.json', 'next.config.ts']) add(path);
+  return hash.digest('hex').slice(0, 16);
+}
+
+const config: NextConfig = {
+  generateBuildId: sourceHash,
+  headers: async () => headers(),
+  rewrites: async () => [{ source: '/index.html', destination: '/' }], // where links and home screens from before Next still point
+  poweredByHeader: false,
+  devIndicators: false,
+};
+export default config;
