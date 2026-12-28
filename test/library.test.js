@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { expand, waiting, still, find, order, area, forecasts, miles } from '../public/core/library.js';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expand, waiting, still, find, order, area, forecasts, miles, recent, addedOn } from '../public/core/library.js';
 import { loadPack, missing } from '../public/core/pack.js';
 import { greenDistances } from '../public/core/yardage.js';
 import { loadScene } from '../public/core/scene.js';
@@ -60,6 +63,22 @@ test('before Near me: the area comes from the connection, rounded, and a useless
   const home = await ask(at('33.6638', '-117.9047', 'Costa%20Mesa')); assert.deepEqual(home, { lat: 33.7, lon: -117.9, city: 'Costa Mesa' }); assert.match(order([...own, ...list], area(home, own))[0].city, /, CA$/);
   assert.deepEqual(await ask({}), {}); assert.deepEqual(await ask(at('x', '1', '')), {}); assert.equal((await ask(at('33.7', '-117.9', '%E0%A4%A'))).city, '');
   assert.equal(area({}, own), null); assert.equal(area(null, own), null); assert.equal(area({ on: false }, own), null); assert.equal(area({ lat: 51.5, lon: -.1, city: 'London' }, own), null);
+});
+test('recently added: the newest first, gone after 60 days, and never the ones with no date', () => {
+  const now = Date.parse('2027-01-10T12:00Z'), c = (name, added) => ({ name, ...(added && { added }) }), names = (l) => l.map((x) => x.name);
+  const L = [c('Old', '2026-10-01T00:00Z'), c('First', '2026-12-27T21:11Z'), c('Always here'), c('Last', '2027-01-10T04:30Z'), c('Slow clock', '2027-01-10T15:00Z'), c('B', '2026-12-28T03:30Z'), c('A', '2026-12-28T03:30Z')];
+  assert.deepEqual(names(recent(L, now)), ['Slow clock', 'Last', 'A', 'B', 'First']); assert.deepEqual(recent(L, now + 90 * 864e5), []); assert.deepEqual(recent([], now), []);
+  const at = new Date(2026, 11, 27, 21, 0), said = (...d) => addedOn({ added: at.toISOString() }, +new Date(...d)); assert.equal(said(2026, 11, 27, 23, 59), 'Added today'); assert.equal(said(2026, 11, 28, 0, 1), 'Added yesterday'); assert.equal(said(2026, 11, 29, 8), 'Added Dec 27'); assert.equal(said(2027, 0, 5), 'Added Dec 27'); assert.equal(said(2026, 11, 27, 20), 'Added today', 'a phone with a slow clock');
+  const got = recent(own, Date.parse('2026-12-29T00:00Z')); assert.deepEqual(got.slice(-3).map((x) => x.id), ['the-hamptons-golf-club-fl', 'river-birch-golf-course-id', 'newport-beach-gc']); assert.ok(own.every((x) => !x.added || Number.isFinite(Date.parse(x.added)))); assert.ok(!own.find((x) => x.id === 'oak-creek').added);
+});
+test('listing the courses dates a new one, and leaves the others as they were', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bogey-')), from = new URL('../public/courses/', import.meta.url), go = () => { const r = spawnSync('python3', [join(dir, 'tools/build_index.py')], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return Object.fromEntries(JSON.parse(readFileSync(join(dir, 'public/courses/index.json'))).map((c) => [c.id, c.added])); };
+  try {
+    mkdirSync(join(dir, 'tools')); mkdirSync(join(dir, 'public/courses'), { recursive: true }); cpSync(new URL('../tools/build_index.py', import.meta.url), join(dir, 'tools/build_index.py'));
+    for (const f of ['oak-creek', 'newport-beach-gc', 'river-birch-golf-course-id']) cpSync(new URL(`${f}.json`, from), join(dir, 'public/courses', `${f}.json`));
+    writeFileSync(join(dir, 'public/courses/index.json'), JSON.stringify([{ id: 'oak-creek' }, { id: 'newport-beach-gc', added: '2026-12-27T21:11Z' }]));
+    const a = go(); assert.equal(a['oak-creek'], undefined); assert.equal(a['newport-beach-gc'], '2026-12-27T21:11Z'); assert.ok(Math.abs(Date.now() - Date.parse(a['river-birch-golf-course-id'])) < 2 * 60e3); assert.deepEqual(go(), a, 'and the same again the next time');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('a course drawn by hand leaves the waiting list, and others of its name stay', () => {
   const [here, far] = [[33.66, -117.88], [40.1, -75.2]].map(([lat, lon], i) => waiting(['Newport Beach Golf Course', 'Somewhere', lat, lon, 'holes'], i));

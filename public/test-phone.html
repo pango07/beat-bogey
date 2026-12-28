@@ -3,6 +3,7 @@
 // Runs the real app as if it were on a phone. ?as= menu (iPhone, iOS 27), dots (26), share (18), old (16), pad, crios, instagram, inside, android, samsung, chrome (inside an Android app).
 // &prompt=1 pretends Android offers its own install. &text=34 is an iPhone with its text turned up (17 is normal). &rounds=3 has rounds and a saved course already.
 // &app=1 opens it from the home screen: this browser's cookies are still there and everything else is gone, which is what an iPhone does from iOS 17.2.
+// &asks=1 has asked for three courses, and two of them are in since. &new=5 has five recently added courses, and &new=0 has none.
 // &open=1 starts at the guide. &asked=1 has seen it before. &dark=1 is the dark screen. &layout=top, bottom, compact or none (they've folded away) draws
 // Safari's bars where they go on an iPhone and takes the same room, so the guide measures what it would there. The window is then the whole screen. &still=1 has motion turned off.
 const q = new URLSearchParams(location.search), as = q.get('as') || 'menu', IOS = (os, rest) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`, MAC = (v) => `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v} Safari/605.1.15`, DROID = (rest) => `Mozilla/5.0 (Linux; Android 10; K${rest}`;
@@ -14,7 +15,9 @@ if (q.has('rounds')) {
   const all = await (await fetch('courses/index.json')).json(), c = all.find((x) => x.id === 'oak-creek'), { Saved } = await import('./ui/saved.js'); await new Saved().save(c); localStorage.setItem('gg.started', '1');
   localStorage.setItem('gg.rounds', JSON.stringify(Array.from({ length: +q.get('rounds') }, (_, i) => { const d = new Date(Date.now() - (i + 2) * 864e5); return { id: `made-up-${i}`, course: c.id, day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, at: +d, edited: +d, done: true, scores: Object.fromEntries(c.pars.map((p, h) => [h + 1, p + (h + i) % 3])) }; }).reverse()));
 }
-const doc = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html');
+if (q.has('asks')) localStorage.setItem('gg.asks', JSON.stringify({ id: 'made-up-number-for-tests-1', dirty: 0, list: [['The Hamptons Golf Club', 'Polk County, FL'], ['Pretend Pines', 'Reno, NV'], ['river birch', 'star idaho']].map(([name, city]) => ({ name, city, at: Date.now() })) })); // dirty: 0 sends nothing
+if (q.has('new')) { const real = window.fetch; window.fetch = async (u, o) => { const r = await real(u, o); return /courses\/index\.json$/.test(u) ? Response.json((await r.json()).map(({ added, ...c }, i) => (i < +q.get('new') ? { ...c, added: new Date(Date.now() - i * 864e5).toISOString() } : c))) : r; }; }
+const doc = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html'); for (const e of doc.querySelectorAll('noscript')) e.remove(); // a parsed page shows them
 document.head.append(...[...doc.head.children].filter((e) => e.tagName !== 'TITLE' && e.name !== 'viewport').map((e) => document.importNode(e, true))); document.body.append(...[...doc.body.children].filter((e) => e.tagName !== 'SCRIPT').map((e) => document.importNode(e, true)));
 document.head.append(Object.assign(document.createElement('style'), { textContent: '*{scrollbar-width:none}' })); // like a phone
 if (q.has('text')) document.head.append(Object.assign(document.createElement('style'), { textContent: `#phone{font-size:${+q.get('text')}px!important}` }));

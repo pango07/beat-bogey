@@ -46,4 +46,9 @@ test('a course that got in is noticed on the phone, and the home screen app is s
   const a = phone(); a.r.add(wait[0]); a.r.add({ name: 'pretend pine nroth', city: 'CA' }); a.r.add(c('Nowhere Ranch', '')); a.off(); assert.deepEqual(a.r.arrived().map((x) => x.c.name), ['Pretend Pines North']); a.io.lists = [...ready, c('Sample Creek Golf Club', 'Reno, NV', 39.5, -119.8)]; assert.deepEqual(a.r.arrived().map((x) => x.c.name), ['Sample Creek Golf Club', 'Pretend Pines North']);
   const b = phone(); b.r.adopt(JSON.parse(JSON.stringify(a.r.bag()))); assert.equal(b.r.d.id, a.r.d.id); assert.equal(b.r.d.list.length, 3); b.r.adopt({ id: 'some-other-number-000000', list: [] }); assert.equal(b.r.d.id, a.r.d.id); const d = phone(); d.r.adopt({ id: '<script>', list: [] }); assert.equal(d.r.d.id, '');
 });
+test('the course list says a request is in, however it was typed, and Hide takes it off', () => {
+  const rows = [], a = phone(); a.r.add({ name: 'pretend pine nroth', city: 'CA' }); a.r.add(wait[0]); a.r.add(ready[0]); a.off(); a.r.io.row = (x, how) => { rows.push([x, how]); return x.name; }; a.r.io.away = () => '';
+  assert.deepEqual(a.r.inRows().map((x) => x.row), ['Pretend Pines North'], 'asked for under two spellings, shown once'); assert.equal(a.r.inNow(a.r.find(wait[0])), null);
+  assert.equal(a.r.row({ name: 'pretend pine nroth', city: 'CA' }), 'Pretend Pines North', 'and in a search that finds nothing'); const { quiet } = rows[0][1]; assert.ok(quiet); quiet.onclick(); assert.deepEqual(a.r.d.list.map((x) => x.name), ['Sample Creek Golf Club']); assert.deepEqual(a.r.inRows(), []);
+});
 test('the privacy page says it', () => { const t = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8'); assert.match(t, /id="requests"/); assert.match(t, /courses you asked for/); });

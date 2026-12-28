@@ -9,9 +9,19 @@ Players ask for a course that's missing or can't be played yet. The owner sees w
 - **A course on our list that isn't ready:** a Request button next to it. One tap, no account.
 - **A search that finds nothing:** close matches first, because a typo is the likeliest reason. Then Request it, with the name filled in and a line for the town.
 - **After asking:** the row says so, with Undo. "Your requests" is under the course list.
-- **Once it's in the app:** a card on the Play screen, with Get it. The phone works that out by itself from the course list. Nothing is sent to anyone.
+- **Once it's in the app:** a card on the Play screen, with Get it. In the course list, "Your requests" moves above the list and says it's in, with Get, because that's where a phone with no course yet starts. The ones still open stay below, as "Your other requests". The phone works all that out by itself from the course list. Nothing is sent to anyone.
 
 We never give a date.
+
+## Recently added
+
+Above the course list, until someone searches: the newest three, then a button for the rest. `recent()` in `public/core/library.js` picks them.
+
+- **What counts:** courses in `public/courses` that came in one at a time, in the last 60 days. `tools/build_index.py` writes the time into `index.json` as `added` the first time it sees a course, so nobody keeps a list. Rebuilding a course leaves its time alone.
+- **What doesn't:** the library. Its courses come thousands at a time, and would bury the ones people asked for.
+- **With no signal:** it still shows, because `index.json` is stored with the app. When nothing is new, the section isn't there.
+
+A course somebody asked for shows under their requests, not here as well.
 
 ## How it counts
 

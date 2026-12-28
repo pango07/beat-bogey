@@ -40,6 +40,15 @@ export function order(list, here) {
   return [...list].sort((a, b) => (d ? d.get(a) - d.get(b) : 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
+const DAY = 864e5;
+/** Courses that came in one at a time lately, newest first. tools/build_index.py writes `added` when it first sees a course. The library's big batches have none, or they'd bury these. */
+export const recent = (list, now, days = 60) => list.filter((c) => c.added && now - Date.parse(c.added) < days * DAY).sort((a, b) => Date.parse(b.added) - Date.parse(a.added) || (a.name < b.name ? -1 : 1));
+/** "Added today", by the calendar where the player is. */
+export function addedOn(c, now) {
+  const at = new Date(c.added), day = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY), ago = day(new Date(now)) - day(at);
+  return ago <= 0 ? 'Added today' : ago === 1 ? 'Added yesterday' : `Added ${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+}
+
 /** The server's guess at the area, or null when it has none or the nearest course is so far off that the guess is no help, like abroad. */
 export function area(guess, list) {
   if (!Number.isFinite(guess?.lat) || !Number.isFinite(guess?.lon) || !list.some((c) => miles(c, guess) < 100)) return null;

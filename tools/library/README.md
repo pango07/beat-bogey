@@ -124,6 +124,8 @@ python3 tools/library/traced.py newport-beach-gc "Newport Beach Golf Course" "Ne
 python3 tools/build_index.py && node tools/stamp.mjs
 ```
 
+`build_index.py` also dates a course the first time it sees it, which puts it under "Recently added" in the app.
+
 The tags are OpenStreetMap's: `golf=green`, `tee`, `hole` with `ref`, `par` and `handicap`, `fairway`, `bunker`, `water_hazard`. Each shape says where it came from in `source`. A tee can carry its colors, like `tee=black;blue`. `traced.py` puts those in `public/tees.json`, so run it again after `tees.py`, which starts that file over.
 
 **Newport Beach Golf Course** had its 18 greens, 3 bunkers and paths in OpenStreetMap, but no hole lines, numbers or tees. The rest was drawn from:
