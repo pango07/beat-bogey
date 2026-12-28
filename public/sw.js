@@ -1,10 +1,12 @@
 // The app itself is stored at install and always served from storage. Courses are stored one by one, by ui/saved.js, in
 // a store that updates never clear.
 // VERSION and FILES are filled in by tools/stamp.mjs.
-const VERSION = '6d1d0fd438';
+const VERSION = '7149687f42';
 const FILES = ["./","app.css","brand/ball.svg","brand/components.css","brand/hero.webp","brand/logo-line.svg","brand/title.svg","brand/tokens.css","carry.html","core/autohole.js","core/bogey.js","core/clubs.js","core/geo.js","core/group.js","core/handicap.js","core/library.js","core/numbering.js","core/pack.js","core/phone.js","core/qr.js","core/requests.js","core/rounds.js","core/scene.js","core/setup.js","core/shots.js","core/slope.js","core/tees.js","core/wind.js","core/yardage.js","courses/index.json","favicon.ico","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/kanit-latin-800-italic.woff2","icons/favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-192.png","icons/icon-maskable-512.png","icons/icon-monochrome-512.png","manifest.webmanifest","privacy.html","retired.json","tees.json","terms.html","ui/account.js","ui/app.js","ui/bits.js","ui/carry.js","ui/choice.js","ui/count.js","ui/friends.js","ui/gps.js","ui/greenmap.js","ui/growth.js","ui/holemap.js","ui/move.js","ui/news.js","ui/phone.js","ui/pick.js","ui/players.js","ui/pointers.js","ui/push.js","ui/replay.js","ui/requests.js","ui/rounds.js","ui/saved.js","ui/scene3d.js","ui/setup.js","ui/shots.js","ui/tees.js","ui/view.js","ui/weather.js","ui/world.js","vendor/three.min.js"];
 const NAME = 'golf-gps-' + VERSION, COURSES = 'golf-courses', isCourse = (p) => /\/(courses\/(?!index\.)|scenes\/|library\/(?!catalog\.|waiting\.))[^/]+\.json$/.test(p);
 
+let cut = null; const real = self.fetch.bind(self), online = async () => { cut ??= !!(await (await caches.open('test-cut')).match('/cut')); if (cut) throw new TypeError('no signal'); };
+self.fetch = async (...a) => { await online(); return real(...a); };
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(NAME);
   // A signed-out session answers with a redirect to a login page. Never store that in place of the app.
@@ -25,6 +27,9 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
+  // Preview copy only, never merge: /?nosignal=1 cuts the network for everything, /?nosignal=0 brings it back.
+  if (e.request.mode === 'navigate' && u.searchParams.has('nosignal')) { cut = u.searchParams.get('nosignal') === '1'; e.waitUntil(caches.open('test-cut').then((c) => (cut ? c.put('/cut', new Response('1')) : c.delete('/cut')))); }
+  if (u.origin === location.origin && (u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname))) { e.respondWith(online().then(() => real(e.request))); return; }
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname)) return; // accounts and scores always come from the server
   if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
