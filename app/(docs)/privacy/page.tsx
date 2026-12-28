@@ -4,7 +4,7 @@ import { PrivacyChoices } from './privacy-choices';
 export const metadata = docMetadata({
   title: 'Privacy',
   description: 'What Beat Bogey keeps, what stays on your phone, and how to switch counting off. Your GPS position is never sent to us.',
-  path: '/privacy.html',
+  path: '/privacy',
 });
 
 export default function Privacy() {

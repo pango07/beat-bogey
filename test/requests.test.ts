@@ -52,4 +52,4 @@ test('the course list says a request is in, however it was typed, and Hide takes
   assert.deepEqual(a.r.inRows().map((x) => x.row), ['Pretend Pines North'], 'asked for under two spellings, shown once'); assert.equal(a.r.inNow(a.r.find(wait[0])), null);
   assert.equal(a.r.row({ name: 'pretend pine nroth', city: 'CA' }), 'Pretend Pines North', 'and in a search that finds nothing'); const { quiet } = rows[0][1]; assert.ok(quiet); quiet.onclick(); assert.deepEqual(a.r.d.list.map((x) => x.name), ['Sample Creek Golf Club']); assert.deepEqual(a.r.inRows(), []);
 });
-test('the privacy page says it', () => { const t = page('/privacy.html'); assert.match(t, /id="requests"/); assert.match(t, /courses you asked for/); });
+test('the privacy page says it', () => { const t = page('/privacy'); assert.match(t, /id="requests"/); assert.match(t, /courses you asked for/); });

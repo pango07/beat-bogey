@@ -3,7 +3,7 @@ export function Cookies() {
   return (
     <>
       <section id="cookies" aria-label="Cookies" hidden>
-        <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. <span id="cookieTape" hidden>We may record this screen and the next one. </span><a href="privacy.html#count">What they get</a></p>
+        <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. <span id="cookieTape" hidden>We may record this screen and the next one. </span><a href="privacy#count">What they get</a></p>
         <div><button id="cookieMore" className="bb-btn">Change settings</button><button id="cookieOk" className="bb-btn">OK</button></div>
       </section>
       <dialog id="cookieBox" aria-labelledby="cookieTitle">
@@ -26,7 +26,7 @@ export function Cookies() {
             <small>Tells an ad company about your visit, so we know if our ads work. It can use that to pick the ads you see.</small>
           </span>
         </label>
-        <p className="fine">Analytics and advertising never get your GPS position, scores or name from us. <a href="privacy.html#count">Who gets what</a></p>
+        <p className="fine">Analytics and advertising never get your GPS position, scores or name from us. <a href="privacy#count">Who gets what</a></p>
         <button id="cookieDone" className="bb-btn bb-btn-primary wide">Done</button>
       </dialog>
     </>

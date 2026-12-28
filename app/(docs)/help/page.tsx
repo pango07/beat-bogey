@@ -3,7 +3,7 @@ import { docMetadata } from '../metadata';
 export const metadata = docMetadata({
   title: 'Help',
   description: 'How to record a shot, and where to write about a wrong yardage, a missing course, a forgotten password or a name that isn’t OK.',
-  path: '/help.html',
+  path: '/help',
 });
 
 export default function Help() {

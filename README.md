@@ -89,7 +89,7 @@ Your course isn't there? Usually its greens or hole numbers aren't on the map ye
 
 ## What it counts
 
-beatbogey.com counts a few things, by itself and with PostHog and the Meta Pixel, like how many people finish a round. It never sends your position, your course or your scores, and you can [turn it off](https://www.beatbogey.com/privacy.html#choices). A copy you run yourself counts nothing unless you add your own IDs. [The full list](docs/TRACKING.md).
+beatbogey.com counts a few things, by itself and with PostHog and the Meta Pixel, like how many people finish a round. It never sends your position, your course or your scores, and you can [turn it off](https://www.beatbogey.com/privacy#choices). A copy you run yourself counts nothing unless you add your own IDs. [The full list](docs/TRACKING.md).
 
 ## Help out
 

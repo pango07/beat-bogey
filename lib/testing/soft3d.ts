@@ -1,5 +1,5 @@
 // Test only. Stands in for three.js's own renderer in a browser that has no graphics chip, drawing the same scene slowly in plain JavaScript,
-// so the real page, its layout and its touch controls can be checked there. test-gps.html?soft=1 switches it on. The app never loads it.
+// so the real page, its layout and its touch controls can be checked there. test-gps?soft=1 switches it on. The app never loads it.
 import * as T from 'three';
 import { Scene3D } from '../ui/scene3d.ts';
 

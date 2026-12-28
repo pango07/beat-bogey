@@ -32,7 +32,7 @@ Run from an empty working folder, calling the scripts by their path. First build
 | 10 | `publish.py lib path/to/public` | One file a course, the catalog, and the list of what isn't ready | 3 min |
 | 11 | `tees.py path/to/public/library path/to/public/courses path/to/public/tees.json` | Tee colors, where the map has them. Uses step 3's `land_use.parquet` | 1 min |
 
-Then `npm test`, and look at a sample in the app: `test-gps.html?course=ID&lib=1&hole=1&view=tabletop`.
+Then `npm test`, and look at a sample in the app: `test-gps?course=ID&lib=1&hole=1&view=tabletop`.
 
 ## Adding to the library, and other countries
 
@@ -72,10 +72,10 @@ python3 unnumbered.py path/to/public/library/ ojobs
 GROUND=CA python3 run.py ojobs olib 9
 node check.ts olib 4
 python3 combine.py --open path/to/public/library .
-node settled.mjs path/to/public/library
+node settled.ts path/to/public/library
 ```
 
-`settled.mjs` finds the ones whose every number was on the map after all, and makes them ordinary courses.
+`settled.ts` finds the ones whose every number was on the map after all, and makes them ordinary courses.
 
 Why not pair each tee with a green for them? It was tried on courses with known holes. The nearest sensible tee is the right one 52 times in 100, and 76 at best with the order known. So the app asks.
 

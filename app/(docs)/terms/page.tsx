@@ -3,7 +3,7 @@ import { docMetadata } from '../metadata';
 export const metadata = docMetadata({
   title: 'Terms',
   description: 'Beat Bogey is free. What we ask in return, and what we can’t promise.',
-  path: '/terms.html',
+  path: '/terms',
 });
 
 export default function Terms() {
@@ -20,7 +20,7 @@ export default function Terms() {
       <p>Turn on tournament mode for events under the Rules of Golf, and check with the committee. You’re responsible for what you use on the course.</p>
       <h2>Your account</h2>
       <p>You need to be 13 or older to have one. Use your own name or a nickname that won’t offend anyone. Keep your password to yourself. Don’t try to break in, overload the site or post scores that aren’t yours. We can remove an account that does. You can delete yours whenever you like.</p>
-      <p>What we keep, and who sees it, is on the <a href="privacy.html">privacy page</a>.</p>
+      <p>What we keep, and who sees it, is on the <a href="privacy">privacy page</a>.</p>
       <h2>No warranty</h2>
       <p>Beat Bogey comes as it is, with no promise that it will always work or keep your scores forever. We can change it or stop running it. As far as the law allows, we aren’t liable for losses or injuries from using it. If the law where you live gives you rights that can’t be signed away, you keep them.</p>
       <h2>The code and the maps</h2>

@@ -30,6 +30,6 @@ export async function run() {
     let s2 = await api('/news/sent'); ok(s2.list.filter((m) => m.id === say2.id).length === 1 && s2.list[0].title === 'Test message', 'it went out once'); await api('/auth/sign-out', {}); await api('/hello', { ...p1, seen: [say2.id, say2.id] }); ok((await api('/news?' + tag)).news.some((m) => m.id === say2.id), 'anyone can read it'); ok((await api('/news', say2)).status === 401 && (await api('/news/sent')).status === 401, 'and only the owner can send');
     await api('/auth/sign-in/email', { ...a, rememberMe: true }); s2 = await api('/news/sent'); ok(s2.list[0].seen === 1, 'seen by one player'); await api('/news/gone', { id: say2.id }); ok(!(await api('/news?2' + tag)).news.some((m) => m.id === say2.id), 'and taken down');
     let limited = 0; for (let i = 0; i < 9; i++) if ((await api('/auth/sign-in/email', { email: b.email, password: 'guess-' + i })).status === 429) limited++; ok(limited > 0, 'guessing passwords gets slowed down');
-    say('\nALL PASSED'); log.after(Object.assign(document.createElement('a'), { href: 'test-gps.html?course=oak-creek&hole=3&start=0.2&view=book', textContent: 'Open the app as Test Owner' }));
+    say('\nALL PASSED'); log.after(Object.assign(document.createElement('a'), { href: 'test-gps?course=oak-creek&hole=3&start=0.2&view=book', textContent: 'Open the app as Test Owner' }));
   } catch (e) { say(`\nSTOPPED: ${e.message}`); }
 }

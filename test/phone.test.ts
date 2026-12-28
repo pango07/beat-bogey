@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { page as built } from './built.ts';
+import { page as built, served } from './built.ts';
 import { phone, bars, WAYS, another } from '../lib/core/phone.ts';
 import { cut, fit, left } from '../lib/ui/carry.ts';
-import { unzip } from '../lib/ui/move.ts';
+import { zip, unzip } from '../lib/ui/move.ts';
 const root = new URL('../public/', import.meta.url).pathname, read = (f) => readFileSync(root + f, 'utf8'), ui = (f) => readFileSync(new URL(`../lib/ui/${f}`, import.meta.url), 'utf8');
 const IOS = (os, rest) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`, DROID = (rest) => `Mozilla/5.0 (Linux; Android 10; K${rest}`;
 
@@ -56,12 +56,22 @@ test('the small cookie says only how many pieces there are and the cookie choice
   assert.deepEqual(left('a=1; bb_go=2.ads; b=2'), { pieces: 2, choice: 'ads' }); assert.deepEqual(left('bb_go=0.'), { pieces: 0, choice: null }); for (const bad of ['', 'bb_go=9x', 'bb_go=2.anything', 'xbb_go=1.0']) assert.equal(left(bad), null, bad);
 });
 
-test('scores only ever sit in cookies for carry.html, and that page comes from the phone', async () => {
+test('scores only ever sit in cookies for /carry, and that page comes from the phone', async () => {
   const set = []; globalThis.location = { protocol: 'https:' }; globalThis.document = { set cookie(v) { set.push(v); } }; const { pack, clear } = await import('../lib/ui/carry.ts');
-  await pack({ rounds: [round(1)] }, 'ads'); const bring = set.filter((c) => c.startsWith('bb_bring')); assert.equal(bring.length, 8); for (const c of bring) assert.match(c, /; path=\/carry\.html; .*samesite=strict; secure$/);
-  const rest = set.filter((c) => !c.startsWith('bb_bring')); assert.deepEqual(rest, ['bb_go=1.ads; path=/; max-age=604800; samesite=strict; secure']); set.length = 0; clear(); assert.equal(set.length, 9); for (const c of set) assert.match(c, /max-age=0/);
-  const on = {}, asked = [], stored = { url: 'stored' }; vm.runInNewContext(read('sw.js'), { self: { addEventListener: (t, f) => (on[t] = f) }, caches: { match: async (r) => (r.url.endsWith('/carry.html') ? stored : undefined) }, fetch: async (r) => asked.push(r.url), location: new URL('https://golf.test/'), URL, Response, console });
-  let got; on.fetch({ request: { url: 'https://golf.test/carry.html', method: 'GET', mode: 'navigate' }, respondWith: (p) => (got = p) }); assert.equal(await got, stored); assert.deepEqual(asked, [], 'the server is never asked for it'); assert.match(read('sw.js'), /"carry\.html"/);
+  await pack({ rounds: [round(1)] }, 'ads'); const bring = set.filter((c) => c.startsWith('bb_bring') && !/max-age=0/.test(c)), gone = set.filter((c) => /max-age=0/.test(c)); assert.ok(bring.length >= 1); for (const c of bring) assert.match(c, /; path=\/carry; .*samesite=strict; secure$/);
+  assert.equal(gone.filter((c) => c.includes('path=/carry.html;')).length, 8, 'what a version before Next left is out of date now');
+  const rest = set.filter((c) => !c.startsWith('bb_bring')); assert.deepEqual(rest, ['bb_go=1.ads; path=/; max-age=604800; samesite=strict; secure']); set.length = 0; clear(); assert.equal(set.length, 17); for (const c of set) assert.match(c, /max-age=0/);
+  const on = {}, asked = [], stored = { url: 'stored' }; let have = stored; vm.runInNewContext(read('sw.js'), { self: { addEventListener: (t, f) => (on[t] = f) }, caches: { match: async (r) => (r === 'carry' ? have : undefined) }, fetch: async (r) => asked.push(r.url), location: new URL('https://golf.test/'), URL, Response, console });
+  for (const at of ['carry', 'carry.html']) for (have of [stored, undefined]) { let got; on.fetch({ request: { url: `https://golf.test/${at}`, method: 'GET', mode: 'navigate' }, respondWith: (p) => (got = p) }); const r = await got; if (have) assert.equal(r, stored); else assert.equal(r.type, 'error'); }
+  assert.deepEqual(asked, [], 'the server is never asked for it'); assert.match(read('sw.js'), /"carry"/); assert.doesNotMatch(String(served('/carry')), /<script/);
+});
+
+test('the home screen app finds scores wherever the browser left them', async () => {
+  const { unpack } = await import('../lib/ui/carry.ts'), d = { rounds: [round(1)] }, z = cut(await zip(d)), jar = (p) => p.map((c, i) => `bb_bring${i}=${c}`).join('; '), opened = [];
+  const phone = (jars) => { Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: { ready: Promise.resolve(), controller: {} } } }); opened.length = 0; globalThis.document = { createElement: () => ({ remove() {} }), body: { append(f) { opened.push(f.src); f.contentDocument = { cookie: jars[f.src] || '' }; f.onload(); } } }; };
+  phone({ '/carry': jar(z) }); assert.deepEqual(await unpack(z.length), d); assert.deepEqual(opened, ['/carry']);
+  phone({ '/carry.html': jar(z) }); assert.deepEqual(await unpack(z.length), d, 'left by the site before Next'); assert.deepEqual(opened, ['/carry', '/carry.html']);
+  phone({}); assert.equal(await unpack(z.length), null);
 });
 
 test('it says nothing about the phone it can’t know, and never shows inside the app', () => {

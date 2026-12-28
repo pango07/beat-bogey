@@ -1,6 +1,7 @@
 // The app itself is stored at install and always served from storage. Courses are stored one by one, by lib/ui/saved.ts, in
 // a store that updates never clear.
-// VERSION and FILES are filled in by tools/offline.ts, after the build.
+// tools/offline.ts fills in VERSION and FILES during the build, takes the types out and saves it as public/sw.js.
+declare const __FILES__: string[], self: any;
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
 const NAME = 'golf-gps-' + VERSION, COURSES = 'golf-courses', isCourse = (p) => /\/(courses\/(?!index\.)|scenes\/|library\/(?!catalog\.|waiting\.))[^/]+\.json$/.test(p);
@@ -26,13 +27,16 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname)) return; // accounts and scores always come from the server
-  if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
+  if (e.request.mode === 'navigate' && u.pathname === '/') { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
+  // Scores on their way to the home screen are in cookies for this page (ui/carry.ts), so it only ever comes from the phone. The first address is where versions before Next left them.
+  if (u.pathname === '/carry.html' || u.pathname === '/carry') { e.respondWith(caches.match('carry', { cacheName: NAME }).then((r) => r || Response.error())); return; }
+  const was = /^\/(help|privacy|terms|index)\.html$/.exec(u.pathname); if (was && e.request.mode === 'navigate') { e.respondWith(Response.redirect(`${u.origin}/${was[1].replace('index', '')}${u.search}`, 302)); return; } // next.config.ts does the same when there's signal
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
   e.respondWith(caches.match(e.request, { cacheName: NAME, ignoreSearch: true, ignoreVary: true }).then((r) => r || fetch(e.request)));
 });
 // A notification from the server. It always shows something: an iPhone takes the permission away from an app that stays quiet.
 self.addEventListener('push', (e) => {
-  let d = {}; try { d = e.data.json(); } catch { /* shows the plain one */ } const n = d.notification || {};
+  let d: any = {}; try { d = e.data.json(); } catch { /* shows the plain one */ } const n = d.notification || {};
   e.waitUntil(Promise.all([self.registration.showNotification(n.title || 'Beat Bogey', { body: n.body || 'Open the app to see what’s new.', icon: '/icons/icon-192.png', badge: '/icons/icon-monochrome-512.png', tag: n.tag, renotify: !!n.tag, data: { open: d.open } }), n.app_badge && navigator.setAppBadge?.(+n.app_badge)?.catch(() => {})]));
 });
 self.addEventListener('notificationclick', (e) => {

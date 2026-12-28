@@ -16,7 +16,7 @@ export const headers = (): Header[] => [
   { source: '/app.css', headers: ANYONE },
   // Search engines get four pages at one address, and nothing else: docs/DEPLOY.md
   { source: '/(.*)', missing: [{ type: 'host', value: 'www.beatbogey.com' }], headers: NOINDEX },
-  { source: '/((?!$|(?:help|privacy|terms)\\.html$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)', headers: NOINDEX },
+  { source: '/((?!$|(?:help|privacy|terms)(?:\\.html)?$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)', headers: NOINDEX },
   ...PRIVATE.map((key): Header => ({ source: '/(.*)', has: [{ type: 'query', key }], headers: NOINDEX })),
   { source: '/(.*)', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
 ];
@@ -33,7 +33,8 @@ const config: NextConfig = {
   generateBuildId: sourceHash,
   compiler: { runAfterProductionCompile: async () => offline(sourceHash()) },
   headers: async () => headers(),
-  rewrites: async () => [{ source: '/index.html', destination: '/' }], // where links and home screens from before Next still point
+  // The addresses from before Next. Anything after a ? goes along, and browsers keep what's after a #.
+  redirects: async () => [{ source: '/index.html', destination: '/', permanent: true }, { source: '/:page(help|privacy|terms|meta|test-gps|test-count|test-phone|test-friends|test-frames|test-live).html', destination: '/:page', permanent: true }],
   supportsImmutableAssets: true, // the same addresses here as on Vercel, so what's tested here is what goes out
   poweredByHeader: false,
   devIndicators: false,

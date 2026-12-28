@@ -42,4 +42,4 @@ test('what counts as an answer', () => {
 test('the owner’s page adds it up', () => {
   const t = said(rated({ stars: [1, 0, 0, 1, 2], app: 3, same: 1 })); assert.match(t, /3\.8 \| of 5 stars, from 4 players/); assert.match(t, /75% of the 4 who answered/); assert.match(said(rated({ stars: [0, 0, 0, 0, 0], app: 0, same: 0 })), /Nobody has answered yet/); assert.match(said(rated({ stars: [0, 0, 0, 0, 1], app: 0, same: 0 })), /Nobody has answered this one yet/); assert.equal(rated(undefined), '', 'a page saved before this existed');
 });
-test('the privacy page says it', () => { const t = page('/privacy.html'); assert.match(t, /id="rating"/); assert.match(t, /one to five stars/); });
+test('the privacy page says it', () => { const t = page('/privacy'); assert.match(t, /id="rating"/); assert.match(t, /one to five stars/); });

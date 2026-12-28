@@ -329,7 +329,7 @@ button.danger{background:var(--bb-red);color:#fff}
 
 #versus td.no{color:var(--soft);font-weight:500}
 
-/* help.html, privacy.html and terms.html */
+/* help, privacy and terms */
 .doc{background:var(--bb-bg);color:var(--bb-text);font:500 18px/1.55 var(--bb-font-text,Barlow),sans-serif;overflow:auto;height:auto;user-select:text;-webkit-user-select:text}
 .doc header{background:var(--bb-ink);padding:max(16px,env(safe-area-inset-top)) 20px 16px}.doc header img{width:220px;height:auto;display:block;margin:0 auto}
 .doc main{max-width:38em;margin:0 auto;padding:24px 20px 64px}.doc h1{font-size:40px;line-height:1.1;margin:16px 0}.doc h2{font-size:24px;line-height:1.2;margin:32px 0 8px}.doc p,.doc ul{margin:0 0 12px}.doc ul{padding-left:1.2em}.doc li{margin:0 0 8px}

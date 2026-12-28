@@ -11,7 +11,7 @@ import { greenDistances } from '../lib/core/yardage.ts';
 import { loadScene } from '../lib/core/scene.ts';
 import { lengthFrom, mapped, place } from '../lib/core/tees.ts';
 import { Known } from '../lib/core/requests.ts';
-import { faults } from '../tools/library/check.mjs';
+import { faults } from '../tools/library/check.ts';
 import { archive } from '../tools/library/archive.ts';
 const dir = new URL('../public/library/', import.meta.url), raw = (f) => readFileSync(new URL(f, dir)), cat = JSON.parse(raw('catalog.json')), list = cat.courses.map((r) => expand(r, cat.base)), late = JSON.parse(raw('waiting.json')).courses.map(waiting);
 const own = JSON.parse(readFileSync(new URL('../public/courses/index.json', import.meta.url)));

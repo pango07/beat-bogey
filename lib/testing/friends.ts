@@ -9,7 +9,7 @@ export async function run() {
   const get = (n, k) => JSON.parse(localStorage.getItem(`phone-${n}:gg.${k}`)), put = (n, k, v) => localStorage.setItem(`phone-${n}:gg.${k}`, JSON.stringify(v)), D = (n) => F[n].contentDocument, $ = (n, id) => D(n).getElementById(id);
   /** Turns a phone on: at a hole, or from a friend's link. */
   async function phone(n, more) {
-    F[n] ||= document.getElementById('phones').appendChild(Object.assign(document.createElement('iframe'), { title: `Phone ${n}` })); F[n].src = `test-gps.html?phone=${n}&tag=0&view=book&wx=off&${more}`; await new Promise((r) => { F[n].onload = r; });
+    F[n] ||= document.getElementById('phones').appendChild(Object.assign(document.createElement('iframe'), { title: `Phone ${n}` })); F[n].src = `test-gps?phone=${n}&tag=0&view=book&wx=off&${more}`; await new Promise((r) => { F[n].onload = r; });
     const w = F[n].contentWindow, real = w.fetch; w.fetch = (u, o) => { if (String(u).includes('/api/')) { if (w.dark) return Promise.reject(new TypeError('no signal')); if (String(u).includes('/party')) calls[n]++; } return real.call(w, u, o); };
   }
   const group = (n) => get(n, 'groups')?.at(-1), card = (n) => { const { course, day, at, pars, players, scores } = group(n); return flat({ course, day, at, pars, players, scores }); }, round = (n) => get(n, 'rounds')?.at(-1), P = (n, name) => Object.entries(group(n).players).find(([, p]) => p.name === name)?.[0];

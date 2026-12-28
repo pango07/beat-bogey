@@ -10,7 +10,7 @@ import { dist, pointInPolygon } from '../lib/core/geo.ts';
 import { greenDistances } from '../lib/core/yardage.ts';
 import { loadScene } from '../lib/core/scene.ts';
 import { clean } from '../lib/core/rounds.ts';
-import { faultsOpen } from '../tools/library/check.mjs';
+import { faultsOpen } from '../tools/library/check.ts';
 
 const square = ([x, y], r = 9) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]], flat = { x0: -50, y0: -50, nx: 2, ny: 2, step: 2000, base: 0, unit: 1, z: Buffer.from(new Int16Array(4).buffer).toString('base64') };
 /** Nine greens in a row, 200 m apart. The first has a line and tees, and the second a number too. */

@@ -1,4 +1,4 @@
-// Made-up shots for a made-up player, on a real course, the way the phone keeps them. For test-gps.html?hits=12 and the tests.
+// Made-up shots for a made-up player, on a real course, the way the phone keeps them. For test-gps?hits=12 and the tests.
 import { dist } from '../core/geo.ts';
 import { CLUBS, codeOf } from '../core/clubs.ts';
 import { Shots, freeze } from '../core/shots.ts';

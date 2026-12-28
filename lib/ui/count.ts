@@ -141,11 +141,11 @@ function flush() {
   }
 }
 
-/** Meta's code runs in an empty page of its own (meta.html), where there are no forms, names, courses or scores for it to read. */
+/** Meta's code runs in an empty page of its own (/meta), where there are no forms, names, courses or scores for it to read. */
 function toMeta(name, details) {
   const say = typeof META[name] === 'function' ? META[name](details) : META[name]; if (!ids.meta || !say || !inUS() || !on('ads')) return;
   frame ||= new Promise((ready) => {
-    const f = box = document.createElement('iframe'), ad = new URLSearchParams(location.search).get('fbclid'); f.hidden = true; f.title = 'Ad measurement'; f.referrerPolicy = 'no-referrer'; f.src = `meta.html${/^[\w-]{1,500}$/.test(ad || '') ? `?fbclid=${ad}` : ''}`;
+    const f = box = document.createElement('iframe'), ad = new URLSearchParams(location.search).get('fbclid'); f.hidden = true; f.title = 'Ad measurement'; f.referrerPolicy = 'no-referrer'; f.src = `meta${/^[\w-]{1,500}$/.test(ad || '') ? `?fbclid=${ad}` : ''}`;
     f.onload = () => { const fbq = f.contentWindow?.fbq; if (!fbq) return; fbq('set', 'autoConfig', false, ids.meta); fbq('init', ids.meta); ready(fbq); }; document.body.append(f);
   });
   const mine = frame; frame.then((fbq) => { if (on('ads') && mine === frame) fbq(...say); });
@@ -170,7 +170,7 @@ async function roll() {
   } catch { /* no signal, or a blocker */ }
 }
 
-/** Called once as the app opens. `testing` is only for test-count.html. */
+/** Called once as the app opens. `testing` is only for test-count. */
 export function start(testing?) {
   if (test && !testing) return asked; return asked ||= (async () => {
     addEventListener('online', () => { begin(testing); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e: any) => { if (e.key ? e.key !== OFF : !e.persisted) return; if (e.key) unsaved = null; follow(); begin(testing); }); // they picked on the privacy page, or in another tab

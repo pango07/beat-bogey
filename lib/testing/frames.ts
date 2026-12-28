@@ -2,7 +2,7 @@
 // tap targets under 44 px, and text that doesn't fit.
 // &u=one|two|three opens a different page in each.
 // &clear=1 starts with nothing on the device. &fresh=1 drops the saved copy of the app first, so the newest files are tested.
-// ?sizes=390x844,844x390,800x1280,1280x800&scale=.5&u=test-gps.html?course=...&do=#menuBtn,#x&wait=6
+// ?sizes=390x844,844x390,800x1280,1280x800&scale=.5&u=test-gps?course=...&do=#menuBtn,#x&wait=6
 
 export async function run() {
   const q = new URLSearchParams(location.search), scale = +(q.get('scale') || .5), sizes = (q.get('sizes') || '390x844,844x390,800x1280,1280x800').split(',').map((s) => s.split('x').map(Number)), out = document.getElementById('o'), frames = [];

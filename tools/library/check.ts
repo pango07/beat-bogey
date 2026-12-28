@@ -1,5 +1,5 @@
 // Runs the app's own code over finished builds: a scripted walk with GPS wobble must show the right hole all the way,
-// every yardage must make sense, and every hole must cut out in 3D. check.mjs LIB WORKERS -> LIB.bad.json
+// every yardage must make sense, and every hole must cut out in 3D. check.ts LIB WORKERS -> LIB.bad.json
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { loadPack } from '../../lib/core/pack.ts';
@@ -40,8 +40,8 @@ export function faultsOpen(json, scene) {
   }
   return [...new Set(bad)];
 }
-const read = (f) => JSON.parse(readFileSync(f));
-if (isMainThread && process.argv[1]?.endsWith('check.mjs')) {
+const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
+if (isMainThread && process.argv[1]?.endsWith('check.ts')) {
   const [lib, k] = [process.argv[2].replace(/\/$/, ''), +process.argv[3] || 4], old = existsSync(lib + '.bad.json') ? read(lib + '.bad.json') : {}, when = existsSync(lib + '.bad.json') ? statSync(lib + '.bad.json').mtimeMs : 0, ids = readdirSync(lib).filter((f) => f.endsWith('-trees.json')).map((f) => f.slice(0, -11)).filter((i) => !(i in old) || statSync(`${lib}/${i}-trees.json`).mtimeMs > when), out = old; let left = k;
   for (let i = 0; i < k; i++) new Worker(new URL(import.meta.url), { workerData: { lib, ids: ids.filter((_, j) => j % k === i) } }).on('message', (m) => { out[m.id] = m.bad; }).on('exit', () => { if (--left) return; writeFileSync(lib + '.bad.json', JSON.stringify(out)); const f = Object.entries(out).filter(([, b]) => b.length); console.log(Object.keys(out).length, 'checked,', f.length, 'with faults'); for (const [i, b] of f.slice(0, 25)) console.log(' ', i, b.slice(0, 4).join('; ')); });
 } else if (!isMainThread) for (const id of workerData.ids) { let bad; try { const f = `${workerData.lib}/${id}`, j = read(f + '.json'), s = loadScene(read(f + '-ground.json'), read(f + '-trees.json').trees); bad = isOpen(j) ? faultsOpen(j, s) : faults(loadPack(j), s); } catch (e) { bad = ['broke: ' + e.message]; } parentPort.postMessage({ id, bad }); }

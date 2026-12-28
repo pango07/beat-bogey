@@ -50,7 +50,7 @@ export function Home() {
           <li id="installRow">
             <button id="installBtn"><b>Put it on your home screen</b><small id="installNote">Opens like an app, full screen</small></button>
           </li>
-          <li><a href="help.html"><b>Help</b><small>A wrong yardage, a missing course, your password</small></a></li>
+          <li><a href="help"><b>Help</b><small>A wrong yardage, a missing course, your password</small></a></li>
           <li><button id="aboutBtn"><b>About and credits</b><small>Where the maps come from</small></button></li>
         </ul>
       </section>

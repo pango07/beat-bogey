@@ -53,10 +53,10 @@ Your position, course names, scores, shots, clubs, names, emails, invite links, 
 
 - `clean()` is the last stop before PostHog. An event or detail that isn't on its lists is dropped.
 - PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record two screens](#recordings) ourselves instead.
-- Meta's code runs in `meta.html`, an empty page kept out of sight. It has no forms or text to read. Its automatic events are off.
+- Meta's code runs in `/meta`, an empty page kept out of sight. It has no forms or text to read. Its automatic events are off.
 - A visit that starts from an invite, a password link or a link carrying rounds isn't counted at all.
 
-**Keep "Automatic advanced matching" off in Meta's Events Manager.** There's nothing in `meta.html` for it to find, but it has no business here.
+**Keep "Automatic advanced matching" off in Meta's Events Manager.** There's nothing in `/meta` for it to find, but it has no business here.
 
 ## Recordings
 
@@ -71,7 +71,7 @@ Your position, course names, scores, shots, clubs, names, emails, invite links, 
 
 The styles, fonts and pictures aren't in the recording. PostHog's player gets them from the site, so `next.config.ts` lets other sites load those files, and `tools/stamp.ts` keeps a copy of the styles at `/app.css`, an address that never changes. After a redesign, old recordings show the new styles.
 
-It uses the recorder that comes with `posthog-js` directly, because PostHog's own way of starting it needs the remote settings. The recordings go through `posthog.capture('$snapshot')` like PostHog's do. That isn't in their docs, so try `/test-count.html?replay=1` before moving to a newer version: it shows each piece and plays the recording back. "Record user sessions" has to be on in the PostHog project, or PostHog drops them.
+It uses the recorder that comes with `posthog-js` directly, because PostHog's own way of starting it needs the remote settings. The recordings go through `posthog.capture('$snapshot')` like PostHog's do. That isn't in their docs, so try `/test-count?replay=1` before moving to a newer version: it shows each piece and plays the recording back. "Record user sessions" has to be on in the PostHog project, or PostHog drops them.
 
 ## When it's off
 
@@ -115,6 +115,6 @@ Counting starts on. The banner at the bottom shows until someone picks OK or cha
 
 ## Adding an event
 
-Add it to `EVENTS` in `count.ts` with the details it may carry, call `count('name', { ... })`, then update this page and the privacy page, `app/(docs)/privacy.html/page.tsx`. Details can be numbers, yes or no, or one lowercase word. `npm test` checks the lists, and `/test-count.html` shows the real requests without sending them.
+Add it to `EVENTS` in `count.ts` with the details it may carry, call `count('name', { ... })`, then update this page and the privacy page, `app/(docs)/privacy/page.tsx`. Details can be numbers, yes or no, or one lowercase word. `npm test` checks the lists, and `/test-count` shows the real requests without sending them.
 
 If there's no signal, events wait in `gg.later` and go with the time they really happened, marked `late`. Late ones skip Meta.

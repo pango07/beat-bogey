@@ -61,7 +61,7 @@ On Android the two share storage, so there's nothing to do.
 
 On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `lib/ui/carry.ts` puts the rest in cookies too: rounds, clubs, shots, settings, corrections, the list of saved courses, the last five cards with friends, and the numbers from [our own count](TRACKING.md#our-own-count) and [PostHog](TRACKING.md#one-person-from-the-ad-to-the-round).
 
-- Those cookies belong to `carry.html` alone. The app opens that page out of sight once the service worker has it stored, so the request never leaves the phone and the server never gets the scores.
+- Those cookies belong to `/carry` alone. The app opens that page out of sight once the service worker has it stored, so the request never leaves the phone and the server never gets the scores. A browser that still has the site from before Next.js leaves them for `/carry.html`, so the app looks there second.
 - One small cookie, `bb_go`, goes with every request. It holds the cookie settings and how many pieces there are.
 - They last a week and are cleared once they've been read, or on sign-out. The browser keeps its own copy of everything.
 - There's room for about 30 KB. Old shots are left behind first, then the oldest rounds past the last 300.
@@ -71,4 +71,4 @@ Before iOS 17.2 nothing comes along, and the guide says so.
 
 ## Trying it
 
-`/test-phone.html?as=menu&open=1` runs the app as if on an iPhone with iOS 27. Add `&layout=top`, `bottom`, `compact` or `none` to draw Safari's bars and take the room they take. The top of `lib/testing/phone.ts` lists the other phones, larger text, made-up rounds and opening from the home screen. It can't show Safari's own menus. Those need a real phone.
+`/test-phone?as=menu&open=1` runs the app as if on an iPhone with iOS 27. Add `&layout=top`, `bottom`, `compact` or `none` to draw Safari's bars and take the room they take. The top of `lib/testing/phone.ts` lists the other phones, larger text, made-up rounds and opening from the home screen. It can't show Safari's own menus. Those need a real phone.

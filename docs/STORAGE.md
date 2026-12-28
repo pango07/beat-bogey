@@ -52,7 +52,7 @@ Besides the login, there are only these, and only on iPhones and iPads: `bb_go` 
 
 | Cache | What | Cleared by |
 |---|---|---|
-| `golf-gps-<version>` | The app itself, listed in `sw.js` by `tools/offline.ts` | the next version |
+| `golf-gps-<version>` | The app itself, listed in `sw.js` by `tools/offline.ts`, which makes that file from `lib/sw.ts` | the next version |
 | `golf-courses` | Courses the player saved. `ui/saved.ts` | only the player |
 | `golf-library` | The library's two lists. `core/library.ts` | replaced when a newer one is fetched |
 

@@ -62,7 +62,7 @@ export class Requests {
     if (this.met) { const c = this.io.courses().find((x) => keyOf(x) === this.met.key), has = c && this.io.saved(c.id); return body.replaceChildren(p(`${this.met.name} in ${this.met.city} is ready to play.`), has ? p('It’s already on your phone.', '') : btn('Get it', () => { close(); this.io.get(c); }, 'bb-btn bb-btn-primary wide'), btn('Mine’s a different one', () => { this.met = null; this.note = 'Then add what tells them apart, like the name of the course there.'; this.paint(); }, 'bb-btn-quiet bb-btn wide')); }
     const field = (k, label, more) => { const i = el('input', { type: 'text', name: k, value: this.v[k], maxLength: LONGEST[k], autocomplete: 'off', oninput: () => { this.v[k] = i.value; }, ...more }); return el('label', {}, label, i); };
     body.replaceChildren(el('form', { className: 'form', noValidate: true, onsubmit: (e) => { e.preventDefault(); this.submit(); } }, field('name', 'Name of the course', { autocapitalize: 'words' }), field('city', 'Town and state', { placeholder: 'Like Reno, NV', autocapitalize: 'words' }),
-      this.note && el('p', { className: 'bad', role: 'alert', textContent: this.note }), el('button', { className: 'bb-btn bb-btn-primary', textContent: 'Request it' })), el('p', { className: 'fine' }, 'No account needed. ', el('a', { href: 'privacy.html#requests', textContent: 'What we keep' })));
+      this.note && el('p', { className: 'bad', role: 'alert', textContent: this.note }), el('button', { className: 'bb-btn bb-btn-primary', textContent: 'Request it' })), el('p', { className: 'fine' }, 'No account needed. ', el('a', { href: 'privacy#requests', textContent: 'What we keep' })));
   }
 
   /** The course somebody asked for, once it can be played. */

@@ -2,7 +2,7 @@
 export function PageLinks() {
   return (
     <>
-      <a href="help.html">Help</a> <a href="privacy.html">Privacy</a> <a href="privacy.html#choices">Your privacy choices</a> <a href="terms.html">Terms</a>
+      <a href="help">Help</a> <a href="privacy">Privacy</a> <a href="privacy#choices">Your privacy choices</a> <a href="terms">Terms</a>
     </>
   );
 }

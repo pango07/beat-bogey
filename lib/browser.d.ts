@@ -7,7 +7,7 @@ interface Navigator {
   setAppBadge?(count?: number): Promise<void>;
 }
 interface Window {
-  /** Meta's own code, in meta.html. */
+  /** Meta's own code, in meta. */
   fbq?: any;
   /** Pictures drawn so far by lib/testing/soft3d.ts. */
   soft3dFrames?: number;

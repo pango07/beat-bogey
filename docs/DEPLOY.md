@@ -73,6 +73,8 @@ Notifications go through the push service of whoever made the browser (Apple, Go
 
 The first screen, the help page, the privacy page and the terms. `next.config.ts` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
 
+Pages used to end in `.html`. `next.config.ts` forwards those addresses, and `lib/sw.ts` does it when there's no signal. Keep both: they're in people's links and in the App Store.
+
 ## Somewhere other than Vercel
 
 It's an ordinary [Next.js](https://nextjs.org/docs/app/getting-started/deploying) app. Run `npm run build`, then `npm start`, on anything with Node. GPS and offline only work over https.

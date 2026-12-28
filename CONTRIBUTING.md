@@ -52,11 +52,11 @@ Every page and pop-up is a React component that's made ahead of time, so what's 
 
 More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [the home screen guide](docs/HOME_SCREEN.md), [setting up a round](docs/SETUP.md), [how far you hit it](docs/HITTING.md), [the game plan, club tips and recap](docs/COACH.md), [playing with friends](docs/FRIENDS.md), [requesting a course](docs/REQUESTS.md), [picking your tees](docs/TEES.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
 
-**See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second. `&tees=White:6104` picks tees first. `&practice=1` is a practice round, and `&steps=` plays it.
+**See a round without leaving your desk:** `http://localhost:4173/test-gps?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second. `&tees=White:6104` picks tees first. `&practice=1` is a practice round, and `&steps=` plays it.
 
-**See a round with friends:** on a copy with a database, `/test-friends.html` puts three phones side by side that share one. Adding `?run=1` plays a whole round on them and checks it, signal loss included.
+**See a round with friends:** on a copy with a database, `/test-friends` puts three phones side by side that share one. Adding `?run=1` plays a whole round on them and checks it, signal loss included.
 
-**See what gets counted:** `http://localhost:4173/test-count.html` runs the app and shows each thing PostHog and Meta would get, without sending it. The rules are in [docs/TRACKING.md](docs/TRACKING.md).
+**See what gets counted:** `http://localhost:4173/test-count` runs the app and shows each thing PostHog and Meta would get, without sending it. The rules are in [docs/TRACKING.md](docs/TRACKING.md).
 
 **Working on accounts:** copy `.env.example` to `.env`, point it at an empty Postgres database, then run `npm run db` and `npm run dev`. To test them, run `TEST_DATABASE_URL=postgres://... npm test`. Give the tests a database of their own, because they clear it.
 

@@ -1,4 +1,4 @@
-// A made-up cart ride with GPS that wobbles the way a phone's does. The tests and test-gps.html?ride=1 both use it.
+// A made-up cart ride with GPS that wobbles the way a phone's does. The tests and test-gps?ride=1 both use it.
 // Every fix: { t: ms, p: where you really are, g: what the GPS says, acc, do? }. do is something you tap at that moment.
 import { dist, distToPolygon, pointAlong, locateOnLine } from '../core/geo.ts';
 

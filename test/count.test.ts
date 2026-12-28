@@ -46,7 +46,7 @@ test('each switch works on its own', async () => {
 
 test('the banner and its settings name nobody, and the privacy page names both', () => {
   const page = built('/'), box = page.slice(page.indexOf('<section id="cookies"'), page.indexOf('</dialog>', page.indexOf('id="cookieBox"'))); assert.match(box, /Analytics[^]*Advertising/); assert.doesNotMatch(box, /meta|posthog|facebook/i);
-  const privacy = built('/privacy.html'); for (const w of ['PostHog', 'Meta', 'choiceAnalytics', 'choiceAds']) assert.ok(privacy.includes(w), w);
+  const privacy = built('/privacy'); for (const w of ['PostHog', 'Meta', 'choiceAnalytics', 'choiceAds']) assert.ok(privacy.includes(w), w);
 });
 
 test('the cookie banner shows until they pick, and only when something is on', async () => {
@@ -102,7 +102,7 @@ test('IDs come from settings, and only a real build uses them', () => {
     assert.deepEqual(run(['--build'], {}), {}, 'someone else’s copy');
     const db = { DATABASE_URL: 'postgres://x', BETTER_AUTH_SECRET: 'x' }; assert.deepEqual(run(['--build'], db), {}, 'someone else’s copy with accounts'); assert.deepEqual(run(['--build'], { ...db, COUNT_PLAYERS: '1' }), { players: true }); assert.equal(run(['--build'], { ...all, ...db, VERCEL_ENV: 'production' }).players, true); assert.deepEqual(run(['--build'], { ...all, ...db, VERCEL_ENV: 'preview' }), { players: true }, 'a preview copy, into its own tables'); assert.deepEqual(run([], { ...all, ...db }), {}, 'npm run dev'); assert.deepEqual(run(['--build'], { ...all, POSTHOG_HOST: '', META_PIXEL_ID: '<script>' }), {}, 'settings that can’t be right');
   } finally { run([], {}); }
-  for (const f of ['lib/ui/count.ts', 'public/meta.html', 'app/(app)/layout.tsx', 'tools/count.ts', '.env.example', 'README.md', 'docs/TRACKING.md', 'docs/DEPLOY.md']) assert.doesNotMatch(readFileSync(root + f, 'utf8'), /phc_\w{8}|fbq\('init', '\d/, `${f} has someone’s ID in it`);
+  for (const f of ['lib/ui/count.ts', 'app/meta/route.ts', 'app/(app)/layout.tsx', 'tools/count.ts', '.env.example', 'README.md', 'docs/TRACKING.md', 'docs/DEPLOY.md']) assert.doesNotMatch(readFileSync(root + f, 'utf8'), /phc_\w{8}|fbq\('init', '\d/, `${f} has someone’s ID in it`);
 });
 
 test('shots stay out of it: where you hit from, how far, and how many', async () => {

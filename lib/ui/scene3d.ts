@@ -19,7 +19,7 @@ export class Scene3D {
     gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.drop(); this.on.fail('lost'); });
     this.touch();
   }
-  /** What turns the scene into pixels. test-gps.html?soft=1 puts a slow one here for a browser with no graphics chip. */
+  /** What turns the scene into pixels. test-gps?soft=1 puts a slow one here for a browser with no graphics chip. */
   paints() { return new lib.WebGLRenderer({ canvas: this.gl, antialias: true, alpha: true, powerPreference: 'low-power' }); }
   drop() { this.intro = null; this.cancel?.(); this.cancel = null; for (const k in this.worlds) this.worlds[k].free(); this.worlds = {}; this.pic = null; this.renderer?.dispose(); this.renderer = null; this.sig = ''; }
   /** A hole was given another green: build what's shown again. */

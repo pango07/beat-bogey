@@ -12,7 +12,7 @@
 // The course list: &area=33.7,-117.9,Costa Mesa is what the connection says (off for no answer), &spot=33.66,-117.93 is where Near me finds you (no when they refuse). Add &phone=x and leave out course to come in new.
 // &setup=1 opens the screen before a round instead of a hole, the way a tap on Play does.
 // A course the player numbers: &nums=5 has the first five holes numbered already (made-up numbers), and &pick=2 taps the answers for the next two. &half=1 taps the green and stops at the tee.
-// &phone=a keeps this page's storage apart from the others', so test-friends.html can have several phones on one screen. &join=K7RM2P comes in on a friend's link.
+// &phone=a keeps this page's storage apart from the others', so test-friends can have several phones on one screen. &join=K7RM2P comes in on a friend's link.
 import { loadPack } from '../core/pack.ts';
 import { entry, isOpen, openPack, canStart } from '../core/numbering.ts';
 import { pointAlong, unproject, lineLength, dist } from '../core/geo.ts';
