@@ -67,10 +67,10 @@ export function reckon(list, typed = {}) {
 }
 /**
  * The three clubs it most likely was, longest first. shot: { yards, tee, to: yards that were left to the green }. picked: the one tapped under This shot.
- * A shot that came up short was still hit with a club for the whole way, so both distances count. Nobody hits a club much farther than it goes.
+ * On the tee of a par 4 or 5 the driver is always one of them. A shot that came up short was still hit with a club for the whole way, so both distances count. Nobody hits a club much farther than it goes.
  */
 export function guess(shot, bag, list = [], picked = null) {
   const names = CLUBS.filter((n) => bag[n] > 0), top = Math.max(...names.map((n) => bag[n])), used = {}; if (shot.tee) for (const h of list) if (h.tee && h.club) used[h.club] = (used[h.club] || 0) + 1;
-  const cost = (n) => { const y = bag[n], d = shot.yards - y; let c = Math.min(Math.abs(d), shot.to && shot.to <= top + 10 ? Math.abs(shot.to - y) + 6 : 999) + Math.max(0, d - y * 0.12) * 2; if (n === picked) c -= 1e3; if (shot.tee) c -= n === 'Driver' ? 60 : Math.min(40, (used[n] || 0) * 8); else if (n === 'Driver') c += 40; return c; };
+  const cost = (n) => { const y = bag[n], d = shot.yards - y; let c = Math.min(Math.abs(d), shot.to && shot.to <= top + 10 ? Math.abs(shot.to - y) + 6 : 999) + Math.max(0, d - y * 0.12) * 2; if (n === picked) c -= 1e3; if (shot.tee) c -= n === 'Driver' ? 500 : (LONG.has(n) ? 15 : 0) + Math.min(40, (used[n] || 0) * 8); else if (n === 'Driver') c += 40; return c; };
   return [...names].sort((a, b) => cost(a) - cost(b)).slice(0, 3).sort((a, b) => CLUBS.indexOf(a) - CLUBS.indexOf(b));
 }

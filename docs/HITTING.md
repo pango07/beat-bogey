@@ -2,13 +2,13 @@
 
 Rounds has a card that opens **How far you hit it**: your usual drive, and a number for every wood, iron and wedge. It comes from the shots measured on the course ([STORAGE.md](STORAGE.md), `gg.shots`), works with no signal, and nothing in it is sent anywhere.
 
-`public/core/hitting.js` has the sums and `public/ui/hitting.js` the screens. `test/hitting.test.js` plays a made-up player for 20 rounds, mishits, chips and GPS wobble included, and gets every club back to within 5 yards.
+`public/core/hitting.js` has the sums and `public/ui/hitting.js` the screens. `test/hitting.test.js` plays a made-up player for 20 rounds, mishits, chips and GPS wobble included, and gets every club back to within 6 yards.
 
 ## Saying which club
 
 GPS knows where you hit from and where your ball was. It can't see the club, so the app asks, right after **I'm at my ball**: the phone is already in your hand and the shot is fresh. **What did you hit?** has three guesses and **Other**. Leave it and it goes away with your next shot.
 
-- **The guesses** come from two distances: how far the ball went, and how far you had left. A 7 iron that came up 40 short was still a 7 iron. Your measured numbers count first, then what you typed under My clubs, then a plain set scaled to your drives. A guess is never saved by itself.
+- **The guesses** come from two distances: how far the ball went, and how far you had left. A 7 iron that came up 40 short was still a 7 iron. On the tee of a par 4 or 5 the driver is always one of the three. Your measured numbers count first, then what you typed under My clubs, then a plain set scaled to your drives. A guess is never saved by itself.
 - **Later is fine too.** The end of a round, and any round on the Rounds tab, lists every shot as a button. So does **Shots on this hole** during play.
 - **Not asked:** in practice, for a shot you took out, or when the app filled in one end. **Ask which club I hit** in Settings turns it off.
 

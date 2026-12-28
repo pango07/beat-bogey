@@ -7,7 +7,7 @@ import { ENOUGH, GROUPS, TOUCH, guess, hits, hitting, newest, reckon, usual } fr
 const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`, SPANS = [[1, 'Last round'], [5, 'Last 5'], [0, 'All']];
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 /** Which shots didn't count, in words. */
-const leftOut = (q) => { const l = [q.left.short && `${q.left.short} well short`, q.left.touch && `${s(q.left.touch, 'part swing')}`, q.left.long && `${q.left.long} too long to be one shot`].filter(Boolean); return l.length ? `Left out: ${and(l)}.` : ''; };
+const leftOut = (q) => { const l = [q.left.short && `${q.left.short} that came up well short`, q.left.touch && `${s(q.left.touch, 'part swing')}`, q.left.long && `${q.left.long} too long to be one shot`].filter(Boolean); return l.length ? `Left out: ${and(l)}.` : ''; };
 const svg = (w, h, inside, name) => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}">${inside}</svg>`; return d.firstChild; };
 
 export class Hitting {
@@ -82,7 +82,7 @@ export class Hitting {
   /** Shots nobody named yet, and the way to the newest round that has some. */
   bare(S, had) {
     const r = [...had].reverse().map((x) => [x, this.io.rounds().find((q) => q.id === x.round)]).find(([x, q]) => q && this.list([x]).some((h) => !h.club && !h.about && !h.skip)); if (!S.bare || !r) return null;
-    return el('section', {}, el('p', { className: 'hint', textContent: `${s(S.bare, 'shot has', 'shots have')} no club yet, so ${S.bare === 1 ? 'it isn’t' : 'they aren’t'} in your irons.` }), btn(r[0] === had.at(-1) ? 'Add clubs to your last round' : `Add clubs to ${dayName(r[1])}`, () => { $('hitBox').close(); this.io.openRound(r[1]); }, 'bb-btn wide'));
+    return el('section', {}, el('p', { className: 'hint', textContent: `${s(S.bare, 'shot has', 'shots have')} no club yet. Say which, and ${S.bare === 1 ? 'it counts' : 'they count'} too.` }), btn(r[0] === had.at(-1) ? 'Add clubs to your last round' : `Add clubs to ${dayName(r[1])}`, () => { $('hitBox').close(); this.io.openRound(r[1]); }, 'bb-btn wide'));
   }
   how() {
     return el('details', { className: 'fine' }, el('summary', { textContent: 'How it’s worked out' }), ...[
