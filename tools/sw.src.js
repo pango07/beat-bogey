@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   // Preview copy only, never merge: /?nosignal=1 cuts the network for everything, /?nosignal=0 brings it back.
   if (e.request.mode === 'navigate' && u.searchParams.has('nosignal')) { cut = u.searchParams.get('nosignal') === '1'; e.waitUntil(caches.open('test-cut').then((c) => (cut ? c.put('/cut', new Response('1')) : c.delete('/cut')))); }
-  if (u.origin === location.origin && (u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname))) { e.respondWith(online().then(() => real(e.request))); return; }
+  if (u.origin === location.origin && (u.pathname.startsWith('/api/') || (isCourse(u.pathname) && u.search) || /\/library\/(catalog|waiting)\.json$/.test(u.pathname))) { e.respondWith(online().then(() => real(e.request))); return; }
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname)) return; // accounts and scores always come from the server
   if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download
