@@ -166,7 +166,7 @@ The yards, pars and stroke indexes to check against are on the scorecard on the 
 
 The yards, pars and stroke indexes to check against are on the scorecard on the club's own site: 3,488 from the blue tees, par 61. From the drawn tees all four colors are about a yard off the card on average, and 4 at most. The club's site has 228 for the blue tee on 2 in one place, but its own front nine total needs 140, and that's what fits the tee.
 
-The hole numbers come from fitting the card's 72 lengths to the tee pads and greens, and from the cart paths between them. No published map of the course was found to check them against.
+The hole numbers come from fitting the card's 72 lengths to the tee pads and greens, and from the cart paths between them. No published map of the course was found to check them against. Google Maps was only looked at, to see that the greens are still in the same places.
 
 - **1 bends** round the trees and a ditch. How far it bends isn't on any source, so the line goes through the lower fairway, which is what the card's four yardages fit. 9, 10, 14 and 18 bend too, and their lengths follow the fairway.
 - **The gold and red tees on 3 and the gold tee on 18** can't be seen. They're put on the line of play at the card's yards.
