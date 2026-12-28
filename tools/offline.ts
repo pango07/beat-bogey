@@ -15,13 +15,14 @@ const list = (dir: string, under = ''): string[] => readdirSync(dir + under).sor
 /** Every script and style the pages ask for, and every one those ask for later on, like the 3D. */
 function chunks() {
   const old = new Set((JSON.parse(readFileSync(`${root}.next/build-manifest.json`, 'utf8')).polyfillFiles as string[]).map((f) => f.replace('static/', ''))); // for browsers too old to run the app at all
-  const found = new Set<string>(), look = (text: string) => { for (const [, f] of text.matchAll(/static\/((?:chunks|media|css)\/[\w~./-]+?\.(?:js|css|woff2|wasm))/g)) if (!found.has(f) && !old.has(f) && existsSync(built + f)) { found.add(f); if (/\.(js|css)$/.test(f)) look(readFileSync(built + f, 'utf8')); } };
+  const found = new Set<string>(), look = (text: string) => { for (const [, f] of text.matchAll(/static\/([\w~./-]+?\.(?:js|css|woff2|wasm))/g)) if (!found.has(f) && !old.has(f) && existsSync(built + f)) { found.add(f); if (/\.(js|css)$/.test(f)) look(readFileSync(built + f, 'utf8')); } };
   for (const page of Object.values(PAGES)) {
     const needs: Record<string, any> = {}; runInNewContext(readFileSync(`${pages}${page}_client-reference-manifest.js`, 'utf8'), needs); // Next writes this list as a script
     look(readFileSync(`${pages}${page}/build-manifest.json`, 'utf8')); look(JSON.stringify(needs.__RSC_MANIFEST));
     if (!Object.keys(needs.__RSC_MANIFEST?.[`/${page}`]?.clientModules || {}).length) throw new Error(`Next's list for ${page} looks different now, so the offline copy would miss files.`);
   }
-  return [...found].sort();
+  // On Vercel, Next keeps its files in another folder than anywhere else. A phone that stores the app without them can't open it with no signal, so stop the build.
+  if (!found.size) throw new Error('Next’s scripts aren’t where the offline copy looks for them.'); return [...found].sort();
 }
 
 /** `id` stands for the pages themselves, because Next makes those last. The same source gives the same id (next.config.ts). */

@@ -17,7 +17,7 @@ test('every file the app loads is in the offline list', () => {
   };
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f); const isPage = f === '' || f.endsWith('.html'), t = isPage && f !== 'carry.html' ? page(`/${f}`) + String(served(f)) : String(served(f));
-    if (f.endsWith('.js')) { for (const m of t.matchAll(/["'`]static\/(chunks\/[^"'`]+?\.(?:js|css))/g)) need('', `/_next/static/${m[1]}`); for (const m of t.matchAll(/["'`]\/?((?:brand|icons|vendor|fonts)\/[\w./-]+\.\w+)["'`]/g)) need('', m[1]); }
+    if (f.endsWith('.js')) { for (const m of t.matchAll(/["'`]static\/([^"'`]+?\.(?:js|css))/g)) need('', `/_next/static/${m[1]}`); for (const m of t.matchAll(/["'`]\/?((?:brand|icons|vendor|fonts)\/[\w./-]+\.\w+)["'`]/g)) need('', m[1]); }
     if (f.endsWith('.css')) for (const m of t.matchAll(/url\(["']?([^"')]+)/g)) need(f, m[1]);
     if (isPage) for (const m of t.matchAll(/(?:src|href)="([^"]+)"/g)) need(f, m[1]);
     if (f.endsWith('.webmanifest')) for (const i of JSON.parse(t).icons) need(f, i.src);

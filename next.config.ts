@@ -34,6 +34,7 @@ const config: NextConfig = {
   compiler: { runAfterProductionCompile: async () => offline(sourceHash()) },
   headers: async () => headers(),
   rewrites: async () => [{ source: '/index.html', destination: '/' }], // where links and home screens from before Next still point
+  supportsImmutableAssets: true, // the same addresses here as on Vercel, so what's tested here is what goes out
   poweredByHeader: false,
   devIndicators: false,
 };
