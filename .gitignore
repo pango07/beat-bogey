@@ -12,9 +12,3 @@ __pycache__/
 *.npz
 *.pkl
 *.so
-
-# iPhone app
-ios/**/.build/
-ios/**/xcuserdata/
-ios/**/DerivedData/
-ios/**/*.xcresult
