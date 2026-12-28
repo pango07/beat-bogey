@@ -25,7 +25,7 @@ Most golf apps point at par. Bogey leaves you one shot more, so the question her
 - It stays put while you move about within 12 metres, so it doesn't change its mind while you tee up. After a marked shot it plans again from your ball, if there are two or more to go.
 - Behind the ball aims at the plan's first spot, and so do the other views.
 
-**When it knows little, it says so.** With under 4 clubs there's no plan, only the hole split into even shots: "3 shots of 130 gets you on". A guessed par, a course with no water or sand on its map, and yards that were typed are each named on the sheet. It never knows about trees or out of bounds, and the sheet says that too.
+**When it knows little, it says so.** With under 4 clubs there's no plan, only the hole split into even shots: "3 shots of 130 get you on". A guessed par, a course with no water or sand on its map, and yards that were typed are each named on the sheet. It never knows about trees or out of bounds, and the sheet says that too.
 
 ## Real distances
 

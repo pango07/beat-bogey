@@ -11,7 +11,7 @@ const ONE = {
   tee: (q) => ['Your tee shots', `${q.short} of ${q.of} went well short of your usual drive.`, 'Tee off with the club you trust most, even if it’s shorter. Bogey leaves you room for it.'],
   long: (q) => ['The shots before the green', `You took ${q.strokes} more than a bogey round needs to get within ${CLOSE} yards.`, 'Take the club you hit cleanly, not the one that could just get there.'],
   close: (q) => [`Getting on from inside ${CLOSE} yards`, `It took you ${q.count} shots on ${q.holes} holes, and one each is enough for bogey.`, 'Play for the middle of the green, not for the flag.'],
-  green: (q) => ['After you’re on the green', `${q.strokes} strokes went past two a hole. That’s putts, and any penalties.`, 'On a long putt, only try to leave the next one short.'],
+  green: (q) => ['After you’re on the green', `${q.strokes} strokes went past two a hole. That’s putts, and any penalties.`, 'On a long putt, just try to finish within a step of the hole.'],
 };
 
 /** r: a finished round, c: its course, list: that day's shots from hits(), drive: their usual drive or 0. null when there's too little to say. */
