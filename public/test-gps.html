@@ -97,7 +97,7 @@ if (q.get('soft')) { // no graphics chip here: draw the 3D slowly in JavaScript,
 if (q.get('view')) { const o = JSON.parse(localStorage.getItem('gg.opt') || '{}'); o.view = q.get('view'); localStorage.setItem('gg.opt', JSON.stringify(o)); }
 if (q.get('accounts')) (await import('./test-accounts.js')).install(q.get('accounts'));
 const lib = document.createElement('script'); lib.type = 'module'; lib.src = 'ui/app.js'; document.body.append(lib);
-if (q.get('scores')) document.head.append(Object.assign(document.createElement('style'), { textContent: '*{scrollbar-width:none}:focus{outline:0!important}' })); // for pictures
+if (q.get('scores') || q.has('show')) document.head.append(Object.assign(document.createElement('style'), { textContent: '*{scrollbar-width:none}:focus{outline:0!important}' })); // for pictures
 if (q.has('show')) (async () => { const $ = (id) => document.getElementById(id), wait = () => new Promise((r) => { setTimeout(r, 200); }); while (!$('hit')?.onclick || $('home').hidden) await wait(); document.querySelector('[data-tab=roundsBox]').click(); await wait(); if (q.get('show') === 'hit') $('hit').click(); if (q.get('show') === 'round') $('roundsList').querySelector('button').click(); })();
 if (q.has('setup')) (async () => { let b; while (!(b = document.querySelector('#top1 .hero .bb-btn-primary')) || document.getElementById('home').hidden || b.textContent !== 'Play') await new Promise((r) => { setTimeout(r, 100); }); b.click(); })();
 if (q.get('with')) (async () => { // &with=Ann,Bo puts friends on the round, the way a person does

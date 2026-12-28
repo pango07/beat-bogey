@@ -30,7 +30,7 @@ export class Hitting {
 
   /* ---------- on the Rounds tab, and in one round ---------- */
   card() {
-    const S = hitting(this.list(), this.io.typed()), d = S.drives, best = S.clubs.filter((c) => c.n >= ENOUGH && /iron/.test(c.name)).sort((a, b) => b.n - a.n)[0];
+    const S = hitting(this.list(), this.io.typed()), d = S.drives, best = S.clubs.filter((c) => c.n >= ENOUGH && /iron/.test(c.name)).sort((a, b) => (b.name === '7 iron') - (a.name === '7 iron') || b.n - a.n)[0];
     $('hit').replaceChildren(el('span', { className: 'num', textContent: d.n ? d.yards : '–' }), el('span', {}, el('b', { textContent: 'How far you hit it' }), el('small', { textContent: d.n ? `${d.n >= ENOUGH ? 'Your usual drive' : `Your drives so far, ${d.n}`}.${best ? ` ${best.name}: ${best.yards}.` : ''}` : S.clubs.length ? 'See your irons and wedges.' : 'Your drives and irons, measured as you play.' })));
   }
   /** One round's shots, hole by hole, each a button to say its club. Only on the device that was there. */
@@ -41,7 +41,7 @@ export class Hitting {
       const more = el('details', { open: shown }, el('summary', { textContent: bare ? `Your shots. ${bare === list.length ? 'Say which clubs' : `${bare} without a club`}` : 'Your shots' }), el('dl', { className: 'shots' }, ...Object.entries(by).map(([n, l]) => el('div', {}, el('dt', { textContent: `Hole ${n}` }), el('dd', {}, ...l.map((h) => {
         const b = btn('', () => this.ask(`Hole ${n}, ${h.i === 1 ? 'tee shot' : `shot ${h.i}`}. ${h.about ? 'About ' : ''}${h.yards} yards`, h.club, (c) => { this.io.hit(r.id, h.hole, h.i, c); paint(); this.card(); })); b.append(el('b', { textContent: h.skip ? '–' : `${h.about ? '~' : ''}${h.yards}` }), el('small', { textContent: h.club ? label(h.club) : 'Club?' })); b.className = h.club ? '' : 'bare'; b.setAttribute('aria-label', `Hole ${n}, ${h.i === 1 ? 'tee shot' : `shot ${h.i}`}, ${h.yards} yards, ${h.club || 'no club yet'}`); return b;
       }))))), el('p', { className: 'fine', textContent: `Tap a shot to say its club.${list.some((h) => h.about) ? ' ~ means the app filled in one end.' : ''} These stay on this device.` })); more.addEventListener('toggle', () => { shown = more.open; });
-      box.replaceChildren(el('h3', { textContent: 'How far you hit it' }), ...(d.n ? [el('p', { className: 'lead', textContent: d.n === 1 ? `One drive measured, ${d.yards} yards.` : `${s(d.n, 'drive')}, ${d.yards} in the middle, ${d.best} the longest.` })] : []), ...(iron.length ? [el('p', { textContent: `${iron.join(', ')}.` })] : []), more, btn('See all your distances', () => this.open(), 'bb-btn wide'));
+      box.replaceChildren(el('h3', { textContent: 'How far you hit it' }), ...(d.n ? [el('p', { className: 'lead', textContent: d.n === 1 ? `One drive measured, ${d.yards} yards.` : `${s(d.n, 'drive')}. The usual one went ${d.yards}, the longest ${d.best}.` })] : []), ...(iron.length ? [el('p', { textContent: `${iron.join(', ')}.` })] : []), more, btn('See all your distances', () => this.open(), 'bb-btn wide'));
     }; paint(); return box;
   }
 
@@ -57,7 +57,7 @@ export class Hitting {
     const box = el('section', { className: 'drives' }, el('h3', { textContent: 'Drives' })); if (!d.n) { box.append(el('p', { textContent: d.all.length ? `No full drive measured here. ${leftOut(d)}` : 'No drives measured here. They come from your tee shots on par 4s and 5s.' })); return box; }
     const sure = d.n >= ENOUGH; box.append(el('div', { className: 'big' }, el('b', { textContent: d.yards }), el('span', { textContent: d.n === 1 ? 'yards, one drive' : sure ? 'yards, your usual drive' : `yards, ${d.n} drives so far` })));
     if (sure) box.append(el('dl', { className: 'facts' }, ...[['Longest', d.best], ['Most go', `${d.lo} to ${d.hi}`], ['Counted', d.n]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v })))));
-    if (d.n > 1) box.append(this.strip(d)); const note = [leftOut(d), d.bare && d.bare < d.n ? `${d.bare} of these ${d.bare === 1 ? 'is a tee shot' : 'are tee shots'} on par 4s and 5s with no club picked.` : d.bare ? 'These are your tee shots on par 4s and 5s.' : ''].filter(Boolean).join(' '); if (note) box.append(el('p', { className: 'fine', textContent: note })); return box;
+    if (d.n > 1) box.append(this.strip(d)); const note = [d.bare && d.bare < d.n ? `${s(d.bare, 'tee shot')} with no club picked ${d.bare === 1 ? 'is' : 'are'} in here too.` : d.bare ? 'These are your tee shots on par 4s and 5s.' : '', leftOut(d)].filter(Boolean).join(' '); if (note) box.append(el('p', { className: 'fine', textContent: note })); return box;
   }
   /** Your last 20 drives where they finished, seen from the side of the fairway. Tap one to read it. */
   strip(d) {
@@ -74,7 +74,7 @@ export class Hitting {
     const top = Math.max(...S.clubs.map((c) => c.best || 0), 100), low = Math.max(0, Math.min(...S.clubs.flatMap((c) => [...c.used].map((h) => h.yards)), top) - 25), x = (v) => ((v - low) / (top - low)) * 100;
     return GROUPS.map(([title, names]) => [title, S.clubs.filter((c) => names.includes(c.name))]).filter(([, l]) => l.length).map(([title, l]) => el('section', { className: 'ladder' }, el('h3', { textContent: title }), el('ul', {}, ...l.map((c) => {
       const sure = c.n >= ENOUGH, on = this.open1 === c.name, bar = el('span', { className: 'range' }); bar.setAttribute('aria-hidden', 'true'); const put = (cls, left, width) => { const i = el('i', { className: cls }); i.style.left = `${left}%`; if (width !== undefined) i.style.width = `${width}%`; bar.append(i); };
-      if (sure) { put('span', x(c.lo), Math.max(1.5, x(c.hi) - x(c.lo))); put('ball', x(c.yards)); } else for (const h of c.used) put('ball one', x(h.yards));
+      if (sure) { put('span', x(c.lo), Math.max(1.5, x(c.hi) - x(c.lo))); put('mid', x(c.yards)); } else for (const h of c.used) put('one', x(h.yards));
       const b = el('button', { type: 'button', onclick: () => { this.open1 = on ? '' : c.name; const at = $('hitBox').scrollTop; this.paint(); $('hitBox').scrollTop = at; } }, el('span', {}, el('b', { textContent: c.name }), el('small', { textContent: !c.n ? 'No full shot yet' : sure ? s(c.n, 'shot') : `${s(c.n, 'shot')} so far` })), bar, el('span', { className: `end num${sure ? '' : ' few'}`, textContent: c.n ? c.yards : '–' })); b.setAttribute('aria-expanded', on);
       return el('li', {}, b, on && el('div', { className: 'about' }, ...[sure ? `Most go ${c.lo} to ${c.hi}. Your longest is ${c.best}.` : c.n > 1 ? `So far: ${and([...c.used].sort((p, q) => q.yards - p.yards).map((h) => String(h.yards)))}. After ${ENOUGH} full shots you can lean on it.` : c.n ? `One full shot, so don’t lean on it yet. It takes ${ENOUGH}.` : '', leftOut(c), c.typed && `You typed ${c.typed} under My clubs. That’s how far it flies. This is where the ball stops, roll included.`].filter(Boolean).map((t) => el('p', { textContent: t }))));
     }))));

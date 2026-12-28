@@ -14,7 +14,7 @@ export function madeUp(pack, rounds, { bare = 0, said = 0.92, seed = 5 } = {}) {
       let p = spot(h, 0), k = 0, along = 0; s.tee(h.n, p, 2);
       while (k < 6 && dist(p, h.green.center) > 14) {
         const to = dist(p, h.green.center) / yd, tee = !k && h.par >= 4, best = (l) => l.find((c) => REAL[c] <= to + 4) || 'Sand wedge', club = tee ? (h.length / yd < 330 || R() < 0.1 ? '3 wood' : 'Driver') : best(CLUBS.slice(1).filter((c) => REAL[c]));
-        const part = to < REAL['Sand wedge'] - 4, bad = !part && R() < 0.14, go = part ? to * (1 + 0.12 * n()) : REAL[club] * (bad ? 0.35 + 0.4 * R() : 1 + 0.045 * n()); along = Math.min(h.length + 6, along + go * yd); k++;
+        const part = to < REAL['Sand wedge'] - 4, bad = !part && R() < 0.14, go = part ? to * (1 + 0.12 * n()) : REAL[club] * (bad ? 0.35 + 0.4 * R() : 1 + 0.065 * n()); along = Math.min(h.length + 6, along + go * yd); k++;
         const q = spot(h, along, along > h.length - 25 ? n() * 5 : n() * 9), m = [q[0] + wobble(), q[1] + wobble()]; if (s.mark(h.n, m) && i >= bare && R() < said) s.hit(h.n, s.spots(h.n).length - 1, codeOf(club)); p = m; if (s.log[h.n].done) break;
       }
     } return { course: r.course, day: r.day, at: r.at, round: r.id, holes: freeze(s.log, pack.origin) };
