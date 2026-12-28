@@ -20,7 +20,7 @@ import { ShotTracker } from './shots.js';
 import { TeePicker } from './tees.js';
 import { teeSpot } from '../core/tees.js';
 import { Saved, readPart, keptPars } from './saved.js';
-import { Library, find, order, miles as milesTo, area, still, forecasts } from '../core/library.js';
+import { Library, find, order, miles as milesTo, area, still, forecasts, recent, addedOn } from '../core/library.js';
 import { windOnShot, windAt, bearing, compassName } from '../core/wind.js';
 import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.js';
 import * as move from './move.js';
@@ -176,7 +176,7 @@ function paintTab() {
   if (tab === 'tabPlay') paintHome(); else if (tab === 'roundsBox') book.paint(); else if (tab === 'boardBox') account.paintBoard(); else paintMe();
 }
 /** Courses somebody asked for that aren't in yet: requests.js. */
-const asks = new Requests({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
+const asks = new Requests({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
 /** Brings saved courses up to date when the library has a better copy. */
 function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
 let noFix = ''; // why Near me didn't work
@@ -228,15 +228,23 @@ function openCourse(c) {
 }
 
 /* ---------- picking a course ---------- */
-async function openLibrary() { S.pack = S.course = null; screen('library'); shown = 20; noFix = ''; lookAround(); await load(); paintLibrary(); locate(false); }
+let allNew = false; // every recently added course, not just the first three
+async function openLibrary() { S.pack = S.course = null; screen('library'); shown = 20; allNew = false; noFix = ''; lookAround(); await load(); paintLibrary(); locate(false); }
 $('libBack').onclick = () => home();
+/** One course with its button: Get, or Play once it's saved. line: what to say under the name in place of the usual. */
+function courseRow(c, { line, className = '', quiet } = {}) {
+  const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => play(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
+  return el('li', { className }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', {}, ...(line || [[c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ')])), el('span', { className: 'end' }, b, quiet), ...lack(c), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
+}
+/** Above the list until you search: what you asked for that's in now, then what's new. Says whether there was anything. */
+function paintTop(text) {
+  const mine = text ? [] : asks.inRows(), all = text ? [] : recent(own, Date.now()).filter((c) => !mine.some((x) => x.c === c)), news = allNew ? all : all.slice(0, 3), part = (title, rows, more) => rows.length > 0 && el('section', {}, el('h2', { className: 'bb-h2', textContent: title }), el('ul', { className: 'list' }, ...rows), more);
+  const parts = [part('Your requests', mine.map((x) => x.row)), part('Recently added', news.map((c) => courseRow(c, { line: [[c.city, away(c), addedOn(c, Date.now())].filter(Boolean).join('. ')] })), all.length > news.length && btn(`Show all ${all.length} new ones`, () => { allNew = true; paintLibrary(); }, 'bb-btn-quiet bb-btn wide'))].filter(Boolean);
+  $('topList').replaceChildren(...parts); return parts.length > 0;
+}
 function paintLibrary() {
   const text = $('find').value.trim(), spot = here || area(guess, courses), wait = !text && !here && (guessing || (!!guess && library.state === 'none')), hits = wait ? [] : order(find(courses, text), spot), late = text ? still(find(library.wait, text), courses) : [], near = text && !hits.length && !late.length && !wait ? asks.near(text, spot) : [], list = near.length ? near : [...hits, ...order(late, spot)];
-  $('found').replaceChildren(...list.slice(0, shown).map((c) => {
-    if (c.why) return asks.row(c);
-    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => play(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
-    return el('li', {}, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', { textContent: [c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ') }), el('span', { className: 'end' }, b), ...lack(c), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
-  }));
+  $('found').replaceChildren(...list.slice(0, shown).map((c) => (c.why ? asks.row(c) : courseRow(c)))); const above = paintTop(text); $('allHead').hidden = !above || !list.length;
   $('nothing').hidden = !text || !!(hits.length || late.length); $('nothing').textContent = near.length ? `Nothing called “${text}”. Is it one of these?` : `No course called “${text}” yet.`; asks.paintBar(text, hits.length + late.length, near.length); $('near').hidden = !!here || !navigator.geolocation;
   const n = own.length + library.ready.length; $('restNote').textContent = wait ? 'Finding courses around you.' : `${noFix || (here || text ? '' : spot ? `Starting ${spot.city ? `around ${spot.city}` : 'in your area'}, a guess from your connection. Tap Near me for the closest. ` : navigator.geolocation ? 'Tap Near me to see the closest first. ' : '')}${n > own.length ? `${n.toLocaleString()} courses. ` : library.state === 'missing' ? 'The full list needs signal the first time. ' : ''}Get one on Wi-Fi and it works with no signal.`;
   $('showMore').hidden = list.length <= shown; $('showMore').textContent = `Show more of ${list.length.toLocaleString()}`; $('landCount').textContent = `${n.toLocaleString()} courses`;
