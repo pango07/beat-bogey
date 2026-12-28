@@ -1,21 +1,21 @@
 # What the app keeps on the device
 
-For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.js` sends for a signed-in player (rounds, clubs, a few settings), a round someone chose to share with friends ([FRIENDS.md](FRIENDS.md)), the courses they request ([REQUESTS.md](REQUESTS.md)), [what they think of the app](DEPLOY.md#what-players-think-of-it), and the events and player count in [TRACKING.md](TRACKING.md).
+For anyone changing the screens: these names and shapes are on people's phones already. Keep them, or read the old one and carry it over. Nothing here is encrypted, and none of it leaves the device except what `ui/account.ts` sends for a signed-in player (rounds, clubs, a few settings), a round someone chose to share with friends ([FRIENDS.md](FRIENDS.md)), the courses they request ([REQUESTS.md](REQUESTS.md)), [what they think of the app](DEPLOY.md#what-players-think-of-it), and the events and player count in [TRACKING.md](TRACKING.md).
 
-Storage belongs to one web address. The app's first address, `golf-gps-seven.vercel.app`, and `www.beatbogey.com` each have their own. `ui/move.js` offers to carry rounds, clubs and the list of saved courses over in a link, and asks on the new side before adding them.
+Storage belongs to one web address. The app's first address, `golf-gps-seven.vercel.app`, and `www.beatbogey.com` each have their own. `ui/move.ts` offers to carry rounds, clubs and the list of saved courses over in a link, and asks on the new side before adding them.
 
 ## localStorage
 
-Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are PostHog's. `store` at the top of `ui/app.js` reads and writes them.
+Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are PostHog's. `store` at the top of `ui/app.ts` reads and writes them.
 
 | Key | What | Shape |
 |---|---|---|
 | `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, real, plan, view }`, `view` is `tabletop`, `behind` or `book` |
-| `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, nine?, from?, skip?, hide?, edited, synced? }]`, see `core/rounds.js` and [SETUP.md](SETUP.md). `edited` differing from `synced` means not sent yet |
-| `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.js` |
+| `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, nine?, from?, skip?, hide?, edited, synced? }]`, see `core/rounds.ts` and [SETUP.md](SETUP.md). `edited` differing from `synced` means not sent yet |
+| `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.ts` |
 | `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |
-| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?, club?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. The club is what the shot that ended there was hit with, once they said: `"D"`, `"7i"`, `"PW"`, see `CODES` in `core/clubs.js`. With a club, flags is always there, `0` for none. See `core/shots.js` and [HITTING.md](HITTING.md) |
-| `gg.groups` | Cards with friends on them, the last 150. [FRIENDS.md](FRIENDS.md). `me` is my player, `dev` this phone's number in that group, `round` my own round, `code` there once it's shared, `dirty` when something hasn't gone out. Dropped with their round, and all of them on sign-out | see the top of `core/group.js`, plus `{ me, dev, round?, done?, code?, made?, seen?, dirty?, ended? }` |
+| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?, club?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. The club is what the shot that ended there was hit with, once they said: `"D"`, `"7i"`, `"PW"`, see `CODES` in `core/clubs.ts`. With a club, flags is always there, `0` for none. See `core/shots.ts` and [HITTING.md](HITTING.md) |
+| `gg.groups` | Cards with friends on them, the last 150. [FRIENDS.md](FRIENDS.md). `me` is my player, `dev` this phone's number in that group, `round` my own round, `code` there once it's shared, `dirty` when something hasn't gone out. Dropped with their round, and all of them on sign-out | see the top of `core/group.ts`, plus `{ me, dev, round?, done?, code?, made?, seen?, dirty?, ended? }` |
 | `gg.friends`, `gg.myname` | Names typed before, to add with one tap, and my own name on a shared card | `["Ann"]`, `"Jo"` |
 | `gg.join` | A code from a link that hasn't been used yet | `"K7RM2P"` |
 | `gg.asks` | Courses they requested, up to 30, and a random number used for nothing else. `dirty` while something hasn't gone out. A course leaves the list when it's in the app and they've seen that. Stays on sign-out, because it isn't tied to an account. [REQUESTS.md](REQUESTS.md) | `{ id, list: [{ name, city, lat?, lon?, at }], dirty }` |
@@ -39,10 +39,10 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.push` | Notifications switched on for this phone | `{ kinds: ["news"], endpoint, at }` |
 | `gg.news` | Messages from the owner, when the newest one closed was sent, and `off` when they don't want them on the Play screen | `{ list, seen, off? }` |
 | `gg.draft` | The owner's unsent message. Gone on sign-out | `{ title, body, link }` |
-| `gg.growth` | The owner's growth page as last seen. Gone on sign-out | see `ui/growth.js` |
+| `gg.growth` | The owner's growth page as last seen. Gone on sign-out | see `ui/growth.ts` |
 | `gg.first` | What first brought this person: the link's tags, or the kind of site. On an iPhone's home screen, also the PostHog number that came from the browser. Gone when Analytics is switched off. [TRACKING.md](TRACKING.md) | `{ source, medium, campaign, ad, at, id? }` |
 | `gg.later` | Things to count once there's a signal, the last 50. [TRACKING.md](TRACKING.md) | `[{ name, details, at }]` |
-| `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.js` |
+| `gg.me`, `gg.gone`, `gg.boards` | Who is signed in, rounds deleted but not told to the server yet, the last leaderboards | see `ui/account.ts` |
 
 ## Cookies
 
@@ -52,11 +52,11 @@ Besides the login, there are only these, and only on iPhones and iPads: `bb_go` 
 
 | Cache | What | Cleared by |
 |---|---|---|
-| `golf-gps-<version>` | The app itself, listed in `sw.js` by `tools/stamp.mjs` | the next version |
-| `golf-courses` | Courses the player saved. `ui/saved.js` | only the player |
-| `golf-library` | The library's two lists. `core/library.js` | replaced when a newer one is fetched |
+| `golf-gps-<version>` | The app itself, listed in `sw.js` by `tools/offline.ts`, which makes that file from `lib/sw.ts` | the next version |
+| `golf-courses` | Courses the player saved. `ui/saved.ts` | only the player |
+| `golf-library` | The library's two lists. `core/library.ts` | replaced when a newer one is fetched |
 
-A new file under `public/` reaches offline players only after `node tools/stamp.mjs`. `public/library/` is left out on purpose, because players save courses one at a time.
+`tools/offline.ts` runs in every build (`next.config.ts`). It takes the list from what Next made and from `public/`, so a new file gets there by itself. The same code always gives the same version, so nobody is asked to update for nothing. `public/library/` is left out on purpose, because players save courses one at a time.
 
 ## Playing without an account
 
@@ -64,7 +64,7 @@ Already how it works: rounds live in `gg.rounds` and stay until the player delet
 
 ## What the handicap uses
 
-- It's our own math, `METHOD = 'own'` in `core/handicap.js`: strokes over the course rating, then the average of the better half of the last 20 rounds.
+- It's our own math, `METHOD = 'own'` in `core/handicap.ts`: strokes over the course rating, then the average of the better half of the last 20 rounds.
 - Ratings aren't in the course files, and there is no free, open source for them. The player types one from the card (`gg.tees`), and the round keeps a copy.
 - Without one, a round is measured against par, which is rougher.
 - Pars can be corrected on the scorecard (`gg.pars`), because about one library course in eight has a wrong one. `si` (stroke index) is missing on some; the estimate then spreads strokes evenly.
@@ -75,4 +75,4 @@ Already how it works: rounds live in `gg.rounds` and stay until the player delet
 
 ## Where course files live
 
-`public/courses/` and `public/scenes/` hold the 28 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because all of it is over 3 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). `VERSION` in `tools/courses.mjs` names the exact version the app gets, so putting an older app back brings its courses back too. `base` in `catalog.json` lets them live at another address later without a new app.
+`public/courses/` and `public/scenes/` hold the 28 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because all of it is over 3 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). `VERSION` in `tools/courses.ts` names the exact version the app gets, so putting an older app back brings its courses back too. `base` in `catalog.json` lets them live at another address later without a new app.

@@ -7,7 +7,7 @@ for l in open(lib.rstrip('/')+'.jsonl'): d=json.loads(l); R[d['id']]=d
 NAMES=json.load(open(work+'/names.json')); FAULT=json.load(open(lib.rstrip('/')+'.bad.json')); rows=[]; keep={'catalog.json','waiting.json'}
 for i,d in sorted(R.items()):
     if 'row' in d and st and d['row'][2][-2:] not in st: continue
-    if 'row' in d and i not in FAULT: raise SystemExit('run check.mjs first: '+i)
+    if 'row' in d and i not in FAULT: raise SystemExit('run check.ts first: '+i)
     if 'row' in d and FAULT[i]: d.clear(); d.update(why='check'); continue
     if 'row' not in d: continue
     c=json.load(open(f'{lib}/{i}.json')); c['name']=d['row'][1]=NAMES.get(i,c['name'])

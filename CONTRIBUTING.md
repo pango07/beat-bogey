@@ -29,35 +29,40 @@ When the map lacks only the hole lines, a course can also be [drawn by hand](too
 ```
 npm install
 npm run dev      # http://localhost:4173
-npm test         # takes a few seconds
+npm test         # builds it and checks it, in about a minute
 ```
 
-There's no framework and nothing to compile. Edit a file, refresh, look.
+It's a [Next.js](https://nextjs.org) app in TypeScript. Edit a file and the page refreshes.
+
+Every page and pop-up is a React component that's made ahead of time, so what's on the screen costs a phone no JavaScript. The app itself, the map, the GPS and the scores, is plain TypeScript in `lib/`. It starts once the page is up (`app/(app)/boot.tsx`) and finds its places on the screen by their `id`, so keep those.
 
 | Where | What |
 | --- | --- |
-| `public/core/` | The golf: distances, slope, wind, clubs, handicap, which hole you're on. Plain logic, no browser. |
-| `public/ui/` | The screens. `app.js` runs them. |
+| `app/` | The pages, one folder for each address, and `/api`. |
+| `components/` | What's on the screens. |
+| `styles/` | How it all looks. |
+| `lib/core/` | The golf: distances, slope, wind, clubs, handicap, which hole you're on. Plain logic, no browser. |
+| `lib/ui/` | What the screens do. `app.ts` runs them. |
+| `lib/testing/` | The test pages below. |
 | `public/courses/`, `public/scenes/` | The 28 courses that come with the code, and their 3D ground. |
 | `public/library/` | Courses you downloaded. Git ignores it. |
-| `server/`, `api/` | Accounts and leaderboards. The app works without them. |
+| `server/` | Accounts and leaderboards. The app works without them. |
 | `tools/` | Builds the course files and the offline file list. |
 | `test/` | The tests. |
 
 More detail: [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [the home screen guide](docs/HOME_SCREEN.md), [setting up a round](docs/SETUP.md), [how far you hit it](docs/HITTING.md), [the game plan, club tips and recap](docs/COACH.md), [playing with friends](docs/FRIENDS.md), [requesting a course](docs/REQUESTS.md), [picking your tees](docs/TEES.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
 
-**See a round without leaving your desk:** `http://localhost:4173/test-gps.html?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second. `&tees=White:6104` picks tees first. `&practice=1` is a practice round, and `&steps=` plays it.
+**See a round without leaving your desk:** `http://localhost:4173/test-gps?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second. `&tees=White:6104` picks tees first. `&practice=1` is a practice round, and `&steps=` plays it.
 
-**See a round with friends:** on a copy with a database, `/test-friends.html` puts three phones side by side that share one. Adding `?run=1` plays a whole round on them and checks it, signal loss included.
+**See a round with friends:** on a copy with a database, `/test-friends` puts three phones side by side that share one. Adding `?run=1` plays a whole round on them and checks it, signal loss included.
 
-**See what gets counted:** `http://localhost:4173/test-count.html` runs the app and shows each thing PostHog and Meta would get, without sending it. The rules are in [docs/TRACKING.md](docs/TRACKING.md).
+**See what gets counted:** `http://localhost:4173/test-count` runs the app and shows each thing PostHog and Meta would get, without sending it. The rules are in [docs/TRACKING.md](docs/TRACKING.md).
 
 **Working on accounts:** copy `.env.example` to `.env`, point it at an empty Postgres database, then run `npm run db` and `npm run dev`. To test them, run `TEST_DATABASE_URL=postgres://... npm test`. Give the tests a database of their own, because they clear it.
 
 ### Before you send a pull request
 
-- Run `npm test`.
-- Commit `public/sw.js` if it changed. It's the list of files that work offline.
+- Run `npm test` and `npm run types`.
 - Keep a hole on screen simple: one big number, few buttons, readable in the sun.
 - Phones already have rounds saved on them. Read [docs/STORAGE.md](docs/STORAGE.md) before you rename anything stored.
 - Changing a yardage? Say how you checked it.

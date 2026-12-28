@@ -11,19 +11,40 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "npm run ready && node --env-file-if-exists=.env server/dev.js",
-    "test": "npm run ready && node --test --test-force-exit test/*.test.js",
-    "courses": "node tools/courses.mjs",
-    "db": "node --env-file-if-exists=.env server/migrate.js",
-    "build": "node tools/courses.mjs && node tools/count.mjs --build && node tools/stamp.mjs && node server/migrate.js && node server/check.js",
-    "ready": "node tools/courses.mjs --quiet && node tools/count.mjs && node tools/stamp.mjs"
+    "dev": "npm run ready && next dev -p 4173",
+    "build": "node tools/courses.ts && node tools/count.ts --build && node tools/stamp.ts && next build && node server/migrate.ts && node server/check.ts",
+    "start": "next start -p 4173",
+    "test": "npm run ready && next build && node --test --test-force-exit test/*.test.ts",
+    "types": "next typegen && tsc",
+    "courses": "node tools/courses.ts",
+    "db": "node --env-file-if-exists=.env server/migrate.ts",
+    "ready": "node tools/courses.ts --quiet && node tools/count.ts && node tools/stamp.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.32",
+    "next": "^16.5.3",
     "pg": "^8.23.1",
-    "posthog-js": "1.467.13"
+    "posthog-js": "1.467.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.160.0"
   },
   "engines": {
-    "node": ">=22.9"
-  }
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.160.0",
+    "typescript": "^7.1.2"
+  },
+  "browserslist": [
+    "chrome 97",
+    "edge 97",
+    "firefox 104",
+    "safari 15.4",
+    "ios_saf 15.4"
+  ]
 }

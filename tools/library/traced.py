@@ -1,6 +1,6 @@
 """Builds a course that was drawn by hand, from a GeoJSON in traced/, straight into the app's public folder.
   traced.py ID NAME CITY PUBLIC
-Tags are OpenStreetMap's: golf=green, tee and hole with ref, and par and handicap on the hole. Run build_index.py and stamp.mjs after it.
+Tags are OpenStreetMap's: golf=green, tee and hole with ref, and par and handicap on the hole. Run build_index.py and stamp.ts after it.
 Lines run from the first tee of each hole, the one the scorecard is measured from, to the middle of the green. SURVEY says which 1 m tiles to read, so none of the library's big downloads are needed.
 A tee can say its colors, like tee=black;blue. Those go in tees.json, so run this after tees.py, which starts that file over."""
 import sys,os,json,math,collections,shapely

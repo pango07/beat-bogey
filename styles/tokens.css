@@ -1,0 +1,49 @@
+/* Beat Bogey tokens. */
+@font-face{font-family:Kanit;font-style:italic;font-weight:800;font-display:swap;src:url(/fonts/kanit-latin-800-italic.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(/fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(/fonts/barlow-latin-700-normal.woff2) format("woff2")}
+:root{
+  /* raw colors: the same in light and dark */
+  --bb-orange:#ff5b1f;      /* the logo's outline. Primary button, the thing to do next */
+  --bb-orange-edge:#c23e13; /* the logo's 3D edge. The edge under orange buttons, never text */
+  --bb-orange-deep:#b83200; /* orange as text or links on white */
+  --bb-ink:#0b1f17;         /* the dark green behind the logo. Text, outlines, splash, start screen */
+  --bb-white:#ffffff;
+  --bb-fairway:#1e9e54;     /* scenery, saved, GPS good (as a dot, with a word) */
+  --bb-fairway-deep:#0a6b35;/* green as text on white */
+  --bb-pin:#ffc91f;         /* eagle, warnings, simulated */
+  --bb-water:#1667c7;       /* you on the map, water */
+  --bb-sand:#f4d58d;        /* bunkers */
+  --bb-red:#c8102e;         /* delete, errors */
+
+  /* roles: use these in the app */
+  --bb-bg:#ffffff; --bb-surface:#edf3ee; --bb-text:#0b1f17; --bb-text-soft:#3e5148;
+  --bb-line:#c6d2ca; --bb-outline:#0b1f17; --bb-edge:#0b1f17;
+  --bb-primary:var(--bb-orange); --bb-on-primary:var(--bb-ink);
+  --bb-link:var(--bb-orange-deep); --bb-good:var(--bb-fairway-deep); --bb-bad:var(--bb-red); --bb-focus:var(--bb-water);
+
+  /* type */
+  --bb-display:italic 800 1em/1 Kanit,"Barlow Condensed",sans-serif; /* titles and buttons */
+  --bb-font-display:Kanit,"Barlow Condensed",system-ui,sans-serif;
+  --bb-font-number:"Barlow Condensed","Arial Narrow",sans-serif;
+  --bb-font-text:Barlow,system-ui,sans-serif;
+  --bb-t-title:clamp(34px,9vw,64px); --bb-t-h2:28px; --bb-t-h3:22px; --bb-t-button:21px; --bb-t-body:17px; --bb-t-label:15px;
+  --bb-n-hero:clamp(96px,30vw,200px); /* middle of the green */
+  --bb-n-side:clamp(52px,15vw,104px); /* front and back */
+  --bb-n-tag:29px;                    /* distance tags on the map */
+
+  /* space and shape */
+  --bb-1:4px; --bb-2:8px; --bb-3:12px; --bb-4:16px; --bb-5:24px; --bb-6:32px; --bb-7:48px; --bb-8:64px;
+  --bb-r-s:8px; --bb-r-m:12px; --bb-r-l:20px; --bb-stroke:2.5px; --bb-press:5px;
+  --bb-tap:56px; --bb-tap-primary:64px;
+  --bb-fast:90ms; --bb-pop:220ms cubic-bezier(.2,1.6,.4,1);
+}
+/* early light, dusk and the dark setting. Sunlight uses the light set. */
+:root.dark,.bb-dark{
+  --bb-bg:#0b1f17; --bb-surface:#17342a; --bb-text:#ffffff; --bb-text-soft:#c3d2c9;
+  --bb-line:#35544a; --bb-outline:#ffffff; --bb-edge:#06120d;
+  --bb-link:#ffa06b; --bb-good:#6fd58f; --bb-bad:#ff8a80; --bb-focus:#8dbcff;
+}

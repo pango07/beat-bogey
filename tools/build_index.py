@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List every course in public/courses in its index.json. Run stamp.mjs after it, which adds versions and sizes.
+"""List every course in public/courses in its index.json. Run stamp.ts after it, which adds versions and sizes.
 
 A course that wasn't in the list before gets the time as `added`, and the app shows it under "Recently added" for 60 days.
 One that was keeps what it had, so rebuilding a course doesn't make it new again."""

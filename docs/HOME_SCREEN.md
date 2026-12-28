@@ -1,6 +1,6 @@
 # Getting it onto a phone's home screen
 
-Beat Bogey is a website that can live on the home screen, where it opens full screen like any app. On Android one button does it. On an iPhone the person has to do it by hand, from Safari's own menus, and no page can press those for them. `public/ui/phone.js` shows the guide and `public/core/phone.js` holds the steps.
+Beat Bogey is a website that can live on the home screen, where it opens full screen like any app. On Android one button does it. On an iPhone the person has to do it by hand, from Safari's own menus, and no page can press those for them. `lib/ui/phone.ts` shows the guide and `lib/core/phone.ts` holds the steps.
 
 ## When it shows
 
@@ -45,7 +45,7 @@ People pick where Safari's address sits (Settings, Apps, Safari: Compact, Bottom
 
 Two projects measured the same numbers in the simulator ([one](https://github.com/vinenastudio/knobs/pull/42), [two](https://github.com/teenxgrailed/needt/pull/403)). A screenshot from a real 393 x 852 iPhone with the address at the top has 119 above the page and 92 below, so 211. The simulator's 214 is the same with a status bar 3 taller.
 
-`bars()` in `public/core/phone.js` only answers when both numbers fit with room to spare. Otherwise the guide shows three pictures and asks "What's at the bottom of your screen?" That's what happens on phones with a home button, folding phones, zoomed pages, very large text, bars that have folded away, and Top or Bottom on iOS 27. The arrow only shows in Safari on an iPhone. Held sideways, where Safari moves everything, the guide asks to turn the phone upright.
+`bars()` in `lib/core/phone.ts` only answers when both numbers fit with room to spare. Otherwise the guide shows three pictures and asks "What's at the bottom of your screen?" That's what happens on phones with a home button, folding phones, zoomed pages, very large text, bars that have folded away, and Top or Bottom on iOS 27. The arrow only shows in Safari on an iPhone. Held sideways, where Safari moves everything, the guide asks to turn the phone upright.
 
 - Safari's version comes from `Version/27` in the user agent. The "iPhone OS" number there stopped at 18.
 - "I don't see Share" goes to those three pictures, then to bringing back bars that have folded away.
@@ -59,9 +59,9 @@ Sources, checked December 26, 2026: Apple's iPhone User Guide ([Turn a website i
 
 On Android the two share storage, so there's nothing to do.
 
-On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `public/ui/carry.js` puts the rest in cookies too: rounds, clubs, shots, settings, corrections, the list of saved courses, the last five cards with friends, and the numbers from [our own count](TRACKING.md#our-own-count) and [PostHog](TRACKING.md#one-person-from-the-ad-to-the-round).
+On an iPhone, from iOS 17.2, a new home screen app gets [a copy of the browser's cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) and nothing else. So a login carries over by itself, and `lib/ui/carry.ts` puts the rest in cookies too: rounds, clubs, shots, settings, corrections, the list of saved courses, the last five cards with friends, and the numbers from [our own count](TRACKING.md#our-own-count) and [PostHog](TRACKING.md#one-person-from-the-ad-to-the-round).
 
-- Those cookies belong to `carry.html` alone. The app opens that page out of sight once the service worker has it stored, so the request never leaves the phone and the server never gets the scores.
+- Those cookies belong to `/carry` alone. That page only exists on the phone. The service worker makes it, and the app opens it out of sight after that, so nothing asks the server for it and the server never gets the scores. A browser that still has the site from before Next.js leaves them for `/carry.html`, so the app looks there second.
 - One small cookie, `bb_go`, goes with every request. It holds the cookie settings and how many pieces there are.
 - They last a week and are cleared once they've been read, or on sign-out. The browser keeps its own copy of everything.
 - There's room for about 30 KB. Old shots are left behind first, then the oldest rounds past the last 300.
@@ -71,4 +71,4 @@ Before iOS 17.2 nothing comes along, and the guide says so.
 
 ## Trying it
 
-`/test-phone.html?as=menu&open=1` runs the app as if on an iPhone with iOS 27. Add `&layout=top`, `bottom`, `compact` or `none` to draw Safari's bars and take the room they take. The top of that file lists the other phones, larger text, made-up rounds and opening from the home screen. It can't show Safari's own menus. Those need a real phone.
+`/test-phone?as=menu&open=1` runs the app as if on an iPhone with iOS 27. Add `&layout=top`, `bottom`, `compact` or `none` to draw Safari's bars and take the room they take. The top of `lib/testing/phone.ts` lists the other phones, larger text, made-up rounds and opening from the home screen. It can't show Safari's own menus. Those need a real phone.

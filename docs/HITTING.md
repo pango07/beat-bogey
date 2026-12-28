@@ -2,11 +2,11 @@
 
 Rounds has a card that opens **How far you hit it**: your usual drive, and a number for every wood, iron and wedge. It comes from the shots measured on the course ([STORAGE.md](STORAGE.md), `gg.shots`), works with no signal, and nothing in it is sent anywhere.
 
-`public/core/hitting.js` has the sums and `public/ui/hitting.js` the screens. `test/hitting.test.js` plays a made-up player for 20 rounds, mishits, chips and GPS wobble included, and gets every club back to within 6 yards.
+`lib/core/hitting.ts` has the sums and `lib/ui/hitting.ts` the screens. `test/hitting.test.ts` plays a made-up player for 20 rounds, mishits, chips and GPS wobble included, and gets every club back to within 6 yards.
 
 ## The Record shot button
 
-One button, in the same place over the yardages from the tee until your ball is on the green. `ui/shots.js` draws it and `core/shots.js` decides.
+One button, in the same place over the yardages from the tee until your ball is on the green. `ui/shots.ts` draws it and `core/shots.ts` decides.
 
 | Where you are | The row says | A tap |
 | --- | --- | --- |

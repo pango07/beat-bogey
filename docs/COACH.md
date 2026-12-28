@@ -4,11 +4,11 @@ Three things that help somebody beat bogey. All of them are worked out on the ph
 
 | What | Sums | Screen |
 | --- | --- | --- |
-| [Game plan](#game-plan) | `core/plan.js` | `ui/plan.js` |
-| [Real distances](#real-distances) | `core/bag.js` | `ui/app.js` |
-| [Where the strokes went](#where-the-strokes-went) | `core/recap.js` | `ui/recap.js` |
+| [Game plan](#game-plan) | `core/plan.ts` | `ui/plan.ts` |
+| [Real distances](#real-distances) | `core/bag.ts` | `ui/app.ts` |
+| [Where the strokes went](#where-the-strokes-went) | `core/recap.ts` | `ui/recap.ts` |
 
-`test/coach.test.js` checks all three, the plan on every hole of every course in the repo.
+`test/coach.test.ts` checks all three, the plan on every hole of every course in the repo.
 
 ## Game plan
 

@@ -60,7 +60,7 @@ In the library the ground cells are 3 m with 5 cm units, the land around is 40 m
 
 `courses` rows, to keep a long list small: `[id, name, city, lat, lon, pars, yards, flight, kb, version, access?, lacks?]`. `pars` is one digit a hole. `flight` is empty where the survey gives no date. `city` ends in a US state, a Canadian province or a country's name. `version` is the start of the file's SHA-256, so an app can tell its saved copy is old. `base` goes in front of `library/<id>.json`, so the files can move to other storage without a new app. An id never changes once it's published, because scores hang on it.
 
-**With less.** Some courses are playable but the open map or the height survey has a gap. `lacks` says what the player goes without, in short codes with a space between, and the app shows it in words in the course list and again before they play (`missing()` in `core/pack.js`). A number is how many holes.
+**With less.** Some courses are playable but the open map or the height survey has a gap. `lacks` says what the player goes without, in short codes with a space between, and the app shows it in words in the course list and again before they play (`missing()` in `core/pack.ts`). A number is how many holes.
 
 | Code | What's missing | In the course file |
 | --- | --- | --- |
@@ -79,8 +79,8 @@ Their file says `golfopen/1`, which `loadPack` refuses. It has no `holes`. Inste
 | `greens` | `poly`, `center`, `grid`, as in a hole. `line` and `tees` when the map has a line that ends there. `n`, `par`, `si` in the few cases it has those. There can be more greens than holes, like one out of use |
 | `tees` | Tee boxes that belong to no line: `poly`, `c` |
 
-`slabs` has one outline a green, `null` where there's no line. The app cuts those itself once the player shows the tee. `core/numbering.js` turns the file and the player's numbers into an ordinary pack with holes, so nothing after it has to know. Pars are guessed from the length and shown as "Par 4?".
+`slabs` has one outline a green, `null` where there's no line. The app cuts those itself once the player shows the tee. `core/numbering.ts` turns the file and the player's numbers into an ordinary pack with holes, so nothing after it has to know. Pars are guessed from the length and shown as "Par 4?".
 
-`library/waiting.json` lists courses that aren't ready: `[name, city, lat, lon, reason]`. Reasons are `holes`, `numbers`, `greens`, `par`, `survey` and `check`; `core/library.js` has the words for each.
+`library/waiting.json` lists courses that aren't ready: `[name, city, lat, lon, reason]`. Reasons are `holes`, `numbers`, `greens`, `par`, `survey` and `check`; `core/library.ts` has the words for each.
 
-Read both with `core/library.js`. It is plain logic with no browser parts except `Library`, so it moves to Kotlin with the rest of `core/`.
+Read both with `core/library.ts`. It is plain logic with no browser parts except `Library`, so it moves to Kotlin with the rest of `core/`.
