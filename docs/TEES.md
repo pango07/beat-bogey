@@ -44,4 +44,6 @@ Those are courses somebody mapped with care. With only the back box left on ever
 
 `gg.teebox` on the device ([STORAGE.md](STORAGE.md)): the color in use and the numbers typed, never the boxes, so a rebuilt course is matched again by itself. Nothing is sent anywhere, and it takes no calls to the server. The course rating belongs to the tees too, so switching color puts that color's rating in its place.
 
+You can also pick them on the [setup screen](SETUP.md) before a round.
+
 With friends, each phone has its own tees. They aren't on the shared card.

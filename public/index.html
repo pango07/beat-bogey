@@ -254,6 +254,13 @@
   <div id="askBar"></div><p id="askSay" class="unseen" role="status"></p>
 </main>
 
+<!-- Between picking a course and playing it. ui/setup.js fills it in. -->
+<main id="setup" class="screen" hidden>
+  <header class="bar"><button id="setupBack" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h1 id="setupTitle" class="bb-title">Set up your round</h1></header>
+  <div id="setupBody"></div>
+  <div id="setupBar"><button id="setupGo" class="bb-btn bb-btn-primary wide"></button></div>
+</main>
+
 <main id="play" class="screen" hidden>
   <div id="stage">
     <canvas id="map" role="img" aria-label="Hole map"></canvas>
@@ -304,7 +311,7 @@
 </main>
 
 <dialog id="menu"><h2 class="bb-h2" id="menuTitle">Menu</h2>
-  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuNumber" class="bb-btn" hidden></button><button id="menuTees" class="bb-btn">Pick your tees</button><button id="menuFriends" class="bb-btn">Play with friends</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
+  <div class="stack"><button id="menuClose" class="bb-btn bb-btn-primary">Keep playing</button><button id="menuCard" class="bb-btn">Scorecard</button><button id="menuNumber" class="bb-btn" hidden></button><button id="menuSetup" class="bb-btn">Round setup</button><button id="menuTees" class="bb-btn">Pick your tees</button><button id="menuFriends" class="bb-btn">Play with friends</button><button id="menuShots" class="bb-btn">Shots on this hole</button><button id="menuClubs" class="bb-btn">My clubs</button><button id="menuSettings" class="bb-btn">Settings</button><button id="finish" class="bb-btn">Finish round</button><button id="leave" class="bb-btn-quiet bb-btn">Leave course</button></div>
 </dialog>
 <dialog id="settings"><h2 class="bb-h2">Settings</h2>
   <label><input type="checkbox" id="setPlays"><span><b>Uphill and downhill yardage</b><small>One yard of climb adds one yard.</small></span></label>

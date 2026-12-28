@@ -2,7 +2,7 @@
 // It all works on one phone with no signal. Once a round is shared the phones meet at server/party.js, and each keeps the whole card.
 // They don't ask all the time, because that keeps the database awake: a phone sends when a score changes, which also brings back everyone
 // else's, looks once more a little later, and looks when somebody opens the scorecard. docs/FRIENDS.md has the sums.
-import { MOST, NAME, brief, change, clean, codeOf, fresh, holeSays, holeWon, makeCode, merge, missing, neat, people, put, says, scoresOf, spaced, standing } from '../core/group.js';
+import { MOST, NAME, brief, change, clean, codeOf, fresh, holeSays, holeWon, holes as stretch, makeCode, merge, missing, neat, people, put, says, scoresOf, spaced, standing } from '../core/group.js';
 import { called, mark } from '../core/bogey.js';
 import { qr, path } from '../core/qr.js';
 import { $, btn, el, over, scoreMark } from './bits.js';
@@ -16,7 +16,7 @@ const isPhone = /iPhone|iPod/.test(navigator.userAgent);
 export class Friends {
   /** io: { app, today(), newId(), api(path, body), changed(), me() the account's name,
    *  current(course) my round there today, fixed(course) pars I corrected, pars(group), course(id) once the list has loaded, get(course) saves it on this phone,
-   *  mine(group, news) puts scores from another phone into my own round, setPars(group, pars), news(group, text), play(course), look(group) at an old one,
+   *  mine(group, news) puts scores from another phone into my own round, setPars(group, pars), plan(course) the holes I picked there, setPlan(group, holes), news(group, text), play(course, joined), look(group) at an old one,
    *  here() the course on screen, reading() the group whose card is open } */
   constructor(store, io) {
     this.store = store; this.io = io; this.all = store.get('groups', []); this.names = store.get('friends', []); this.box = null; this.busy = new Set();
@@ -31,7 +31,7 @@ export class Friends {
   /** The group a round was played in. */
   of(round) { return this.all.find((g) => g.round === round) || null; }
   start(course) {
-    const now = Date.now(), r = this.io.current(course), me = this.io.newId().slice(0, 8), dev = this.io.newId().slice(0, 12), fix = this.io.fixed(course), g = { id: this.io.newId(), course, day: this.io.today(), at: now, me, dev, players: {}, scores: {}, ...(r && { round: r.id }), ...(fix && { pars: { v: fix, t: now } }) };
+    const now = Date.now(), r = this.io.current(course), me = this.io.newId().slice(0, 8), dev = this.io.newId().slice(0, 12), fix = this.io.fixed(course), plan = this.io.plan(course), g = { id: this.io.newId(), course, day: this.io.today(), at: now, me, dev, players: {}, scores: {}, ...(r && { round: r.id }), ...(fix && { pars: { v: fix, t: now } }), ...(plan && { plan: { ...plan, t: now } }) };
     change(g, me, { name: this.myName() || 'Me', at: now, by: dev }, now); for (const [h, v] of Object.entries(r?.scores || {})) put(g, me, h, v, r.edited); this.all.push(g); return g;
   }
   /** One that nobody was added to isn't a group. */
@@ -55,6 +55,12 @@ export class Friends {
   brief(g) { return brief(this.rows(g), g.me); }
   won(g, hole) { return holeSays(g, hole, g.me); }
   setPars(g, v) { g.pars = { v: [...v], t: Math.max(Date.now(), (g.pars?.t || 0) + 1) }; this.changed(g); }
+  /** Which holes the card is for: one choice for everyone on it. */
+  setPlan(g, holes) { g.plan = { ...holes, t: Math.max(Date.now(), (g.plan?.t || 0) + 1) }; this.changed(g); }
+  /** Somebody else started it, so they picked the holes. */
+  joined(g) { return people(g)[0]?.id !== g.me; }
+  /** Playing on after it was finished. */
+  reopen(round) { const g = this.of(round); if (!g || g.day !== this.io.today() || this.live(g.course)) return null; g.done = false; this.changed(g); return g; }
   changed(g) { this.keep(); if (!g.code || g.ended) return; g.dirty = (g.dirty || 0) + 1; this.keep(); clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(g), SOON); }
 
   /* ---------- the other phones ---------- */
@@ -68,15 +74,15 @@ export class Friends {
     if (dirty && !g.dirty) this.later(g); else if (g.dirty) this.changed(g); this.io.changed(); return true;
   }
   /** What the server gets: never which round it is here, or which phone is mine. */
-  pure({ id, course, day, at, pars, players, scores }) { return { id, course, day, at, ...(pars && { pars }), players, scores }; }
+  pure({ id, course, day, at, pars, plan, players, scores }) { return { id, course, day, at, ...(pars && { pars }), ...(plan && { plan }), players, scores }; }
   /** After a score the others are usually still writing theirs down. Two more looks, while the database is still awake, unless everybody's in. */
   later(g) {
-    for (const t of this.again || []) clearTimeout(t); const at = Math.max(0, ...Object.keys(scoresOf(g, g.me)).map(Number)), waiting = () => at && people(g).some((p) => !g.scores[p.id]?.[at]?.[0]);
+    for (const t of this.again || []) clearTimeout(t); const at = Object.entries(g.scores[g.me] || {}).filter(([, s]) => s[0]).reduce((m, [h, s]) => (s[1] > m[1] ? [+h, s[1]] : m), [0, 0])[0], waiting = () => at && people(g).some((p) => !g.scores[p.id]?.[at]?.[0]);
     this.again = waiting() ? AGAIN.map((ms) => setTimeout(() => { if (document.visibilityState === 'visible' && waiting() && Date.now() - g.seen > WAITING) this.sync(g, true); }, ms)) : [];
   }
   take(g, theirs) {
-    const now = clean(theirs, [{ id: g.course, pars: this.io.pars(g) }], Date.now()); if (!now || now.id !== g.id) return; const was = this.pure(g), all = merge(was, now), news = fresh(was, all), pars = all.pars?.t !== was.pars?.t;
-    Object.assign(g, all); if (!g.players[g.me] || g.players[g.me].gone) return this.left(g); if (pars) this.io.setPars(g, all.pars.v);
+    const now = clean(theirs, [{ id: g.course, pars: this.io.pars(g) }], Date.now()); if (!now || now.id !== g.id) return; const was = this.pure(g), all = merge(was, now), news = fresh(was, all), pars = all.pars?.t !== was.pars?.t, plan = all.plan?.t !== was.plan?.t;
+    Object.assign(g, all); if (!g.players[g.me] || g.players[g.me].gone) return this.left(g); if (pars) this.io.setPars(g, all.pars.v); if (plan) this.io.setPlan(g, all.plan);
     const mine = news.filter((n) => n.id === g.me); if (mine.length) this.io.mine(g, mine);
     const said = news.filter((n) => n.strokes); if (!said.length || !g.seen) return; const names = [...new Set(said.map((n) => (n.id === g.me ? 'you' : this.who(g, n.id))))], one = said[0], par = this.io.pars(g)[one.hole - 1];
     this.io.news(g, said.length === 1 ? `${one.id === g.me ? 'Your score' : names[0]} on ${one.hole}: ${one.strokes}, ${called(one.strokes, par).toLowerCase()}` : `New scores for ${names.length < 3 ? names.join(' and ') : `${names.length} players`}`);
@@ -104,7 +110,7 @@ export class Friends {
   card(g, tap, at) {
     const P = people(g, g.me), pars = this.io.pars(g), rows = Object.fromEntries(this.rows(g).map((r) => [r.id, r])), half = (a, b) => { const sum = (s) => { let t = 0; for (let h = a; h <= b; h++) t += s[h] || 0; return t || '–'; }; return el('tr', { className: 'sum' }, el('th', { scope: 'row', textContent: a === 1 ? 'Out' : 'In' }), ...P.map((p) => el('td', { textContent: sum(scoresOf(g, p.id)) }))); };
     const row = (h) => { const w = holeWon(g, h); return el('tr', { className: h === at ? 'now' : '' }, el('th', { scope: 'row' }, String(h), el('small', { textContent: `Par ${pars[h - 1]}` })), ...P.map((p) => { const v = g.scores[p.id]?.[h]?.[0], won = w?.ids.length === 1 && w.ids[0] === p.id, s = scoreMark(v, mark(v, pars[h - 1])), say = `${this.who(g, p.id)}, hole ${h}, ${v ? `${v}${won ? ', won the hole' : ''}` : 'no score'}`, cell = el('td', { className: won ? 'won' : '' }); if (tap) { const b = el('button', { type: 'button', onclick: () => tap(h, p.id) }, s); b.setAttribute('aria-label', say); cell.append(b); } else { s.setAttribute('aria-label', say); cell.append(s); } return cell; })); };
-    const n = pars.length, holes = Array.from({ length: n }, (_, i) => row(i + 1)); if (n === 18) { holes.splice(9, 0, half(1, 9)); holes.push(half(10, 18)); }
+    const n = pars.length, [a, b] = stretch(g, n), holes = Array.from({ length: b - a + 1 }, (_, i) => row(a + i)); if (n === 18) { if (b > 9) holes.push(half(10, 18)); if (a === 1) holes.splice(9, 0, half(1, 9)); }
     const t = el('table', { className: P.length > 4 ? 'group many' : 'group' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col', textContent: 'Hole' }), ...P.map((p) => el('th', { scope: 'col' }, el('span', { textContent: this.who(g, p.id) }), el('b', { textContent: rows[p.id].thru ? over(rows[p.id].over) : '–' }))))), el('tbody', {}, ...holes)); return t;
   }
   /** For a round in the Rounds tab, and the screen at the end of one. */
@@ -134,7 +140,7 @@ export class Friends {
       const old = this.names.filter((n) => !on.has(n.toLowerCase())).slice(0, 6); if (old.length) out.push(el('div', { className: 'again' }, ...old.map((n) => { const b = btn('', () => this.add(n)); b.innerHTML = PLUS; b.append(n); return b; })));
     }
     if (this.note) out.push(el('p', { className: 'bad', role: 'alert', textContent: this.note })); out.push(this.sharing(g, P));
-    $('friendsBody').replaceChildren(...out); $('friendsGo').textContent = this.playing || this.io.current(this.course) ? 'Keep playing' : 'Play'; $('friendsGo').onclick = () => { const c = this.course, go = !this.playing; $('friendsBox').close(); if (go) this.io.play(c); }; $('friendsClose').hidden = !!this.playing; $('friendsJoin').hidden = !!g.code || P.length > 1; $('friendsJoin').onclick = () => { $('friendsBox').close(); this.join(); };
+    $('friendsBody').replaceChildren(...out); $('friendsGo').textContent = this.playing === 'setup' ? 'Done' : this.playing || this.io.current(this.course) ? 'Keep playing' : 'Play'; $('friendsGo').onclick = () => { const c = this.course, go = !this.playing; $('friendsBox').close(); if (go) this.io.play(c); }; $('friendsClose').hidden = !!this.playing; $('friendsJoin').hidden = !!g.code || P.length > 1; $('friendsJoin').onclick = () => { $('friendsBox').close(); this.join(); };
   }
   sharing(g) {
     const box = el('section', { className: 'share' });
@@ -184,8 +190,8 @@ export class Friends {
     if (!(await this.io.get(c))) { this.looking = this.getting = false; this.wrong = 'Couldn’t get the course. Check your signal and try again.'; return this.paintJoin(); }
     change(g, me, id ? { by: dev } : { name, at: now, by: dev }, now); if (id) this.store.set('myname', g.players[id].name); if (r) { g.round = r.id; for (const [h, v] of Object.entries(r.scores)) if (!g.scores[me]?.[h]) put(g, me, h, v, r.edited); }
     for (const x of this.all) if (x.course === g.course && x.day === g.day && !x.done) { x.done = true; delete x.round; } this.all.push(g); // one card at a time
-    const have = Object.entries(scoresOf(g, me)).map(([h, v]) => ({ id: me, hole: +h, strokes: v })); if (have.length) this.io.mine(g, have); if (g.day !== this.io.today()) g.done = true;
+    const have = Object.entries(scoresOf(g, me)).map(([h, v]) => ({ id: me, hole: +h, strokes: v })); if (have.length) this.io.mine(g, have); if (g.day !== this.io.today()) g.done = true; else if (g.plan) this.io.setPlan(g, g.plan);
     this.names = [...new Set([...people(g, me).filter((p) => p.id !== me).map((p) => p.name), ...this.names])].slice(0, 12); this.store.set('friends', this.names); this.looking = this.getting = false; this.changed(g); this.sync(g); count('friends_joined'); $('joinBox').close(); this.into(g);
   }
-  into(g) { if (g.day === this.io.today() && !g.done) this.io.play(g.course); else this.io.look(g); }
+  into(g) { if (g.day === this.io.today() && !g.done) this.io.play(g.course, true); else this.io.look(g); }
 }

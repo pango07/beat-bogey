@@ -35,9 +35,9 @@ export function judge(call, ball) {
 /** Best score on each hole over every round, or null. */
 export const bests = (rounds, course, n = 18) => Array.from({ length: n }, (_, i) => rounds.filter((r) => r.course === course && r.scores[i + 1]).reduce((b, r) => (b === null ? r.scores[i + 1] : Math.min(b, r.scores[i + 1])), null));
 export const metal = (best, par) => (best === null ? '' : best < par ? 'gold' : best === par ? 'silver' : best === par + 1 ? 'bronze' : 'played');
-/** The round to play against: the latest earlier one here with at least nine scores, or failing that the latest with any. */
-export function lastRound(rounds, course, day) {
-  const old = rounds.filter((r) => r.course === course && (r.day !== day || r.done) && Object.keys(r.scores).length).sort((a, b) => b.at - a.at);
+/** The round to play against: the latest earlier one here with at least nine scores, or failing that the latest with any. a and b: the holes being played, so a front nine isn't held against a back nine. */
+export function lastRound(rounds, course, day, [a, b] = [1, 18]) {
+  const old = rounds.filter((r) => r.course === course && (r.day !== day || r.done) && Object.keys(r.scores).some((h) => +h >= a && +h <= b)).sort((a, b) => b.at - a.at);
   return old.find((r) => Object.keys(r.scores).length >= 9) || old[0] || null;
 }
 /** Hole by hole against that round: 1 won, -1 lost, 0 halved, null when either has no score. */

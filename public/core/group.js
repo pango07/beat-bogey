@@ -1,9 +1,10 @@
 // Playing with friends: one scorecard for everyone, kept on one phone or on several at once. No browser APIs: the server uses this file too.
-// A group: { id, course, day, at, pars?: { v: [...], t }, players: { p1: { name, at, by, t, gone? } }, scores: { p1: { hole: [strokes, t] } } }.
+// A group: { id, course, day, at, pars?: { v: [...], t }, plan?: { nine?, from?, t }, players: { p1: { name, at, by, t, gone? } }, scores: { p1: { hole: [strokes, t] } } }.
 // t is when that one thing was last changed, in ms. Two copies are put together one player and one score at a time, and the newer one wins,
 // so phones can change things with no signal, in any order, and still end up with the same card. Strokes of 0 mean a score was cleared.
 // `by` is the phone that keeps a player's score, a random number made for that group.
 import { parsOk, place, tally } from './rounds.js';
+import { neat as holesOk, span } from './setup.js';
 
 export const MOST = 8, NAME = 14, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', LONG = 6;
 const ID = /^[\w-]{4,64}$/, DAY = /^20\d\d-\d{1,2}-\d{1,2}$/;
@@ -23,7 +24,7 @@ export const flat = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? `[$
 export function clean(g, courses, now) {
   const c = g && courses.find((x) => x.id === g.course); if (!c || typeof g.id !== 'string' || !/^[\w-]{8,64}$/.test(g.id) || !DAY.test(g.day) || !(g.at > 1.6e12 && g.at < now + 2 * 86400e3)) return null;
   const holes = c.pars?.length ?? c.holes, time = (t) => (t > 0 ? Math.min(Math.round(t), now + 60e3) : 0), out = { id: g.id, course: g.course, day: g.day, at: Math.round(g.at), players: {}, scores: {} };
-  if (parsOk(g.pars?.v, holes) && time(g.pars.t)) out.pars = { v: [...g.pars.v], t: time(g.pars.t) };
+  if (parsOk(g.pars?.v, holes) && time(g.pars.t)) out.pars = { v: [...g.pars.v], t: time(g.pars.t) }; if (time(g.plan?.t)) out.plan = { ...holesOk(g.plan, holes), t: time(g.plan.t) };
   for (const [id, p] of Object.entries(g.players && typeof g.players === 'object' ? g.players : {}).slice(0, 40)) {
     if (!ID.test(id) || !p || !time(p.t)) continue; if (p.gone) { out.players[id] = { gone: true, t: time(p.t) }; continue; } // nothing else is kept about someone who left
     const name = neat(p.name); if (!name || !ID.test(p.by) || !time(p.at)) continue; out.players[id] = { name, at: time(p.at), by: p.by, t: time(p.t) };
@@ -36,7 +37,7 @@ export function clean(g, courses, now) {
 const newer = (a, b, t) => (!a ? b : !b ? a : t(a) !== t(b) ? (t(a) > t(b) ? a : b) : flat(a) >= flat(b) ? a : b); // a tie goes the same way on every phone
 /** Two copies of one group put together. Neither changes. */
 export function merge(a, b) {
-  const out = { ...a, players: {}, scores: {} }, pars = newer(a.pars, b.pars, (x) => x.t); if (pars) out.pars = pars;
+  const out = { ...a, players: {}, scores: {} }, pars = newer(a.pars, b.pars, (x) => x.t), plan = newer(a.plan, b.plan, (x) => x.t); if (pars) out.pars = pars; if (plan) out.plan = plan;
   for (const id of new Set([...Object.keys(a.players), ...Object.keys(b.players)])) {
     const p = (out.players[id] = newer(a.players[id], b.players[id], (x) => x.t)); if (p.gone) continue;
     const x = a.scores[id] || {}, y = b.scores[id] || {}, s = {}; for (const h of new Set([...Object.keys(x), ...Object.keys(y)])) s[h] = newer(x[h], y[h], (q) => q[1]); if (Object.keys(s).length) out.scores[id] = s;
@@ -51,6 +52,8 @@ const inOrder = ([i, a], [j, b]) => a.at - b.at || (i < j ? -1 : 1);
 export const people = (g, me) => Object.entries(g.players).filter(([, p]) => !p.gone).sort(inOrder).map(([id, p]) => ({ id, ...p })).sort((a, b) => (b.id === me) - (a.id === me));
 /** One player's scores as a round has them: { hole: strokes }. */
 export const scoresOf = (g, id) => Object.fromEntries(Object.entries(g.scores[id] || {}).filter(([, s]) => s[0]).map(([h, s]) => [h, s[0]]));
+/** The first and last hole on the card. */
+export const holes = (g, n) => span(g.plan, n, ...people(g).map((p) => scoresOf(g, p.id)));
 /** Changes one score. Always later than what's there, even on a phone whose clock is slow. */
 export function put(g, id, hole, strokes, now) { const s = (g.scores[id] ||= {}); s[hole] = [strokes || 0, Math.max(now, (s[hole]?.[1] || 0) + 1)]; }
 export function change(g, id, what, now) { g.players[id] = { ...g.players[id], ...what, t: Math.max(now, (g.players[id]?.t || 0) + 1) }; if (what.gone) { g.players[id] = { gone: true, t: g.players[id].t }; delete g.scores[id]; } }
