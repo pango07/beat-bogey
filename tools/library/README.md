@@ -147,7 +147,7 @@ GolfTraxx's map of the course has 11 and 12 as here but 10 and 13 swapped. The l
 | Source | What it shows |
 | --- | --- |
 | USDA aerial photos (NAIP) from July 2009, and June and July 2019, as printed in the USGS topo maps of Star, 1 to 1.5 m a pixel | Greens, sand, mown strips, cart paths. The 2009 and 2019 greens agree to about 2 m, except the 15th |
-| USGS 1 m terrain, flown between September 2023 and August 2024 | Tee boxes, which stand out as raised pads, the creek, and the 15th green |
+| USGS 1 m terrain, flown between September 2023 and August 2024 | Tee boxes, which stand out as raised pads, the creek, and the 15th green. Its overview pictures show which trees in front of that green are gone |
 | Sentinel-2 satellite pictures, 2019 to 2026, 10 m a pixel (contains modified Copernicus Sentinel data) | When the 15th green was built, and where |
 
 The yards, pars and stroke indexes to check against are on the scorecard on the club's own site: 6,756 from the black tees, par 72. From the drawn tees, the black yards are 1.8 off the card on average and 4 at most, and no black, blue, white or red tee is over 9 off.
