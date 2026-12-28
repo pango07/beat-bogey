@@ -51,7 +51,9 @@ create table if not exists wish (
   who text not null, course text not null, name text not null, city text not null, at timestamptz not null default now(), primary key (who, course));
 create index if not exists wish_course on wish (course);
 create table if not exists wish_off (course text primary key); -- typed ones the owner took off the list
+-- What players think of the app, one line for each browser that answered. The number is made for this and used for nothing else. See ratings.js.
+create table if not exists rating (who text primary key, stars smallint not null, want text, at timestamptz not null default now());
 create table if not exists secret (name text primary key, value text not null);
 create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'wish', 'wish_off', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'wish', 'wish_off', 'rating', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');

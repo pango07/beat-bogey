@@ -33,6 +33,7 @@ import { Growth, joined } from './growth.js';
 import { News, Writer } from './news.js';
 import { Friends } from './friends.js';
 import { Requests } from './requests.js';
+import { Ratings } from './rate.js';
 import { people, scoresOf } from '../core/group.js';
 import { HolePicker } from './pick.js';
 import { entry, isOpen, left, nextLeft, number, numbersOk, openPack } from '../core/numbering.js';
@@ -66,7 +67,7 @@ const account = new Account(store, {
 const courseOf = (id, r) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
 const mineIds = () => new Set([...rounds.map((r) => r.course), ...(saved.ready ? saved.ids : [])]);
 const book = new Rounds({
-  friends: () => friends, rounds: () => rounds, shots: (id) => track.round(id), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course),
+  friends: () => friends, rounds: () => rounds, shots: (id) => track.round(id), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course), rate: () => rate.card(),
   remove(r) { rounds = rounds.filter((x) => x.id !== r.id); keepRounds(); track.dropped(r.id); friends.dropped(r.id); if (r.synced) account.dropped(r.id); },
   setTee(id, t) { if (t) tees[id] = t; else delete tees[id]; store.set('tees', tees); },
 });
@@ -132,7 +133,7 @@ $('phoneCardGo').onclick = () => guide.offer(() => home()); $('phoneCardNo').onc
 /** On an iPhone, leaves a copy of what's here where the home screen app will find it. */
 function leave() {
   if (app || !guide.p?.carries) return; const known = store.get('known', {}), ids = [...mineIds()];
-  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, nums, opt, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), asks: asks.bag(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
+  const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, nums, opt, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), asks: asks.bag(), rate: rate.bag(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
   carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit || d.asks ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
 }
 onChoice(leave); const came = app ? carry.left() : null; // in the home screen app, the first time
@@ -141,7 +142,7 @@ async function bring() {
   if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); adopt(d?.visit); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
   const have = new Set(rounds.map((r) => r.id)), fresh = (d.rounds || []).filter((r) => !have.has(r.id)); rounds = [...rounds, ...fresh].sort((a, b) => a.at - b.at); keepRounds();
   tees = { ...d.tees, ...tees }; store.set('tees', tees); fixes = { ...d.pars, ...fixes }; store.set('pars', fixes); nums = { ...numbersOk(d.nums), ...nums }; store.set('nums', nums); store.set('known', { ...d.known, ...store.get('known', {}) }); if (!store.get('opt')) { Object.assign(opt, d.opt); store.set('opt', opt); }
-  if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); picker.adopt(d.teebox); if (d.friends) friends.adopt(d.friends); asks.adopt(d.asks); gather(); carry.clear(); account.soon();
+  if (!clubs.length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); clubs = bag(d.clubs); } track.adopt(d.shots || []); picker.adopt(d.teebox); if (d.friends) friends.adopt(d.friends); asks.adopt(d.asks); rate.adopt(d.rate); gather(); carry.clear(); account.soon();
   const want = courses.filter((c) => (d.saved || []).includes(c.id) && !saved.has(c.id)), bits = [fresh.length && (fresh.length === 1 ? '1 round' : `${fresh.length} rounds`), want.length && (want.length === 1 ? '1 course' : `${want.length} courses`)].filter(Boolean); keep(want);
   if (bits.length) { $('moved').replaceChildren(el('div', { className: 'bb-card' }, el('p', { textContent: `Your ${bits.join(' and ')} came along from the browser.` }), btn('Good', () => { $('moved').hidden = true; }, 'bb-btn wide'))); $('moved').hidden = false; } homeSig = ''; repaint(); return true;
 }
@@ -174,6 +175,8 @@ function paintTab() {
 }
 /** Courses somebody asked for that aren't in yet: requests.js. */
 const asks = new Requests({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
+/** What they think of the app, asked at the end of a round: rate.js. An Android phone isn't asked about an iPhone app. */
+const rate = new Ratings({ store, newId, api: (...a) => account.api(...a), on: () => account.on !== false, iphone: () => guide.p?.os !== 'android', changed: () => leave() });
 /** Brings saved courses up to date when the library has a better copy. */
 function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
 let noFix = ''; // why Near me didn't work
@@ -706,6 +709,6 @@ startCounting()?.then(() => guide.ready()); if (app) installed();
 (async () => {
   const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
   if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
-  friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); asks.send(); if (store.get('started') && account.on !== false) news.start();
+  friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); asks.send(); rate.send(); if (store.get('started') && account.on !== false) news.start();
 })();
 offline(); brought = bring(); players.hello();
