@@ -4,13 +4,31 @@ Rounds has a card that opens **How far you hit it**: your usual drive, and a num
 
 `public/core/hitting.js` has the sums and `public/ui/hitting.js` the screens. `test/hitting.test.js` plays a made-up player for 20 rounds, mishits, chips and GPS wobble included, and gets every club back to within 6 yards.
 
+## The Record shot button
+
+One button, in the same place over the yardages from the tee until your ball is on the green. `ui/shots.js` draws it and `core/shots.js` decides.
+
+| Where you are | The row says | A tap |
+| --- | --- | --- |
+| On the tee, or within 14 metres (15 yards) of your last ball | "Hit it, then tap this at your ball.", or the shot you just recorded with **Undo** | Records nothing. It takes the spot as where you hit from, unless it knows that already, and says so |
+| Farther away | The yards from there, live. The button is orange now, and the score button isn't | Records the shot, then asks for the club |
+| You tapped a spot near you on the map | The same, with **Record it there** | Records the shot to that spot |
+| GPS isn't steady | **Hold on…** | Waits up to 20 seconds and records as soon as it is |
+| Your ball is on the green | The shot, with **Undo** | No button. Putts aren't measured |
+
+- A chip onto the green counts from 6 metres. Anywhere else a shot under 15 yards can't be told from GPS wobble, so it goes in with **Add a missed shot**.
+- Tapped on the way to the tee, the spot is only a first guess: standing in the tee box replaces it.
+- In practice, recording a shot pauses **Walk the hole**, so there's time to say which club it was. Going to a hole, or walking it again, starts it with no shots.
+- **Measure my shots** in Settings turns the whole row off. Tournament mode keeps it, because it only measures what's already been hit.
+
 ## Saying which club
 
-GPS knows where you hit from and where your ball was. It can't see the club, so the app asks, right after **I'm at my ball**: the phone is already in your hand and the shot is fresh. **What did you hit?** has three guesses and **Other**. Leave it and it goes away with your next shot.
+GPS knows where you hit from and where your ball was. It can't see the club, so the app asks, right after **Record shot**: the phone is already in your hand and the shot is fresh. **What did you hit?** has three guesses and **Other**. Leave it and it goes away with your next shot.
 
 - **The guesses** come from two distances: how far the ball went, and how far you had left. A 7 iron that came up 40 short was still a 7 iron. On the tee of a par 4 or 5 the driver is always one of the three. Your measured numbers count first, then what you typed under My clubs, then a plain set scaled to your drives. A guess is never saved by itself.
 - **Later is fine too.** The end of a round, and any round on the Rounds tab, lists every shot as a button. So does **Shots on this hole** during play.
-- **Not asked:** in practice, for a shot you took out, or when the app filled in one end. **Ask which club I hit** in Settings turns it off.
+- **Practice asks too**, for a shot recorded with the button and for the made-up swing of **Hit it**. Those shots and clubs are thrown away with the practice round, so they never reach these numbers, the club tips or the recap.
+- **Not asked:** for a shot you took out, or when the app filled in one end. **Ask which club I hit** in Settings turns it off.
 
 ## Which shots count
 
