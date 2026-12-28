@@ -64,14 +64,14 @@ Notifications go through the push service of whoever made the browser (Apple, Go
 ## Before other people use it
 
 - Give it your own name and logo. The MIT license doesn't cover ours.
-- Rewrite `public/privacy.html` and `public/terms.html`. They describe beatbogey.com, not your site. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
+- Rewrite `public/help.html`, `public/privacy.html` and `public/terms.html`. They describe beatbogey.com, not your site, and send people to our mailbox. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
 - Keep the map credits on the start screen and in About. The [course data's license](../DATA-LICENSE.md) needs them.
 - The handicap estimate is our own math, not the official formula. `METHOD` in `public/core/handicap.js` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
-- Search engines are told to stay away from every address but `www.beatbogey.com`. To have yours found, put your address in place of ours in `vercel.json`, `public/robots.txt`, `public/sitemap.xml`, and the `canonical` and `og:` lines at the top of `public/index.html`, `public/privacy.html` and `public/terms.html`.
+- Search engines are told to stay away from every address but `www.beatbogey.com`. To have yours found, put your address in place of ours in `vercel.json`, `public/robots.txt`, `public/sitemap.xml`, and the `canonical` and `og:` lines at the top of `public/index.html`, `public/help.html`, `public/privacy.html` and `public/terms.html`.
 
 ## What shows up in a search
 
-The first screen, the privacy page and the terms. `vercel.json` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
+The first screen, the help page, the privacy page and the terms. `vercel.json` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
 
 ## Somewhere other than Vercel
 

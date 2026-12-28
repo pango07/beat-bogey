@@ -44,7 +44,7 @@
    ]
   },
   {
-   "source": "/((?!$|(?:privacy|terms)\\.html$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)",
+   "source": "/((?!$|(?:help|privacy|terms)\\.html$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)",
    "headers": [
     {
      "key": "X-Robots-Tag",
@@ -126,13 +126,6 @@
   {
    "source": "/api/(.*)",
    "destination": "/api/index"
-  }
- ],
- "redirects": [
-  {
-   "source": "/(.*)",
-   "destination": "https://nothing-here.invalid/",
-   "permanent": false
   }
  ]
 }
