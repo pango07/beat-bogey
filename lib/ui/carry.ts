@@ -1,7 +1,7 @@
 // Takes scores from the iPhone's browser into the app on its home screen. The two keep separate storage. From iOS 17.2 the home
 // screen app starts with a copy of the browser's cookies, and that copy is the only way in.
-// The scores never reach the server. Their cookies belong to /carry alone, and that page is only opened once the service worker
-// has it stored, so asking for it never leaves the phone. The server can see one small cookie, FLAG: what they picked for cookies,
+// The scores never reach the server. Their cookies belong to /carry alone, a page that only exists on the phone:
+// the service worker makes it (lib/sw.ts), and it's only opened once that has happened, so asking for it never leaves the phone. The server can see one small cookie, FLAG: what they picked for cookies,
 // and how many pieces there are. A browser that still has the site from before Next leaves them for /carry.html, so that's the second place to look.
 import { zip, unzip } from './move.ts';
 const FLAG = 'bb_go', PIECE = 'bb_bring', PAGE = '/carry', BEFORE = '/carry.html', SIZE = 3600, MOST = 8, WEEK = 7 * 86400;

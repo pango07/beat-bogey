@@ -14,6 +14,8 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
     if (!r.ok || r.redirected || r.type !== 'basic') throw new Error('could not store ' + f);
     await c.put(f, r);
   }));
+  // The empty page that scores wait in on their way to the home screen (ui/carry.ts). It's made here, because asking the server for it would send them along.
+  await c.put('carry', new Response('<!doctype html><html lang="en"><meta charset="utf-8"><title>Beat Bogey</title>', { headers: { 'content-type': 'text/html; charset=utf-8' } }));
   // Versions before December 26 stored every course with the app. Keep those, so nothing saved is lost.
   const store = await caches.open(COURSES), have = new Set((await store.keys()).map((r) => new URL(r.url).pathname));
   for (const k of await caches.keys()) if (k.startsWith('golf-gps-') && k !== NAME) { const old = await caches.open(k); for (const r of await old.keys()) { const p = new URL(r.url).pathname; if (isCourse(p) && !have.has(p)) { await store.put(p, await old.match(r)); have.add(p); } } }
@@ -28,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /\/library\/(catalog|waiting)\.json$/.test(u.pathname)) return; // accounts and scores always come from the server
   if (e.request.mode === 'navigate' && u.pathname === '/') { e.respondWith(caches.match('./', { cacheName: NAME }).then((r) => r || fetch(e.request))); return; }
-  // Scores on their way to the home screen are in cookies for this page (ui/carry.ts), so it only ever comes from the phone. The first address is where versions before Next left them.
+  // That page only ever comes from the phone. The first address is where versions before Next left them.
   if (u.pathname === '/carry.html' || u.pathname === '/carry') { e.respondWith(caches.match('carry', { cacheName: NAME }).then((r) => r || Response.error())); return; }
   const was = /^\/(help|privacy|terms|index)\.html$/.exec(u.pathname); if (was && e.request.mode === 'navigate') { e.respondWith(Response.redirect(`${u.origin}/${was[1].replace('index', '')}${u.search}`, 302)); return; } // next.config.ts does the same when there's signal
   if (isCourse(u.pathname)) { if (!u.search) e.respondWith(caches.match(e.request, { cacheName: COURSES, ignoreSearch: true }).then((r) => r || fetch(e.request))); return; } // with a version on the end it's a download

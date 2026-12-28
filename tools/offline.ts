@@ -32,7 +32,7 @@ export function offline(id: string) {
   const hash = createHash('sha256').update(src).update(id);
   for (const f of parts) hash.update(f).update(readFileSync(built + f));
   for (const f of files) hash.update(f).update(readFileSync(pub + f));
-  const all = [...Object.keys(PAGES), 'carry', ...parts.map((f) => `_next/static/${f}`), ...files], version = hash.digest('hex').slice(0, 10);
+  const all = [...Object.keys(PAGES), ...parts.map((f) => `_next/static/${f}`), ...files], version = hash.digest('hex').slice(0, 10);
   writeFileSync(`${pub}sw.js`, src.replace("'__VERSION__'", `'${version}'`).replace('__FILES__', JSON.stringify(all)));
   console.log(`Offline copy ${version}: ${all.length} files, ${parts.length} of them built by Next`);
 }

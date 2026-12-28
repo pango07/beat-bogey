@@ -63,7 +63,7 @@ test('scores only ever sit in cookies for /carry, and that page comes from the p
   const rest = set.filter((c) => !c.startsWith('bb_bring')); assert.deepEqual(rest, ['bb_go=1.ads; path=/; max-age=604800; samesite=strict; secure']); set.length = 0; clear(); assert.equal(set.length, 17); for (const c of set) assert.match(c, /max-age=0/);
   const on = {}, asked = [], stored = { url: 'stored' }; let have = stored; vm.runInNewContext(read('sw.js'), { self: { addEventListener: (t, f) => (on[t] = f) }, caches: { match: async (r) => (r === 'carry' ? have : undefined) }, fetch: async (r) => asked.push(r.url), location: new URL('https://golf.test/'), URL, Response, console });
   for (const at of ['carry', 'carry.html']) for (have of [stored, undefined]) { let got; on.fetch({ request: { url: `https://golf.test/${at}`, method: 'GET', mode: 'navigate' }, respondWith: (p) => (got = p) }); const r = await got; if (have) assert.equal(r, stored); else assert.equal(r.type, 'error'); }
-  assert.deepEqual(asked, [], 'the server is never asked for it'); assert.match(read('sw.js'), /"carry"/); assert.doesNotMatch(String(served('/carry')), /<script/);
+  assert.deepEqual(asked, [], 'the server is never asked for it'); assert.doesNotMatch(read('sw.js').match(/const FILES = .*/)[0], /carry/, 'storing it doesn’t ask either, because the scores would go along'); assert.equal(served('/carry'), null);
 });
 
 test('the home screen app finds scores wherever the browser left them', async () => {
