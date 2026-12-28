@@ -43,6 +43,18 @@ From there the owner can turn on alerts for a phone, which arrive even with the 
 
 Players can request a course, and the same **Growth** page shows the owner which ones people want most. It uses the database and needs no setup. [How it counts, and what it costs](REQUESTS.md).
 
+## What players think of it
+
+At the end of a round the app asks for one to five stars, then whether they'd rather have it as an iPhone app or keep it as it is. Android phones only get the stars. **Growth** shows the owner the totals.
+
+- **When:** on the results screen, after the last score or Finish round. Not in practice, and never during a round.
+- **Skipping:** Done, or just not answering. It comes up after three rounds at most (`TIMES` in `public/core/ratings.js`), and never again once they've answered.
+- **No signal:** the answer waits on the phone and goes out later. No account needed.
+- **Counting:** one browser counts once, and its last answer is the one that counts. One internet address can add ten new ones an hour.
+- **What's kept:** the stars, the pick, the time and a random number made for this. Never the course, the scores or the account.
+
+It's one short call for each player who answers, and about 100 bytes. Without a database it doesn't ask. `public/ui/rate.js` has the screens, and `server/ratings.js` the storage.
+
 ## Messages to players
 
 **Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. `server/news.js`.
