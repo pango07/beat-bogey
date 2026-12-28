@@ -56,7 +56,7 @@ Besides the login, there are only these, and only on iPhones and iPads: `bb_go` 
 | `golf-courses` | Courses the player saved. `ui/saved.ts` | only the player |
 | `golf-library` | The library's two lists. `core/library.ts` | replaced when a newer one is fetched |
 
-`tools/offline.ts` runs at the end of every build. It takes the list from what Next made and from `public/`, so a new file gets there by itself. The same code always gives the same version, so nobody is asked to update for nothing. `public/library/` is left out on purpose, because players save courses one at a time.
+`tools/offline.ts` runs in every build (`next.config.ts`). It takes the list from what Next made and from `public/`, so a new file gets there by itself. The same code always gives the same version, so nobody is asked to update for nothing. `public/library/` is left out on purpose, because players save courses one at a time.
 
 ## Playing without an account
 

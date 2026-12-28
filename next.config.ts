@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { offline } from './tools/offline.ts';
 
 type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number];
 const NOINDEX = [{ key: 'X-Robots-Tag', value: 'noindex' }];
@@ -30,6 +31,7 @@ function sourceHash() {
 
 const config: NextConfig = {
   generateBuildId: sourceHash,
+  compiler: { runAfterProductionCompile: async () => offline(sourceHash()) },
   headers: async () => headers(),
   rewrites: async () => [{ source: '/index.html', destination: '/' }], // where links and home screens from before Next still point
   poweredByHeader: false,
