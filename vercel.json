@@ -127,5 +127,12 @@
    "source": "/api/(.*)",
    "destination": "/api/index"
   }
+ ],
+ "redirects": [
+  {
+   "source": "/(.*)",
+   "destination": "https://nothing-here.invalid/",
+   "permanent": false
+  }
  ]
 }
