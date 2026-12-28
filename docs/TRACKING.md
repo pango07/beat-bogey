@@ -8,7 +8,7 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `landing_viewed` | The first screen shows, in a browser | | `PageView` |
 | `start_chosen` | A button there | `choice`: `play`, `create_account` or `log_in` | `StartPlaying`, for `play` |
 | `account_created` | An account is made | | `CompleteRegistration` |
-| `$screen` | A screen or a box opens | `$screen_name`, like `find_course`, `hole`, `green`, `scorecard` or `sign_up`. Never which course, or whose round | |
+| `$screen` | A screen or a box opens | `$screen_name`, like `find_course`, `round_setup`, `hole`, `green`, `scorecard` or `sign_up`. Never which course, or whose round | |
 | `guide_shown` | The home screen guide comes up | `first`: by itself, before they play. `kind`: `steps` (by hand, like on an iPhone), `button` (Android's own install) or `move` (inside Facebook, Instagram and the like, which can't do it) | |
 | `guide_steps` | They tap Show me how | `kind` | |
 | `guide_moved` | They tap Open in Safari or Open in Chrome | | |

@@ -18,6 +18,8 @@ import { check, news, publish, seen, sent, takeDown, trial } from './news.js';
 
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever = [...rows(library).map((r) => expand(r)).filter((c) => c.open), ...courses, ...retired]; // rounds on a course that came off, or whose holes the player numbered, still get saved. Those two have no leaderboard: nobody can check that two players meant the same hole 7
 let known; const lists = () => (known ||= requests.lists([...courses, ...ever.filter((c) => c.open)], later.courses));
+/** What a round has besides its scores, or null. rounds.js clean() has checked it. */
+const extra = ({ tee, pars, nine, from, skip, hide }) => { const x = Object.fromEntries(Object.entries({ tee, pars, nine, from, skip, hide }).filter(([, v]) => v)); return Object.keys(x).length ? x : null; };
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status, message) => json({ message }, status);
 const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, listed: u.listed !== false };
@@ -30,7 +32,7 @@ const routes = {
   'POST /sync': async (u, { body }) => {
     const now = Date.now(), sent = Array.isArray(body.rounds) ? body.rounds.slice(0, 500) : [], good = sent.map((r) => clean(r, ever, now)).filter(Boolean);
     for (const r of good) await q(`insert into round (id, user_id, course, day, at, scores, done, edited, extra) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-      on conflict (id) do update set scores = excluded.scores, done = excluded.done, edited = excluded.edited, extra = excluded.extra where round.user_id = excluded.user_id and excluded.edited > round.edited and not round.gone`, [r.id, u.id, r.course, r.day, r.at, r.scores, r.done, r.edited, r.tee || r.pars ? { tee: r.tee, pars: r.pars } : null]);
+      on conflict (id) do update set scores = excluded.scores, done = excluded.done, edited = excluded.edited, extra = excluded.extra where round.user_id = excluded.user_id and excluded.edited > round.edited and not round.gone`, [r.id, u.id, r.course, r.day, r.at, r.scores, r.done, r.edited, extra(r)]);
     const gone = (Array.isArray(body.gone) ? body.gone : []).filter((x) => typeof x === 'string').slice(0, 500);
     if (gone.length) await q('update round set gone = true where user_id = $1 and id = any($2)', [u.id, gone]);
     if (body.bag?.edited > 0 && body.bag.clubs && typeof body.bag.clubs === 'object') {
@@ -43,7 +45,7 @@ const routes = {
 
   'GET /board': async (u, { url }) => {
     const c = byId.get(url.searchParams.get('course')), day = url.searchParams.get('day') || ''; if (!c || !/^20\d\d-\d{1,2}-\d{1,2}$/.test(day)) return fail(400, 'Pick a course.');
-    const rounds = await q('select r.user_id as "user", u.name, r.day, r.at::float8 as at, r.scores from round r join "user" u on u.id = r.user_id where r.course = $1 and not r.gone and (u.listed is not false or u.id = $2)', [c.id, u.id]);
+    const rounds = await q(`select r.user_id as "user", u.name, r.day, r.at::float8 as at, r.scores, r.extra->'nine' as nine, r.extra->'hide' as hide from round r join "user" u on u.id = r.user_id where r.course = $1 and not r.gone and (u.listed is not false or u.id = $2)`, [c.id, u.id]);
     return json({ at: Date.now(), ...boards(rounds, c.pars, day, day.split('-')[0]) });
   },
 

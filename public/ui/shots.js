@@ -3,7 +3,8 @@
 import { $, el, btn } from './bits.js';
 import { HoleMap } from './holemap.js';
 import { pointers, grab } from './pointers.js';
-import { Shots, freeze, thaw, lengths } from '../core/shots.js';
+import { Shots, freeze, mend, thaw } from '../core/shots.js';
+import { codeOf, label, nameOf } from '../core/clubs.js';
 import { dist } from '../core/geo.js';
 import { yards } from '../core/yardage.js';
 import { teeSpot } from '../core/tees.js';
@@ -14,7 +15,7 @@ const name = (k) => (k === 1 ? 'Tee shot' : `Shot ${k}`);
 const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
 
 export class ShotTracker {
-  /** io: { on(), rounds(), today(), id(), hole(n), n(), me(), live(), steady(), age(), sim(), manual(), target(), from(), aimed(clear), flag(n), judge(p), say(t, ms), render(), dark(), left() } */
+  /** io: { on(), rounds(), today(), id(), hole(n), n(), me(), live(), steady(), age(), sim(), manual(), target(), from(), aimed(clear), flag(n), judge(p), say(t, ms), render(), dark(), asks() whether to ask for the club, hitting: ui/hitting.js, club() the one tapped under This shot } */
   constructor(store, io) {
     Object.assign(this, { store, io, all: store.get('shots', []), at: null, t: null, sheet: null, want: 0, away: 0 });
     $('ballBtn').onclick = () => this.tap(); $('shotsBtn').onclick = () => this.open(); $('trackClose').onclick = () => $('trackBox').close(); $('trackUndo').onclick = () => { const n = this.t.undo(); if (n) { this.view = n; this.pick = 0; this.touched(true); } };
@@ -26,7 +27,7 @@ export class ShotTracker {
   done(s) { return !!s.round && !this.io.rounds().some((r) => r.id === s.round && !r.done); }
   /** A course opens: carry on with today's shots there, unless that round is finished. Practice keeps its own and drops them. */
   start(pack, sim) {
-    this.pack = pack; this.sim = !!sim; this.want = 0; this.lost = null; this.at = null;
+    this.pack = pack; this.sim = !!sim; this.want = 0; this.lost = null; this.at = null; this.meant = null;
     if (!sim) this.at = this.all.findLast((s) => s.course === pack.id && s.day === this.io.today() && !this.done(s)) || null;
     this.t = new Shots(pack.holes, thaw(this.at?.holes, pack.origin, pack.holes.length)); this.sheet = null; this.view = 0; this.sig = '';
   }
@@ -44,8 +45,11 @@ export class ShotTracker {
     if (!this.at) { const live = this.io.rounds().findLast((r) => r.course === this.pack.id && r.day === this.io.today() && !r.done); this.at = { course: this.pack.id, day: this.io.today(), at: Date.now(), ...(live && { round: live.id }) }; }
     this.at.holes = holes; this.all = this.all.filter((s) => s !== this.at); if (Object.keys(holes).length) this.all.push(this.at); this.all = this.all.slice(-KEEP); this.store.set('shots', this.all);
   }
-  /** The shots of a stored round, hole by hole, for the Rounds tab. */
-  round(id) { const s = this.all.find((x) => x.round === id); return s ? Object.entries(s.holes).map(([n, L]) => ({ n: +n, shots: lengths(L) })).filter((h) => h.shots.length) : []; }
+  /** The club for shot i on a hole of a stored round, said afterwards. */
+  hit(id, n, i, name) {
+    const s = this.all.find((x) => x.round === id && x.holes[n]?.s[i]); if (!s) return; if (s === this.at && this.t?.log[n]?.s[i]) { this.t.hit(n, i, codeOf(name)); return this.save(); }
+    mend(s.holes[n], i, codeOf(name)); this.store.set('shots', this.all);
+  }
 
   /* ---------- the ride ---------- */
   /** Practice starts each hole on its tee. */
@@ -69,7 +73,7 @@ export class ShotTracker {
     const v = t.now(n), L = t.live(n, me), s = t.spots(n), stale = this.io.age() > 15;
     if (v.again) return { kind: 'again', big: '', note: 'Back on the tee?', act: 'Tee off again' };
     if (L && !(L.guess && this.io.manual())) return { kind: 'live', big: stale ? '–' : `${L.about ? '~' : ''}${yards(L.d)}`, note: stale ? 'Waiting for GPS' : `from ${L.guess ? this.io.from() : L.k === 1 ? 'the tee' : 'your last shot'}`, act: this.want ? 'Hold on…' : this.there && this.io.target() ? 'My ball’s there' : 'I’m at my ball' };
-    if (s.length > 1 && !v.gone) { const q = t.list(n).at(-1); return { kind: 'done', big: `${q.about ? '~' : ''}${yards(q.d)}`, note: name(q.k).toLowerCase(), act: t.past.at(-1)?.n === n ? 'Undo' : '' }; }
+    if (s.length > 1 && !v.gone) { const q = t.list(n).at(-1); return { kind: 'done', big: `${q.about ? '~' : ''}${yards(q.d)}`, note: q.club ? `${name(q.k).toLowerCase()}, ${nameOf(q.club)}` : name(q.k).toLowerCase(), act: t.past.at(-1)?.n === n ? 'Undo' : '', q }; }
     return null;
   }
   tap(again) {
@@ -78,7 +82,7 @@ export class ShotTracker {
     if (X.kind === 'done') { this.t.undo(); this.io.aimed(null); return this.touched(); }
     const there = this.there && this.io.target(); if (this.want && !again) { this.want = 0; return this.io.render(); }
     if (!there && !this.io.steady()) { if (!this.want) { this.want = Date.now(); this.io.render(); } return; } // a second or two under trees: mark it as soon as GPS settles
-    this.want = 0; const p = there ? [...there] : this.t.here(me), q = this.t.mark(n, p, me); if (!q) return; this.there = false; this.io.aimed(null); this.io.judge(p, yards(q.d)); this.touched();
+    this.want = 0; const p = there ? [...there] : this.t.here(me), meant = this.io.club(), q = this.t.mark(n, p, me); if (!q) return; this.meant = meant; this.there = false; this.io.aimed(null); this.io.judge(p, yards(q.d)); this.touched();
   }
   /** Something made this shot for you: the practice swing. */
   landed(from, p) { if (!this.io.on()) return; const n = this.io.n(); this.t.hitFrom(n, from); this.t.mark(n, p); this.touched(); }
@@ -86,9 +90,15 @@ export class ShotTracker {
   called(from) { if (this.t && this.io.on()) { this.t.hitFrom(this.io.n(), from); this.touched(); } }
   touched(sheet) { this.save(); if (sheet && this.sheet) this.sheet.force = true; this.io.render(); if ($('trackBox').open) this.paintSheet(); }
 
+  /** Which club was that? Asked while you're at your ball, with three guesses. Leave it and it goes away when you hit the next one. */
+  paintAsk(X) {
+    const q = X?.kind === 'done' && !this.sim && this.io.asks() && !X.q.club && !X.q.skip && !X.q.about ? X.q : null, n = this.io.n(), sig = q ? `${n}|${q.k}|${Math.round(q.d)}` : ''; $('hitAsk').hidden = !q; if (this.asked === sig) return; this.asked = sig; if (!q) return;
+    const h = this.io.hole(n), shot = { yards: yards(q.d), tee: q.k === 1 && h.par >= 4, to: yards(dist(q.from, h.green.center)) }, said = (c) => { this.t.hit(n, q.k, codeOf(c)); this.touched(); };
+    $('hitPick').replaceChildren(...this.io.hitting.guess(shot, this.meant).map((c) => { const b = btn(label(c), () => said(c)); b.setAttribute('aria-label', c); return b; }), btn('Other', () => this.io.hitting.ask(`${name(q.k)}, ${shot.yards} yards`, null, said)));
+  }
   /** Big number on the left, one button on the right. Nothing at all while there's nothing to follow. */
   paint(show) {
-    const X = show ? this.now() : null; $('shotRow').hidden = !X; if (!X) return; text('shotD', X.big); text('shotWhat', X.note); $('shotD').hidden = X.big === '';
+    const X = show ? this.now() : null; $('shotRow').hidden = !X; this.paintAsk(X); if (!X) return; text('shotD', X.big); text('shotWhat', X.note); $('shotD').hidden = X.big === '';
     $('shotRow').className = X.kind; $('ballBtn').hidden = !X.act; text('ballBtn', X.act); $('shotsBtn').setAttribute('aria-label', `${X.big === '' ? '' : `${X.big} yards `}${X.note.replace('?', '')}. See the shots on this hole`);
   }
   /** For the pictures: the spots you hit from, and whether one is on its way. */
@@ -120,8 +130,8 @@ export class ShotTracker {
     text('trackTitle', `Hole ${n}`); $('trackUndo').hidden = !t.past.length;
     this.sheet.draw({ solo: true, plain: true, hole: h, me: teeSpot(h), live: false, onHole: false, hazards: [], pin: flag, dark: this.io.dark(), extra: spots.map((s) => s.p), shots: { pts: spots.map((s) => s.p), list: L, live: live ? { from: live.from, to: me } : null, pick: this.pick, handles: true } });
     const row = (q) => {
-      const on = this.pick === q.k, b = el('button', { type: 'button', onclick: () => { this.pick = on ? 0 : q.k; this.paintSheet(); } }, el('span', {}, el('b', { textContent: name(q.k) }), el('small', { textContent: q.skip ? 'Not counted' : t.on(n, q.to) ? 'On the green' : `${yards(q.left)} left` })), el('span', { className: 'end num', textContent: q.skip ? '–' : `${q.about ? '~' : ''}${yards(q.d)}` })); b.setAttribute('aria-expanded', on);
-      return el('li', {}, b, on && el('div', { className: 'row' }, btn('That wasn’t my ball', () => { t.drop(n, q.k); this.pick = 0; this.touched(true); }), btn(q.skip ? 'Count it' : 'Don’t count it', () => { t.skip(n, q.k); this.touched(true); })));
+      const on = this.pick === q.k, b = el('button', { type: 'button', onclick: () => { this.pick = on ? 0 : q.k; this.paintSheet(); } }, el('span', {}, el('b', { textContent: name(q.k) }), el('small', { textContent: `${q.club ? `${nameOf(q.club)}. ` : ''}${q.skip ? 'Not counted' : t.on(n, q.to) ? 'On the green' : `${yards(q.left)} left`}` })), el('span', { className: 'end num', textContent: q.skip ? '–' : `${q.about ? '~' : ''}${yards(q.d)}` })); b.setAttribute('aria-expanded', on);
+      return el('li', {}, b, on && !this.sim && el('button', { type: 'button', className: 'wide club', textContent: q.club ? 'Change the club' : 'Which club?', onclick: () => this.io.hitting.ask(`${name(q.k)}, ${yards(q.d)} yards`, nameOf(q.club), (c) => { t.hit(n, q.k, codeOf(c)); this.touched(true); }) }), on && el('div', { className: 'row' }, btn('That wasn’t my ball', () => { t.drop(n, q.k); this.pick = 0; this.touched(true); }), btn(q.skip ? 'Count it' : 'Don’t count it', () => { t.skip(n, q.k); this.touched(true); })));
     };
     $('trackList').replaceChildren(...L.map(row), ...(live ? [el('li', { className: 'going' }, el('div', {}, el('span', {}, el('b', { textContent: name(live.k) }), el('small', { textContent: 'On its way' })), el('span', { className: 'end num', textContent: `${live.about ? '~' : ''}${yards(live.d)}` })))] : []));
     text('trackNote', !L.length && !live ? (spots.length ? 'Your tee spot is set. Tap “I’m at my ball” when you get to it.' : 'No shots here yet. The app sees where you tee off. When you get to your ball, tap “I’m at my ball”.') : `${this.lost === n ? 'GPS was off for part of this hole, because the phone was locked or in another app. ' : ''}Drag a spot to fix it.${L.some((q) => q.about) ? ' ~ means the app filled in one end.' : ''}`);

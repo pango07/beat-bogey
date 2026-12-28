@@ -10,11 +10,11 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 
 | Key | What | Shape |
 |---|---|---|
-| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, view }`, `view` is `tabletop`, `behind` or `book` |
-| `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, edited, synced? }]`, see `core/rounds.js`. `edited` differing from `synced` means not sent yet |
+| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, view }`, `view` is `tabletop`, `behind` or `book` |
+| `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, nine?, from?, skip?, hide?, edited, synced? }]`, see `core/rounds.js` and [SETUP.md](SETUP.md). `edited` differing from `synced` means not sent yet |
 | `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.js` |
 | `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |
-| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. See `core/shots.js` |
+| `gg.shots` | Spots you hit from, the last 150 rounds. Never sent anywhere. Dropped with their round, and all of them on sign-out | `[{ course, day, at, round?, holes: { "7": { s: [[lat, lon, flags?, club?]], done?, green? } } }]`. The first spot is the tee. Flags: 1 the app filled it in, 2 not counted. The club is what the shot that ended there was hit with, once they said: `"D"`, `"7i"`, `"PW"`, see `CODES` in `core/clubs.js`. With a club, flags is always there, `0` for none. See `core/shots.js` and [HITTING.md](HITTING.md) |
 | `gg.groups` | Cards with friends on them, the last 150. [FRIENDS.md](FRIENDS.md). `me` is my player, `dev` this phone's number in that group, `round` my own round, `code` there once it's shared, `dirty` when something hasn't gone out. Dropped with their round, and all of them on sign-out | see the top of `core/group.js`, plus `{ me, dev, round?, done?, code?, made?, seen?, dirty?, ended? }` |
 | `gg.friends`, `gg.myname` | Names typed before, to add with one tap, and my own name on a shared card | `["Ann"]`, `"Jo"` |
 | `gg.join` | A code from a link that hasn't been used yet | `"K7RM2P"` |
@@ -29,6 +29,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.started` | The start screen has been passed. Without it, the app opens there | `1` |
 | `gg.tees` | Course rating the player typed in, for the tees they play now, and a slope from versions that asked for one. New rounds take a copy | `{ id: { rating, slope? } }` |
 | `gg.teebox` | The tees they play at each course, and the numbers typed from the card: the color's total, single holes, and the rating while another color is in use. [TEES.md](TEES.md) | `{ id: { use: "White", set: { "White": { yards: 6104, fix?: { "7": 155 }, rating? } } } }` |
+| `gg.setup` | What they picked before a round. `now` is today's, until a score makes it a round, and `last` is which nine they play at each course. [SETUP.md](SETUP.md) | `{ now: { course, day, nine?, from?, skip?, hide? }, last: { id: 1 } }` |
 | `gg.pars` | Pars the player corrected. New rounds take a copy, so an old round keeps its own | `{ id: [4, 3, ...] }` |
 | `gg.nums` | Holes the player numbered, at courses the map has no numbers for: where the green is, and the tee if they showed one. `0` is a number they took back. Kept by place and not by position in the file, so a rebuilt course keeps them. Never sent anywhere | `{ id: { "5": [greenLat, greenLon, teeLat?, teeLon?] } }` |
 | `gg.phone` | The home screen guide: `asked` once they've seen it, `hide` once they've hidden its card. [HOME_SCREEN.md](HOME_SCREEN.md) | `"asked"` |
@@ -74,4 +75,4 @@ Already how it works: rounds live in `gg.rounds` and stay until the player delet
 
 ## Where course files live
 
-`public/courses/` and `public/scenes/` hold the 27 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because all of it is over 3 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). `VERSION` in `tools/courses.mjs` names the exact version the app gets, so putting an older app back brings its courses back too. `base` in `catalog.json` lets them live at another address later without a new app.
+`public/courses/` and `public/scenes/` hold the 28 courses that come with the code. `public/library/` holds the ones `npm run courses` downloaded, one file each, about 130 KB to send to a phone. Git ignores that folder, because all of it is over 3 GB. The files are in [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses). `VERSION` in `tools/courses.mjs` names the exact version the app gets, so putting an older app back brings its courses back too. `base` in `catalog.json` lets them live at another address later without a new app.

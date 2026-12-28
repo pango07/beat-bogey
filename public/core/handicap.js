@@ -32,13 +32,13 @@ export function estimate(results, method = METHOD) {
 }
 
 /**
- * rounds: [{ id, course, at, scores, tee?: { rating, slope? } }]; parsOf(round) gives [par, ...] or null.
+ * rounds: [{ id, course, at, scores, tee?: { rating, slope? }, skip? }]; one with skip is left out, as they asked. parsOf(round) gives [par, ...] or null.
  * Two nine-hole rounds make one result. Without a rating the round is measured against par, which is rougher.
  */
 export function handicap(rounds, parsOf, method = METHOD) {
   const results = [], trend = [], seen = {}; let nine = null, now = null;
   for (const r of [...rounds].sort((a, b) => a.at - b.at)) {
-    const pars = parsOf(r), span = pars && counted(r.scores, pars.length); if (!span) continue;
+    if (r.skip) continue; const pars = parsOf(r), span = pars && counted(r.scores, pars.length); if (!span) continue;
     const [a, b] = span, holes = b - a + 1, tee = teeOk(r.tee) ? r.tee : null, par = pars.slice(a - 1, b).reduce((x, y) => x + y, 0);
     let rating = tee ? tee.rating : par; if (tee && holes === 9 && rating > 50) rating /= 2; if (tee && holes === 18 && rating < 50) rating *= 2;
     const slope = (method !== 'own' && tee?.slope) || 113, shots = now ? Math.round((now.value * slope) / 113 / 18) : null; // strokes a hole you'd get here

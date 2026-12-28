@@ -25,6 +25,7 @@
 - **Your clubs:** type in your yardages and it picks one for each shot.
 - **Shot distances:** it follows you from the tee, and one tap at your ball measures the shot.
 - **Scores:** one tap a hole, with a running match against Bogey.
+- **Your round, your way:** 18 holes or a nine, from any hole, picked before you tee off.
 - **Handicap estimate:** unofficial, from your own rounds.
 - **Play with friends:** keep everyone's score on one phone, or share the round and see each other's scores come in. No accounts needed for either, but sharing needs a database.
 - **Request a course:** one tap on a course that isn't ready yet, no account. The owner sees which ones people want most. Needs a database.
@@ -48,7 +49,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:4173. You get 27 courses in Orange County, California.
+Open http://localhost:4173. You get 28 courses: 27 in Orange County, California, and one in Star, Idaho.
 
 **Add your state.** This downloads every course we have there, from [beat-bogey-courses](https://github.com/pango07/beat-bogey-courses):
 

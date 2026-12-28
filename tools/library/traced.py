@@ -1,14 +1,21 @@
 """Builds a course that was drawn by hand, from a GeoJSON in traced/, straight into the app's public folder.
   traced.py ID NAME CITY PUBLIC
 Tags are OpenStreetMap's: golf=green, tee and hole with ref, and par and handicap on the hole. Run build_index.py and stamp.mjs after it.
-Lines run from the first tee of each hole, the one the scorecard is measured from, to the middle of the green. SURVEY says which 1 m tiles to read, so none of the library's big downloads are needed."""
-import sys,os,json,collections,shapely
+Lines run from the first tee of each hole, the one the scorecard is measured from, to the middle of the green. SURVEY says which 1 m tiles to read, so none of the library's big downloads are needed.
+A tee can say its colors, like tee=black;blue. Those go in tees.json, so run this after tees.py, which starts that file over."""
+import sys,os,json,math,collections,shapely
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from shapely.geometry import shape
 from build import build
 from run import check
-SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11'))}
-CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'})}
+SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11')),
+  'river-birch-golf-course-id':('ID_SouthernGaps_D23',11,[(54,484),(54,485)],('2023/09/12','2024/08/27')),
+  'the-hamptons-golf-club-fl':('FL_Peninsular_FDEM_2018_D19_DRRA',17,[(41,311)],('2018/11/30','2020/01/20'))}
+CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
+  'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'}),
+  'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'})}
+MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds'}   # what OpenStreetMap already had
+MORE={'river-birch-golf-course-id':['The 15th green: contains modified Copernicus Sentinel data 2019 to 2026']}
 class Tiles:
     def __init__(s,p,zone,at,when): s.when={p:when}; s.at=collections.defaultdict(list,{a:[(zone,p,f'StagedProducts/Elevation/1m/Projects/{p}/TIFF/USGS_1M_{zone}_x{a[0]}y{a[1]}_{p}.tif')] for a in at})
 def job(i,name,city):
@@ -17,9 +24,18 @@ def job(i,name,city):
     H=[dict(n=p['ref'],par=p['par'],si=p['handicap'],line=list(g.coords),green=of('green',p['ref'])[0],tees=of('tee',p['ref'])) for p,g in F if p.get('golf')=='hole']
     feats=dict(green=pick('golf','green'),bunker=pick('golf','bunker'),fairway=[g for p,g in F if p.get('golf')=='fairway'],driving_range=pick('golf','driving_range'),water=pick('golf','water_hazard'),stream=pick('waterway'),path=pick('highway'),wood=pick('natural'))
     return dict(id=i,name=name,city=city,holes=sorted(H,key=lambda h:h['n']),feats=feats,drawn='Aerial photo and terrain',card=CARD[i],
-      credit=['Course drawn from USDA aerial photos and U.S. Geological Survey terrain, with greens and paths © OpenStreetMap contributors (ODbL)'])
+      credit=['Course drawn from USDA aerial photos and U.S. Geological Survey terrain, with '+MAPPED[i]+' © OpenStreetMap contributors (ODbL)',*MORE.get(i,[])])
+def colors(i,pack,pub):
+    """the colors drawn on the tees, as a row of tees.json. Each hole has a box for some colors and - for the others"""
+    o=pack['origin']; F=[(f['properties'],shape(f['geometry']).centroid) for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'traced',i+'.geojson')))['features']]; K='0123456789abcdefghijklmnopqrstuvwxyz'
+    at=lambda h,c:min(range(len(h['tees'])),key=lambda k:math.dist(h['tees'][k]['c'],((c.x-o['lon'])*o['mPerDegLon'],(c.y-o['lat'])*o['mPerDegLat'])))
+    row={C:''.join(next((K[at(h,c)] for p,c in F if p.get('ref')==h['n'] and C.lower() in p.get('tee','').split(';')),'-') for h in pack['holes']) for C in('Black','Blue','White','Red','Gold','Green')}; row={C:r for C,r in row.items() if r.strip('-')}
+    if not row: return
+    f=pub+'/tees.json'; T=json.load(open(f)); T['courses'][i]=dict(boxes=''.join(K[len(h['tees'])] for h in pack['holes']),**row); print('colors',T['courses'][i])
+    with open(f,'w') as w: w.write('{"format":"golftees/1","courses":{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(v,separators=(',',':')) for k,v in sorted(T['courses'].items()))+'\n}}\n')
 if __name__=='__main__':
     i,name,city,pub=sys.argv[1:5]; pack,scene,trees,rep=build(job(i,name,city),Tiles(*SURVEY[i]))
     for h in rep['holes']: print(*(f'{k} {v}' for k,v in h.items()))
     print({k:v for k,v in rep.items() if k!='holes'},'faults:',check(rep) or 'none')
     for f,d in((f'courses/{i}',pack),(f'scenes/{i}',scene),(f'scenes/{i}-trees',trees)): json.dump(d,open(f'{pub}/{f}.json','w'),separators=(',',':'),ensure_ascii=False)
+    colors(i,pack,pub)

@@ -124,7 +124,9 @@ python3 tools/library/traced.py newport-beach-gc "Newport Beach Golf Course" "Ne
 python3 tools/build_index.py && node tools/stamp.mjs
 ```
 
-The tags are OpenStreetMap's: `golf=green`, `tee`, `hole` with `ref`, `par` and `handicap`, `fairway`, `bunker`, `water_hazard`. Each shape says where it came from in `source`.
+`build_index.py` also dates a course the first time it sees it, which puts it under "Recently added" in the app.
+
+The tags are OpenStreetMap's: `golf=green`, `tee`, `hole` with `ref`, `par` and `handicap`, `fairway`, `bunker`, `water_hazard`. Each shape says where it came from in `source`. A tee can carry its colors, like `tee=black;blue`. `traced.py` puts those in `public/tees.json`, so run it again after `tees.py`, which starts that file over.
 
 **Newport Beach Golf Course** had its 18 greens, 3 bunkers and paths in OpenStreetMap, but no hole lines, numbers or tees. The rest was drawn from:
 
@@ -141,3 +143,34 @@ Published course maps and Google Maps were looked at to check which hole is whic
 The hole numbers come from fitting the scorecard's 18 lengths to the tees and greens. Two sets of numbers are around for the white tees: 3,206 yards, used here, and another 3,180 that differs most on 13 (146 instead of 156). From the mats the drawing is 1.5 yards off that card on average, and 15 (5 yards) and 12 (4) are the furthest out. Some listings give 13 as 182, from a bare pad about 25 yards behind the mat. That pad is left out, so type 182 on the hole if you play from it.
 
 GolfTraxx's map of the course has 11 and 12 as here but 10 and 13 swapped. The lengths settle it: 207 yards only fits the green by the pond, and 156 and 182 only fit the one across the channel.
+
+**River Birch Golf Course** in Star, Idaho, had an outline, four ponds and one bunker in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP) from July 2009, and June and July 2019, as printed in the USGS topo maps of Star, 1 to 1.5 m a pixel | Greens, sand, mown strips, cart paths. The 2009 and 2019 greens agree to about 2 m, except the 15th |
+| USGS 1 m terrain, flown between September 2023 and August 2024 | Tee boxes, which stand out as raised pads, the creek, and the 15th green. Its overview pictures show which trees in front of that green are gone |
+| Sentinel-2 satellite pictures, 2019 to 2026, 10 m a pixel (contains modified Copernicus Sentinel data) | When the 15th green was built, and where |
+
+The yards, pars and stroke indexes to check against are on the scorecard on the club's own site: 6,756 from the black tees, par 72. From the drawn tees, the black yards are 1.8 off the card on average and 4 at most, and no black, blue, white or red tee is over 9 off.
+
+- **15 has a new green.** Older cards have it as a par 5 of 503 yards. The club's card says par 4, 346. The satellite shows a new green from 2022, about 150 yards short of the old one, by the creek. All five of the card's yardages fit it from the old tees. The photos are older than it, so its outline is an ellipse on the flat part of the terrain: the middle is good to about 4 yards, and the edges are approximate. The old green is still mown and is drawn as a practice green.
+- **1, 9, 11 and 16 bend**, and their lengths follow the fairway.
+- **The red tees on 3, 6, 7, 11, 12, 14 and 17** are level with the grass and can't be seen. They're put on the line of play at the card's yards. Four orange tees (6, 7, 11 and 16) weren't found and are left out.
+- A pad 45 yards behind the black tee on 18 and one 25 behind it on 11 aren't on the card, and are left out.
+
+**The Hamptons Golf Club** in Auburndale, Florida, had an outline and some of its ponds in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP), as printed in the 2018, 2021 and 2024 USGS topo maps of Auburndale, about 1.5 m a pixel. The 2018 map says September 2015 to February 2016, and the other two say November 2019 | Greens, sand, fairways, cart paths, small ponds |
+| USGS 1 m terrain, flown between November 2018 and January 2020 | Tee boxes and greens, which stand out as raised pads, and the edges of the big ponds |
+
+The yards, pars and stroke indexes to check against are on the scorecard on the club's own site: 3,488 from the blue tees, par 61. From the drawn tees all four colors are about a yard off the card on average, and 4 at most. The club's site has 228 for the blue tee on 2 in one place, but its own front nine total needs 140, and that's what fits the tee.
+
+The hole numbers come from fitting the card's 72 lengths to the tee pads and greens, and from the cart paths between them. No published map of the course was found to check them against. Google Maps was only looked at, to see that the greens are still in the same places.
+
+- **1 bends** round the trees and a ditch. How far it bends isn't on any source, so the line goes through the lower fairway, which is what the card's four yardages fit. 9, 10, 14 and 18 bend too, and their lengths follow the fairway.
+- **The gold and red tees on 3 and the gold tee on 18** can't be seen. They're put on the line of play at the card's yards.
+- **Greens are ellipses** fitted to the lighter grass. 1, 7 and 8 are the hardest to make out: their edges could be 3 to 4 yards off.
+- The green by the road near the clubhouse, at the first tee, is the practice green. No hole on the card fits it.

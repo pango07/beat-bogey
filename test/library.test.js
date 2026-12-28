@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { expand, waiting, still, find, order, area, forecasts, miles } from '../public/core/library.js';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expand, waiting, still, find, order, area, forecasts, miles, recent, addedOn } from '../public/core/library.js';
 import { loadPack, missing } from '../public/core/pack.js';
 import { greenDistances } from '../public/core/yardage.js';
 import { loadScene } from '../public/core/scene.js';
-import { lengthFrom } from '../public/core/tees.js';
+import { lengthFrom, mapped, place } from '../public/core/tees.js';
+import { Known } from '../public/core/requests.js';
 import { faults } from '../tools/library/check.mjs';
 import { archive } from '../tools/library/archive.mjs';
 const dir = new URL('../public/library/', import.meta.url), raw = (f) => readFileSync(new URL(f, dir)), cat = JSON.parse(raw('catalog.json')), list = cat.courses.map((r) => expand(r, cat.base)), late = JSON.parse(raw('waiting.json')).courses.map(waiting);
@@ -60,6 +64,22 @@ test('before Near me: the area comes from the connection, rounded, and a useless
   assert.deepEqual(await ask({}), {}); assert.deepEqual(await ask(at('x', '1', '')), {}); assert.equal((await ask(at('33.7', '-117.9', '%E0%A4%A'))).city, '');
   assert.equal(area({}, own), null); assert.equal(area(null, own), null); assert.equal(area({ on: false }, own), null); assert.equal(area({ lat: 51.5, lon: -.1, city: 'London' }, own), null);
 });
+test('recently added: the newest first, gone after 60 days, and never the ones with no date', () => {
+  const now = Date.parse('2027-01-10T12:00Z'), c = (name, added) => ({ name, ...(added && { added }) }), names = (l) => l.map((x) => x.name);
+  const L = [c('Old', '2026-10-01T00:00Z'), c('First', '2026-12-27T21:11Z'), c('Always here'), c('Last', '2027-01-10T04:30Z'), c('Slow clock', '2027-01-10T15:00Z'), c('B', '2026-12-28T03:30Z'), c('A', '2026-12-28T03:30Z')];
+  assert.deepEqual(names(recent(L, now)), ['Slow clock', 'Last', 'A', 'B', 'First']); assert.deepEqual(recent(L, now + 90 * 864e5), []); assert.deepEqual(recent([], now), []);
+  const at = new Date(2026, 11, 27, 21, 0), said = (...d) => addedOn({ added: at.toISOString() }, +new Date(...d)); assert.equal(said(2026, 11, 27, 23, 59), 'Added today'); assert.equal(said(2026, 11, 28, 0, 1), 'Added yesterday'); assert.equal(said(2026, 11, 29, 8), 'Added Dec 27'); assert.equal(said(2027, 0, 5), 'Added Dec 27'); assert.equal(said(2026, 11, 27, 20), 'Added today', 'a phone with a slow clock');
+  const got = recent(own, Date.parse('2026-12-29T00:00Z')); assert.deepEqual(got.slice(-3).map((x) => x.id), ['the-hamptons-golf-club-fl', 'river-birch-golf-course-id', 'newport-beach-gc']); assert.ok(own.every((x) => !x.added || Number.isFinite(Date.parse(x.added)))); assert.ok(!own.find((x) => x.id === 'oak-creek').added);
+});
+test('listing the courses dates a new one, and leaves the others as they were', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bogey-')), from = new URL('../public/courses/', import.meta.url), go = () => { const r = spawnSync('python3', [join(dir, 'tools/build_index.py')], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return Object.fromEntries(JSON.parse(readFileSync(join(dir, 'public/courses/index.json'))).map((c) => [c.id, c.added])); };
+  try {
+    mkdirSync(join(dir, 'tools')); mkdirSync(join(dir, 'public/courses'), { recursive: true }); cpSync(new URL('../tools/build_index.py', import.meta.url), join(dir, 'tools/build_index.py'));
+    for (const f of ['oak-creek', 'newport-beach-gc', 'river-birch-golf-course-id']) cpSync(new URL(`${f}.json`, from), join(dir, 'public/courses', `${f}.json`));
+    writeFileSync(join(dir, 'public/courses/index.json'), JSON.stringify([{ id: 'oak-creek' }, { id: 'newport-beach-gc', added: '2026-12-27T21:11Z' }]));
+    const a = go(); assert.equal(a['oak-creek'], undefined); assert.equal(a['newport-beach-gc'], '2026-12-27T21:11Z'); assert.ok(Math.abs(Date.now() - Date.parse(a['river-birch-golf-course-id'])) < 2 * 60e3); assert.deepEqual(go(), a, 'and the same again the next time');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 test('a course drawn by hand leaves the waiting list, and others of its name stay', () => {
   const [here, far] = [[33.66, -117.88], [40.1, -75.2]].map(([lat, lon], i) => waiting(['Newport Beach Golf Course', 'Somewhere', lat, lon, 'holes'], i));
   assert.deepEqual(still([here, far], own), [far]);
@@ -69,4 +89,24 @@ test('Newport Beach Golf Course, drawn by hand: every hole plays, and starts fro
   assert.deepEqual(faults(p, loadScene(rd('scenes/newport-beach-gc.json'), rd('scenes/newport-beach-gc-trees.json').trees)), []);
   const card = [146, 108, 90, 294, 113, 115, 279, 134, 152, 207, 129, 93, 156, 146, 320, 271, 235, 218];
   p.holes.forEach((h, i) => { const off = Math.abs(lengthFrom(h.line[0], h) - card[i]); assert.ok(off < 6, `hole ${h.n} is ${off} yards off`); });
+});
+test('River Birch Golf Course in Star, drawn by hand: every hole plays, and four of the card’s five tees are where the card says', () => {
+  const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), id = 'river-birch-golf-course-id', p = loadPack(rd(`courses/${id}.json`)); assert.deepEqual(faults(p, loadScene(rd(`scenes/${id}.json`), rd(`scenes/${id}-trees.json`).trees)), []);
+  const card = { Black: [501, 374, 396, 167, 356, 421, 360, 191, 543, 527, 466, 403, 214, 179, 346, 384, 337, 591], Blue: [471, 350, 374, 157, 347, 385, 347, 171, 504, 494, 443, 360, 188, 168, 319, 378, 313, 533], White: [463, 312, 351, 144, 278, 376, 317, 149, 448, 486, 434, 348, 158, 162, 314, 347, 305, 487], Red: [432, 246, 253, 122, 264, 337, 276, 130, 412, 378, 304, 281, 117, 103, 221, 260, 235, 432] };
+  const m = mapped(rd('tees.json').courses[id], p.holes); assert.deepEqual(Object.keys(m), Object.keys(card)); for (const c in card) for (const [i, t] of place(p.holes, {}, m[c]).entries()) assert.ok(Math.abs(t.yards - card[c][i]) < 10, `${c} on hole ${i + 1} is ${t.yards}, and the card says ${card[c][i]}`);
+  p.holes.forEach((h, i) => assert.ok(Math.abs(lengthFrom(h.line[0], h) - card.Black[i]) < 6, `hole ${h.n}`)); assert.equal(p.holes.reduce((a, h) => a + h.par, 0), 72);
+});
+test('whoever asked for River Birch in Star hears it’s in, picked or typed, and not about the one in South Carolina', () => {
+  const row = waiting(['River Birch Golf Course', 'Star, ID', 43.724, -116.464, 'holes'], 0), other = { name: 'River Birch Golf Course', city: 'Bamberg County, SC', lat: 33.314, lon: -81.022 }, known = new Known([...own, other], [row]);
+  for (const [name, city] of [[row.name, row.city], ['River Birch', 'Star, Idaho'], ['river birch gc', 'star id']]) { const c = known.match({ name, city }); assert.ok(c.open && c.city === 'Star, ID', name); }
+  assert.deepEqual(still([row], own), []);
+});
+test('The Hamptons in Auburndale, drawn by hand: every hole plays, all four of the card’s tees are where the card says, and whoever asked hears it’s in', () => {
+  const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), id = 'the-hamptons-golf-club-fl', p = loadPack(rd(`courses/${id}.json`)); assert.deepEqual(faults(p, loadScene(rd(`scenes/${id}.json`), rd(`scenes/${id}-trees.json`).trees)), []);
+  const card = { Blue: [205, 140, 150, 301, 120, 186, 140, 307, 296, 275, 135, 120, 111, 280, 118, 191, 120, 293], White: [197, 130, 139, 270, 113, 157, 115, 261, 246, 258, 130, 113, 104, 232, 110, 148, 115, 275], Red: [174, 120, 116, 147, 105, 109, 80, 189, 221, 185, 95, 95, 84, 195, 78, 101, 90, 190], Gold: [187, 120, 125, 208, 107, 120, 100, 199, 231, 195, 125, 100, 90, 205, 100, 120, 110, 235] };
+  const m = mapped(rd('tees.json').courses[id], p.holes); assert.deepEqual(Object.keys(m), Object.keys(card)); for (const c in card) for (const [i, t] of place(p.holes, {}, m[c]).entries()) assert.ok(Math.abs(t.yards - card[c][i]) < 6, `${c} on hole ${i + 1} is ${t.yards}, and the card says ${card[c][i]}`);
+  assert.equal(p.holes.reduce((a, h) => a + h.par, 0), 61);
+  const row = waiting(['The Hamptons Golf Club', 'Polk County, FL', 28.057, -81.847, 'holes'], 0), known = new Known(own, [row]);
+  for (const [name, city] of [[row.name, row.city], ['The Hamptons', 'Auburndale, Florida'], ['hamptons golf club', 'fl']]) { const c = known.match({ name, city }); assert.ok(c?.open && c.city === 'Auburndale, FL', name); }
+  assert.deepEqual(still([row], own), []);
 });

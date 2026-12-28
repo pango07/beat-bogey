@@ -19,13 +19,16 @@ export function nearestHole(p, holes) {
 }
 
 export class AutoHole {
-  constructor(holes) { this.holes = holes; this.n = null; this.finished = false; this.pending = null; this.busy = false; }
+  /** next(n): the hole played after n. play(): the holes being played, so the first look doesn't pick one of the others. */
+  constructor(holes, next = (n) => (n % holes.length) + 1, play = () => null) { this.holes = holes; this.next = next; this.play = play; this.n = null; this.finished = false; this.pending = null; this.busy = false; }
   hole(n) { return this.holes[n - 1]; }
+  /** The hole you'd go to from here: the next one of your round, or simply the next number, for someone who plays on after nine. */
+  follows(n) { return n === this.next(this.n) || n === (this.n % this.holes.length) + 1; }
   /** Player swiped to a hole: stay there until they finish it or clearly walk onto another tee. */
   choose(n) { this.n = n; this.finished = false; this.pending = null; }
   /** Returns the hole number for this position. time in ms. */
   update(p, time) {
-    if (this.n === null) { this.n = nearestHole(p, this.holes); return this.n; }
+    if (this.n === null) { const only = this.play(); this.n = nearestHole(p, only ? this.holes.filter((h) => only.includes(h.n)) : this.holes); return this.n; }
     const cur = this.hole(this.n);
     if (distToPolygon(p, cur.green.poly) < 6) { this.finished = true; this.pending = null; return this.n; } // still putting
     let want = null;
@@ -33,7 +36,7 @@ export class AutoHole {
       let best = null;
       for (const h of this.holes) {
         if (h.n === this.n) continue;
-        const d = teeDistance(p, h) - (h.n === (this.n % this.holes.length) + 1 ? 6 : 0); // lean to the next hole
+        const d = teeDistance(p, h) - (this.follows(h.n) ? 6 : 0); // lean to the next hole
         if (d < ON_TEE && (!best || d < best.d)) best = { n: h.n, d };
       }
       if (best) want = best.n;
@@ -42,7 +45,7 @@ export class AutoHole {
     // Walking up to this green past the next tee isn't being on it.
     if (want !== null && !this.finished && teeDistance(p, this.hole(want)) > 3 && distToPolygon(p, cur.green.poly) < 25) want = null;
     if (want === null) { this.pending = null; return this.n; }
-    if (this.finished && want === (this.n % this.holes.length) + 1) { this.choose(want); return this.n; }
+    if (this.finished && this.follows(want)) { this.choose(want); return this.n; }
     if (!this.pending || this.pending.n !== want) this.pending = { n: want, since: time };
     // The next tee can sit right beside the way to this green, so wait longer while you're still on this hole's line,
     // or in the middle of it: a shot from this tee is still on its way to the green (busy).

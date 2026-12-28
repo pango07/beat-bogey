@@ -6,7 +6,7 @@ import { check, close, keyOf, Known, LONGEST, MOST } from '../core/requests.js';
 import { still } from '../core/library.js';
 
 export class Requests {
-  /** io: { store, newId(), api(path, body), on(), courses(), wait(), saved(id), get(course), changed() } */
+  /** io: { store, newId(), api(path, body), on(), courses(), wait(), saved(id), get(course), row(course, how), away(course), changed() } */
   constructor(io) {
     this.io = io; this.d = { id: '', list: [], ...io.store.get('asks', {}) }; this.box = $('askBox'); $('askClose').onclick = () => this.box.close(); this.full = false;
     addEventListener('online', () => this.send()); document.addEventListener('visibilitychange', () => this.send());
@@ -36,17 +36,17 @@ export class Requests {
   get says() { return this.d.dirty && (this.stuck || navigator.onLine === false) ? 'Requested. It goes out when you have a signal.' : 'Requested. We add the most wanted ones first.'; }
   /** A course on our list that can't be played yet: one tap asks for it. */
   row(c) {
-    const has = this.find(c), b = has ? btn('Undo', () => this.undo(c), 'bb-btn-quiet bb-btn') : btn('Request', () => this.add(c), 'bb-btn'); b.setAttribute('aria-label', `${b.textContent}${has ? ' the request for' : ''} ${c.name}`);
+    const has = this.find(c), got = has && this.inNow(has); if (got) return this.inRow(has, got); const b = has ? btn('Undo', () => this.undo(c), 'bb-btn-quiet bb-btn') : btn('Request', () => this.add(c), 'bb-btn'); b.setAttribute('aria-label', `${b.textContent}${has ? ' the request for' : ''} ${c.name}`);
     return el('li', { className: has ? 'asked' : 'later' }, el('div', { className: 'item' }, el('b', { textContent: c.name }), has ? el('small', {}, c.city, el('span', { textContent: this.says })) : el('small', { textContent: `${c.city}. ${c.why}` }), this.io.on() && el('span', { className: 'end' }, b)));
   }
   /** Close ones, when a search finds nothing. */
   near(text, spot) { const c = this.io.courses(), w = this.io.wait(), key = [text, c.length, w.length, spot?.lat].join('|'); if (this.tried?.key !== key) this.tried = { key, list: still(close([...c, ...w], text, spot, 4), c).slice(0, 3) }; return this.tried.list; }
   /** What's under the list. any: how many the search found, near: how many it only guessed. */
   paintBar(text, any, near) {
-    const bar = $('askBar'), mine = !text && this.d.list, typed = text && this.d.list.find((a) => keyOf({ name: a.name }) === keyOf({ name: text })); bar.hidden = !this.io.on(); if (bar.hidden) return;
+    const bar = $('askBar'), mine = !text && this.d.list.filter((a) => !this.inNow(a)), typed = text && this.d.list.find((a) => keyOf({ name: a.name }) === keyOf({ name: text })); bar.hidden = !this.io.on(); if (bar.hidden) return;
     const none = text && !any, ask = btn(!none ? 'Can’t find your course? Request it' : near ? 'None of these? Request it' : 'Request it', () => this.open(text), none ? `bb-btn wide${near ? '' : ' bb-btn-primary'}` : 'bb-btn-quiet bb-btn wide');
     bar.replaceChildren(...[this.full && el('p', { className: 'bad', role: 'alert', textContent: `You have ${MOST} requests open. Take one back first.` }), none && typed ? el('ul', { className: 'list' }, this.row(typed)) : ask,
-      mine?.length > 0 && el('section', {}, el('h2', { className: 'bb-h2', textContent: 'Your requests' }), el('ul', { className: 'list' }, ...[...mine].reverse().map((a) => this.row({ city: '', ...a }))))].filter(Boolean));
+      mine?.length > 0 && el('section', {}, el('h2', { className: 'bb-h2', textContent: mine.length < this.d.list.length ? 'Your other requests' : 'Your requests' }), el('ul', { className: 'list' }, ...[...mine].reverse().map((a) => this.row({ city: '', ...a }))))].filter(Boolean));
   }
 
   /** For a course that's on no list: its name, and where it is. */
@@ -64,8 +64,16 @@ export class Requests {
       this.note && el('p', { className: 'bad', role: 'alert', textContent: this.note }), el('button', { className: 'bb-btn bb-btn-primary', textContent: 'Request it' })), el('p', { className: 'fine' }, 'No account needed. ', el('a', { href: 'privacy.html#requests', textContent: 'What we keep' })));
   }
 
+  /** The course somebody asked for, once it can be played. */
+  inNow(a) { const m = this.known.match(a); return (m?.open && this.io.courses().find((x) => keyOf(x) === m.key)) || null; }
   /** Courses that got in since they were asked for. */
-  arrived() { return this.d.list.map((a) => { const m = this.known.match(a), c = m?.open && this.io.courses().find((x) => keyOf(x) === m.key); return c && { a, c }; }).filter(Boolean); }
+  arrived() { return this.d.list.map((a) => ({ a, c: this.inNow(a) })).filter((x) => x.c); }
+  /** The same in the course list, newest first, where a phone with no course yet starts. */
+  inRows() { return this.arrived().reverse().filter((x, i, all) => all.findIndex((y) => y.c === x.c) === i).map(({ a, c }) => ({ c, row: this.inRow(a, c) })); }
+  inRow(a, c) {
+    const has = this.io.saved(c.id), hide = !has && btn('Hide', () => { for (const x of this.arrived()) if (x.c === c) this.drop(x.a); this.io.changed(); }, 'bb-btn-quiet bb-btn'); if (hide) hide.setAttribute('aria-label', `Hide ${c.name}`);
+    return this.io.row(c, { className: 'asked in', quiet: hide, line: [[c.city, this.io.away(c)].filter(Boolean).join('. '), el('span', { textContent: has ? 'It’s in, and saved on this phone.' : 'It’s in. Get it on Wi-Fi.' })] });
+  }
   /** The card on the Play screen, one course at a time, until it's saved or put away. This all happens on the phone: nothing gets sent to anyone. */
   paintCard() {
     const box = $('askCard'), next = this.d.list.length && this.io.courses().length ? this.arrived() : []; for (const { a, c } of next.filter((x) => this.io.saved(x.c.id))) this.drop(a);
