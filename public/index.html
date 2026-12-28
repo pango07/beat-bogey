@@ -215,6 +215,7 @@
   <section id="roundsBox" class="tab" hidden>
     <header class="bar"><h1 class="bb-title">Rounds</h1></header>
     <button id="hcp" class="bb-card"></button>
+    <button id="hit" class="bb-card"></button>
     <p id="roundsNote" class="fine"></p>
     <ul id="roundsList" class="list"></ul>
   </section>
@@ -295,7 +296,7 @@
     <div id="card1" aria-hidden="true"></div>
   </div>
   <section id="panel">
-    <div id="shotRow" hidden><button id="shotsBtn" aria-haspopup="dialog"><b id="shotD"></b><span id="shotWhat"></span></button><button id="ballBtn" class="bb-btn"></button></div>
+    <div id="shotRow" hidden><button id="shotsBtn" aria-haspopup="dialog"><b id="shotD"></b><span id="shotWhat"></span></button><button id="ballBtn" class="bb-btn"></button><div id="hitAsk" role="group" aria-labelledby="hitAskQ" hidden><p id="hitAskQ">What did you hit?</p><div id="hitPick"></div></div></div>
     <button id="shotBtn" aria-haspopup="dialog">
       <span id="nums">
         <span class="side"><i>Front</i><b id="front"></b></span>
@@ -320,6 +321,7 @@
   <label><input type="checkbox" id="setWind"><span><b>Wind yardage</b><small>An estimate from the forecast, or set the wind yourself.</small></span></label>
   <label><input type="checkbox" id="setClubs"><span><b>Suggest a club</b><small>From the yardages you enter under My clubs.</small></span></label>
   <label><input type="checkbox" id="setShots"><span><b>Measure my shots</b><small>Follows you from the tee. Where you hit from stays on this device.</small></span></label>
+  <label><input type="checkbox" id="setAskClub"><span><b>Ask which club I hit</b><small>One tap at your ball. It’s how your irons get their numbers.</small></span></label>
   <label><input type="checkbox" id="setTour"><span><b>Tournament mode</b><small>For events played by the Rules of Golf. Hides hill and wind yardage, green slopes, club picks and called shots, and flattens the ground.</small></span></label>
   <label><input type="checkbox" id="setDark"><span><b>Dark screen</b><small>For dawn and dusk. Leave it off in the sun.</small></span></label>
   <label><input type="checkbox" id="setAwake"><span><b>Keep the screen on</b><small id="awakeNote">Uses more battery.</small></span></label>
@@ -353,10 +355,12 @@
 <dialog id="scoreBox"><h2 id="scoreTitle" class="bb-h2"></h2><div id="scoreWho" hidden></div><div id="strokes"></div><div id="card"></div><p id="scoreSum" class="lead"></p><p id="scoreNote" class="fine"></p><details id="parFix"><summary class="fine">Is the par wrong?</summary><div id="parPick" class="seg"></div></details><button id="scoreFriends" class="bb-btn wide">Play with friends</button><button id="scoreClose" class="bb-btn wide">Done</button></dialog>
 <dialog id="teesBox" aria-labelledby="teesTitle"><h2 id="teesTitle" class="bb-h2" tabindex="-1" autofocus></h2><div id="teesBody"></div><button id="teesClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="holes"><h2 class="bb-h2">Go to a hole</h2><div id="holeGrid"></div><p class="fine" id="holesNote"></p><button id="holesClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
-<dialog id="clubsBox"><h2 class="bb-h2">My clubs</h2><p class="fine">How far you carry each one on a calm, flat day, in yards. Leave out the ones you don’t have.</p><div id="clubList"></div><button id="clubsClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="clubsBox"><h2 class="bb-h2">My clubs</h2><p class="fine">How far you carry each one on a calm, flat day, in yards. Leave out the ones you don’t have.</p><div id="clubList"></div><button id="clubsHit" class="bb-btn wide">See how far you really hit them</button><button id="clubsClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
 <dialog id="friendsBox" aria-labelledby="friendsTitle"><h2 id="friendsTitle" class="bb-h2" tabindex="-1" autofocus>Who’s playing?</h2><div id="friendsBody"></div><button id="friendsGo" class="bb-btn bb-btn-primary wide">Play</button><button id="friendsJoin" class="bb-btn-quiet bb-btn wide">Join a friend’s round</button><button id="friendsClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="joinBox" aria-labelledby="joinTitle"><h2 id="joinTitle" class="bb-h2" tabindex="-1" autofocus>Join a friend’s round</h2><div id="joinBody"></div><button id="joinClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="askBox" aria-labelledby="askTitle"><h2 id="askTitle" class="bb-h2" tabindex="-1">Request a course</h2><div id="askBody"></div><button id="askClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
+<dialog id="hitBox" aria-labelledby="hitTitle"><h2 id="hitTitle" class="bb-title" tabindex="-1" autofocus>How far you hit it</h2><div id="hitBody"></div><button id="hitClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>
+<dialog id="whichBox" aria-labelledby="whichTitle"><h2 id="whichTitle" class="bb-h2" tabindex="-1" autofocus>What did you hit?</h2><p id="whichSub" class="lead"></p><div id="whichList"></div><button id="whichNone" class="bb-btn wide">Take the club off</button><button id="whichClose" class="bb-btn-quiet bb-btn wide">Close</button></dialog>
 <dialog id="courseBox"><div id="courseBody"></div></dialog>
 <dialog id="roundBox"><div id="roundBody"></div></dialog>
 <dialog id="hcpBox"><h2 class="bb-h2">Handicap estimate</h2><div id="hcpBody"></div><button id="hcpClose" class="bb-btn bb-btn-primary wide">Done</button></dialog>

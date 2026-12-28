@@ -1,0 +1,31 @@
+# How far you hit it
+
+Rounds has a card that opens **How far you hit it**: your usual drive, and a number for every wood, iron and wedge. It comes from the shots measured on the course ([STORAGE.md](STORAGE.md), `gg.shots`), works with no signal, and nothing in it is sent anywhere.
+
+`public/core/hitting.js` has the sums and `public/ui/hitting.js` the screens. `test/hitting.test.js` plays a made-up player for 20 rounds, mishits, chips and GPS wobble included, and gets every club back to within 5 yards.
+
+## Saying which club
+
+GPS knows where you hit from and where your ball was. It can't see the club, so the app asks, right after **I'm at my ball**: the phone is already in your hand and the shot is fresh. **What did you hit?** has three guesses and **Other**. Leave it and it goes away with your next shot.
+
+- **The guesses** come from two distances: how far the ball went, and how far you had left. A 7 iron that came up 40 short was still a 7 iron. Your measured numbers count first, then what you typed under My clubs, then a plain set scaled to your drives. A guess is never saved by itself.
+- **Later is fine too.** The end of a round, and any round on the Rounds tab, lists every shot as a button. So does **Shots on this hole** during play.
+- **Not asked:** in practice, for a shot you took out, or when the app filled in one end. **Ask which club I hit** in Settings turns it off.
+
+## Which shots count
+
+The app knows what happened, not what you meant. A club's number is the **middle** of its full shots, not the average.
+
+| Left out | Rule |
+| --- | --- |
+| The app filled in an end, or you tapped Don't count it | Always |
+| Part swings | Less than 50 yards to the green when you hit, or a target closer than 75% of what the club goes. Needs the hole to be finished, because that's how the app knows where the green was. Never a tee shot on a par 4 or 5 |
+| Mishits, punches and layups | Shorter than 70% of your good ones, the middle of the better half |
+| Two shots measured as one | Longer than 130% of the middle one, once there are four, and never farther than anyone hits that club |
+| Putts | Never measured: a hole's shots end on the green |
+
+The page says how many it left out and why. Roll, hills and wind stay in, because it's measured from where you hit to where the ball was. The yards under My clubs are carry, so the two aren't the same thing, and the page never changes what you typed.
+
+**Few shots look like few.** Under 5 full shots a club shows each one as a dot, with its number in gray. From 5 on it gets a bar, which holds the middle 60 in 100.
+
+**Drives** are the driver, plus tee shots on par 4s and 5s with no club. That's how rounds from before the app asked still count. A tee shot with another club goes to that club. If your bag has no driver, the wood or hybrid you tee off with counts here too.
