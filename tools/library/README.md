@@ -182,9 +182,9 @@ The hole numbers come from fitting the card's 72 lengths to the tee pads and gre
 | USDA aerial photos (NAIP) from 2016 and April 2020, as printed in the 2018 and 2021 USGS topo maps of La Quinta, about 1.5 m a pixel | Greens, sand, mown strips, cart paths. The 2016 and 2020 greens agree to about a metre |
 | USGS 1 m terrain, flown between November 2021 and August 2023 | Tee boxes, which stand out as raised pads, and four of the ponds |
 
-The yards and pars to check against are on a published scorecard: 3,434 from the black tees, par 60. The club's own site gives only the par and that six holes are par 4s, and both fit. An older card adds 0 to 10 yards on most holes. From the drawn tees the black, white and red yards are about 1.5 off the card on average, and 5 at most.
+The yards and pars to check against are on a published scorecard: 3,434 from the black tees, par 60. The club's own site gives only the par and that six holes are par 4s, and both fit. An older card adds 0 to 10 yards on most holes. From the drawn tees the black, white and red yards are about 1.5 off the card on average, and 7 at most, on 1.
 
-The hole numbers come from fitting the card's 54 lengths to the tee pads and greens, and from the walk from each green to the next tee. No numbered map was used.
+The hole numbers come from fitting the card’s 54 lengths to the tee pads and greens, and from the walk from each green to the next tee. No numbered map was found to check them against.
 
 - **5 and 9 share one long green.** It's cut in half across the middle, so each hole has its own end. Where the club really puts the two flags isn't on any source.
 - **1, 4, 7 and 18 bend** a little, and their lengths follow the fairway.
