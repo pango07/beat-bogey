@@ -12,6 +12,7 @@ import laterFile from '../public/library/waiting.json' with { type: 'json' };
 import { expand, rows } from '../lib/core/library.ts';
 import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.ts';
 import { look, save } from './party.ts';
+import * as friends from './friends.ts';
 import * as requests from './requests.ts';
 import { canTell, due, stop, tell, trial as tryMail } from './courseMail.ts';
 import { rate, ratings } from './ratings.ts';
@@ -21,8 +22,10 @@ import { check, news, publish, seen, sent, takeDown, trial } from './news.ts';
 const own: any[] = ownFile, retired: any[] = retiredFile, library: any = libraryFile, later: any = laterFile;
 const courses = [...own, ...library.courses.map((r) => expand(r))], byId = new Map(courses.map((c) => [c.id, c])), ever: any[] = [...rows(library).map((r) => expand(r)).filter((c) => c.open), ...courses, ...retired]; // rounds on a course that came off, or whose holes the player numbered, still get saved. Those two have no leaderboard: nobody can check that two players meant the same hole 7
 let known; const lists = () => (known ||= requests.lists([...courses, ...ever.filter((c) => c.open)], later.courses));
+/** By id, with the ones that came off, for the name on an old round. */
+let names; const everyCourse = () => (names ||= new Map([...ever, ...courses].map((c) => [c.id, c])));
 /** What a round has besides its scores, or null. rounds.ts clean() has checked it. */
-const extra = ({ tee, pars, nine, from, skip, hide }) => { const x = Object.fromEntries(Object.entries({ tee, pars, nine, from, skip, hide }).filter(([, v]) => v)); return Object.keys(x).length ? x : null; };
+const extra = ({ tee, pars, nine, from, skip, hide, share, note }) => { const x = Object.fromEntries(Object.entries({ tee, pars, nine, from, skip, hide, share, note }).filter(([, v]) => v)); return Object.keys(x).length ? x : null; };
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status, message) => json({ message }, status);
 const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, listed: u.listed !== false };
@@ -51,6 +54,13 @@ const routes = {
     const rounds = await q(`select r.user_id as "user", u.name, r.day, r.at::float8 as at, r.scores, r.extra->'nine' as nine, r.extra->'hide' as hide from round r join "user" u on u.id = r.user_id where r.course = $1 and not r.gone and (u.listed is not false or u.id = $2)`, [c.id, u.id]);
     return json({ at: Date.now(), ...boards(rounds, c.pars, day, day.split('-')[0]) });
   },
+
+  // Friends and the rounds they chose to show: friends.ts
+  'GET /friends': async (u) => json(await friends.page(u, everyCourse())),
+  'POST /friends/add': async (u, { body, request }) => { const r: any = await friends.add(u, body.code, request); return r.status ? fail(r.status, r.message) : json(r); },
+  'POST /friends/gone': async (u, { body }) => json(await friends.drop(u, body.id)),
+  'POST /friends/code': async (u) => json(await friends.renew(u)),
+  'POST /friends/marker': async (u, { body }) => { const r: any = await friends.setMarker(u, body.marker); return r.status ? fail(r.status, r.message) : json(r); },
 
   // Counting players and sending notifications: players.ts
   'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); if (r?.ok && Array.isArray(body.seen)) await seen(body.id, body.seen.filter((x) => typeof x === 'string').slice(0, 10)); return r ? json(r) : fail(400, 'Not counted.'); },
