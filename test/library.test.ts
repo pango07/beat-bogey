@@ -110,3 +110,12 @@ test('The Hamptons in Auburndale, drawn by hand: every hole plays, all four of t
   for (const [name, city] of [[row.name, row.city], ['The Hamptons', 'Auburndale, Florida'], ['hamptons golf club', 'fl']]) { const c = known.match({ name, city }); assert.ok(c?.open && c.city === 'Auburndale, FL', name); }
   assert.deepEqual(still([row], own), []);
 });
+test('Riverside in San Antonio, drawn from a photo after its rebuild: every hole plays, the tees are where the card says but for one, and the list says it has no slopes', () => {
+  const rd = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))), id = 'riverside-golf-course-san-antonio-tx', p = loadPack(rd(`courses/${id}.json`)); assert.deepEqual(faults(p, loadScene(rd(`scenes/${id}.json`), rd(`scenes/${id}-trees.json`).trees)), []);
+  const card = { Black: [518, 362, 177, 460, 345, 382, 187, 409, 480, 343, 386, 550, 366, 420, 180, 389, 362, 431], Blue: [488, 347, 153, 441, 333, 351, 177, 393, 471, 329, 361, 508, 359, 400, 158, 369, 327, 339], White: [469, 315, 139, 387, 301, 311, 165, 375, 453, 317, 331, 483, 353, 378, 148, 340, 317, 310], Red: [420, 265, 95, 315, 215, 250, 115, 250, 340, 240, 273, 400, 261, 306, 95, 291, 237, 260] };
+  const m = mapped(rd('tees.json').courses[id], p.holes); assert.deepEqual(Object.keys(m), Object.keys(card)); const far = []; for (const c in card) for (const [i, t] of place(p.holes, {}, m[c]).entries()) if (Math.abs(t.yards - card[c][i]) > 13) far.push(`${c} ${i + 1}`);
+  assert.deepEqual(far, ['Black 18']); assert.match(p.card.notes.join(' '), /On 18, the farthest tee on the photo is about 358 yards out/); assert.equal(p.holes.reduce((a, h) => a + h.par, 0), 72);
+  const c = own.find((x) => x.id === id); assert.deepEqual(missing(c), ['No green slopes or hills']); assert.equal(c.flight, ''); assert.ok(!p.hills && p.holes.every((h) => !h.green.grid && !h.green.about));
+  const row = waiting(['Riverside Golf Course', 'San Antonio, TX', 29.379, -98.486, 'holes'], 0), other = waiting(['Riverside Golf Course', 'Victoria, TX', 28.817, -97.019, 'holes'], 1); assert.deepEqual(still([row, other], own), [other]);
+  assert.ok(new Known(own, [row]).match({ name: row.name, city: row.city })?.open);
+});

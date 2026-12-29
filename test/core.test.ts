@@ -44,6 +44,7 @@ test('every course has 9 or 18 sane holes', () => {
     const id = `${p.id} ${h.n}`; assert.ok(pointInPolygon(h.green.center, h.green.poly), id);
     const Y = Object.values(h.yards), L = lineLength(h.line) / YARD; // the map may only draw a forward tee
     if (L > Math.max(...Y) + 42 || L < Math.min(...Y) - 45) bad.push(`${id} ${L.toFixed(0)} card ${Y}`);
+    assert.equal(!h.green.grid, !p.hills, `${id} slopes`); if (!p.hills) continue; // rebuilt after its survey, so it has none on any green
     let lo = Infinity, hi = -Infinity; for (const q of h.green.poly) { const z = h.green.grid.heightAt(q); lo = Math.min(lo, z); hi = Math.max(hi, z); }
     if (hi - lo > 4.6) bad.push(`${id} green relief ${hi - lo}`);
   }
