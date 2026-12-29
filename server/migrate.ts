@@ -5,7 +5,7 @@ if (process.env.DATABASE_URL_UNPOOLED) process.env.DATABASE_URL = process.env.DA
 const { getMigrations } = await import('better-auth/db/migration'), { auth } = await import('./auth.ts'), { pool, TABLES, LOCK, testCopy } = await import('./db.ts');
 if (!auth) console.log('No database yet, so accounts stay off.');
 else {
-  if (testCopy) await pool.query('drop schema if exists preview cascade; create schema preview;');
+  if (testCopy) await pool.query('drop schema if exists preview_mail cascade; create schema preview_mail;');
   const m = await getMigrations(auth.options); await m.runMigrations(); await pool.query(TABLES); await pool.query(LOCK);
   console.log(`Database ready${testCopy ? ', on test tables' : ''}.`);
 }
