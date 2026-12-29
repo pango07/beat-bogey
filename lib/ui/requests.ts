@@ -7,7 +7,7 @@ import { still } from '../core/library.ts';
 
 const HOUR = 3600e3, ODD = 'That email doesn’t look right.', MAILBOX = { type: 'email', inputMode: 'email', autocomplete: 'email', maxLength: 254, placeholder: 'name@example.com' };
 export class Requests {
-  declare box: any; declare busy: any; declare d: any; declare done: any; declare full: any; declare io: any; declare made: any; declare met: any; declare note: any; declare stuck: any; declare timer: any; declare tried: any; declare v: any;
+  declare box: any; declare busy: any; declare d: any; declare done: any; declare full: any; declare io: any; declare made: any; declare met: any; declare note: any; declare stuck: any; declare timer: any; declare tried: any; declare v: any; declare writing: any;
   /** io: { store, newId(), api(path, body), on(), courses(), wait(), saved(id), get(course), row(course, how), away(course), changed(), tells(): can the server send mail, email(): the account's */
   constructor(io) {
     this.io = io; this.d = { id: '', list: [], ...io.store.get('asks', {}) }; this.box = $('askBox'); $('askClose').onclick = () => this.box.close(); this.full = false;
@@ -70,7 +70,7 @@ export class Requests {
     if (m?.open) this.met = m; else if (this.v.mail.trim() && !to) this.note = `${ODD} Fix it, or leave it empty.`; else if (this.add(m || c)) { this.done = m || c; if (to) { this.setMail(to); this.changed(); } } else this.note = `You have ${MOST} requests open. Take one back first.`; this.paint();
   }
   /** Just the address, for whoever tapped Request. a: the request they tapped it under. */
-  openMail(a) { this.v = { mail: this.d.mail || this.io.email() || '' }; this.writing = a || {}; this.note = ''; this.met = this.done = null; this.paint(); this.box.showModal(); if (!this.v.mail) $('askBody').querySelector('[name=mail]')?.focus(); }
+  openMail(a?: any) { this.v = { mail: this.d.mail || this.io.email() || '' }; this.writing = a || {}; this.note = ''; this.met = this.done = null; this.paint(); this.box.showModal(); if (!this.v.mail) $('askBody').querySelector('[name=mail]')?.focus(); }
   submitMail() { const to = mail(this.v.mail); if (!to) this.note = ODD; else { this.setMail(to); this.changed(); this.writing = { ...this.writing, sent: 'on' }; } this.paint(); }
   paintMail(body, p, field) {
     const w = this.writing, one = this.d.list.filter((a) => !this.inNow(a)).length < 2; $('askTitle').textContent = w.sent === 'on' ? 'Got it' : w.sent ? 'Your email is removed' : this.d.mail ? 'Your email' : 'Want an email when it’s in?'; $('askClose').textContent = w.sent ? 'Done' : this.d.mail ? 'Close' : 'No thanks';
