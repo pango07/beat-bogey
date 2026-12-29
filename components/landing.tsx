@@ -6,7 +6,7 @@ const SHOWS = [
     title: 'Yardages you can read at a glance',
     text: [
       'Front, middle and back of every green, from where you’re standing. The middle number is huge on purpose, so you can read it in the sun and get on with it.',
-      'Save a course on Wi-Fi and it works with no signal at all.',
+      'Save a course once, on cellular or Wi-Fi, and it works with no signal at all.',
     ],
     picture: 'shots/hole.webp',
     alt: 'The hole screen: a 3D hole by the ocean with 106 yards to the middle of the green in very large type',

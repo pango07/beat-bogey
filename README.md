@@ -18,12 +18,13 @@
 ## What it does
 
 - **Yardages:** front, middle and back of the green, plus every bunker and pond.
-- **Works offline:** save a course on Wi-Fi, then play it with no signal.
+- **Works offline:** save a course over cellular or Wi-Fi, then play it with no signal.
 - **3D holes:** look down on the hole, stand behind the ball, or use a flat yardage book.
 - **Plays-like distance:** uphill, downhill and wind.
 - **Green slopes:** which way your putt falls, and by how much.
 - **Your clubs:** type in your yardages and it picks one for each shot.
 - **Shot distances:** it follows you from the tee, and one tap at your ball measures the shot.
+- **Your tee shots:** where they go on each hole, and the side you usually miss on.
 - **Scores:** one tap a hole, with a running match against Bogey.
 - **Your round, your way:** 18 holes or a nine, from any hole, picked before you tee off.
 - **Handicap estimate:** unofficial, from your own rounds.
