@@ -13,6 +13,7 @@ import { expand, rows } from '../lib/core/library.ts';
 import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.ts';
 import { look, save } from './party.ts';
 import * as requests from './requests.ts';
+import { canTell, due, stop, tell, trial as tryMail } from './courseMail.ts';
 import { rate, ratings } from './ratings.ts';
 import { check, news, publish, seen, sent, takeDown, trial } from './news.ts';
 
@@ -28,7 +29,7 @@ const me = (u) => u && { id: u.id, name: u.name, email: u.email, role: u.role, l
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const routes = {
-  'GET /me': async (u) => json({ on: true, user: me(u), first: !u && !+(await q('select count(*) from "user"'))[0].count, open: openSignup(), mail: canMail, ...(u?.role === 'owner' && { joined: await unseen(u) }) }),
+  'GET /me': async (u) => json({ on: true, user: me(u), first: !u && !+(await q('select count(*) from "user"'))[0].count, open: openSignup(), mail: canMail, tell: canTell(), ...(u?.role === 'owner' && { joined: await unseen(u) }) }),
 
   // Takes what changed on the device and answers with everything saved for this person.
   'POST /sync': async (u, { body }) => {
@@ -56,7 +57,7 @@ const routes = {
   'POST /replay': async (u, { request }) => json(u ? { on: false } : await replay(request)),
   'GET /push': async () => json({ key: await pushKey() }),
   'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
-  'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await Promise.all([growth(u, day), requests.wanted(lists()), ratings()]).then(([g, wanted, ratings]) => ({ ...g, wanted, ratings }))) : fail(400, 'Which day?'); }),
+  'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await Promise.all([growth(u, day), requests.wanted(lists()), ratings(), due(lists())]).then(([g, wanted, ratings, tell]) => ({ ...g, wanted, ratings, tell }))) : fail(400, 'Which day?'); }),
   'POST /growth/seen': owner(async (u, { body }) => { await looked(u, body.at); return json({ ok: true }); }),
 
   // Messages to everyone: news.ts. Anyone may read them, so they can come from the nearest copy for a minute.
@@ -70,6 +71,8 @@ const routes = {
   'POST /request': async (u, { body, request }) => { const r = await requests.ask(body, request); return r.ok ? json(r) : fail(r.status, r.message); },
   'GET /wanted': async (u, { url }) => (url.search ? fail(400, 'Leave off everything after the question mark.') : Response.json({ at: Date.now(), courses: requests.open(await requests.wanted(lists())) }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=86400' } })),
   'POST /wanted/off': owner(async (u, { body }) => { await requests.hide(body.keys, body.off !== false); return json({ ok: true }); }),
+  // An email to the people who asked for a course that's in now: courseMail.ts
+  'POST /wanted/tell': owner(async (u, { body }) => { const r: any = body.test ? await tryMail(u.email, String(body.id), lists()) : await tell(String(body.id), lists()); return r.wrong ? fail(400, r.wrong) : json(r); }),
 
   // What players think of the app, asked after a round: ratings.ts
   'POST /rate': async (u, { body, request }) => { const r = await rate(body, request); return r.ok ? json(r) : fail(r.status, r.message); },
@@ -105,6 +108,8 @@ export default async function handle(request) {
   if (request.method === 'GET' && path === '/around') return json(around(request.headers));
   if (!auth) return path === '/me' ? json({ on: false }) : fail(503, 'Accounts aren’t switched on yet.');
   if (path.startsWith('/auth/')) return auth.handler(request);
+  // The link in an email about a course. A mail app may press it for them (RFC 8058), and then it doesn't come from the app. Opening it only shows the page with the button.
+  if (path === '/request/stop') { const t = url.searchParams.get('t') || ''; if (request.method !== 'POST') return new Response(null, { status: 303, headers: { location: `${baseURL}/email#${/^[\w-]*$/.test(t) ? t : ''}`, 'cache-control': 'no-store' } }); try { return json(await stop(t)); } catch (e) { console.error(e); return fail(500, 'Something went wrong. Try again.'); } }
   const route = routes[`${request.method} ${path}`]; if (!route) return fail(404, 'Nothing here.');
   try {
     const session = NOBODY.includes(`${request.method} ${path}`) ? null : await auth.api.getSession({ headers: request.headers }), u = session?.user || null; if (!u && !ANYONE.includes(`${request.method} ${path}`)) return fail(401, 'Sign in first.');

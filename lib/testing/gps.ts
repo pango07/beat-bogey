@@ -8,7 +8,7 @@
 // &accounts=out, player or owner shows the account screens with sample people. &wx=off makes the forecast unreachable. &pinch=1 pinches the hole map three seconds in.
 // &ride=1 plays a cart ride instead, with real wobble, stops and taps on the app's own button. &until=300 jumps to that second and holds there. &x=10 plays it ten times as fast.
 // &case= dark (signal lost on the way), wrong (marked a partner's ball), retee (back to the tee for another), far (tapped the ball on the map from the cart), forgot (no taps). &do=undo, sheet or there taps that at the end.
-// &asked=Oak Creek|Irvine, CA;Sample Creek|Reno, NV has asked for those already, so a course that's in shows its card on Play. &nosend=1 keeps requests and ratings from going out.
+// &asked=Oak Creek|Irvine, CA;Sample Creek|Reno, NV has asked for those already, so a course that's in shows its card on Play. &nosend=1 keeps requests and ratings from going out. &mail=you@example.com left that address with them.
 // &practice=1 is a practice round instead. &steps=record,drag:200,record,club:1,walk:3,undo,hit,next plays it by hand: drag the dot 200 metres along the hole (needs &view=book), walk for 3 seconds.
 // The course list: &area=33.7,-117.9,Costa Mesa is what the connection says (off for no answer), &spot=33.66,-117.93 is where Near me finds you (no when they refuse). Add &phone=x and leave out course to come in new.
 // &setup=1 opens the screen before a round instead of a hole, the way a tap on Play does.
@@ -79,7 +79,7 @@ export async function run() {
   if (q.has('old')) localStorage.setItem('gg.opt', JSON.stringify({ ...JSON.parse(localStorage.getItem('gg.opt') || '{}'), home: q.get('old') !== '1' }));
   Object.defineProperty(navigator, 'geolocation', { value: fake, configurable: true });
   if (q.get('wx') === 'off') { const real = window.fetch; window.fetch = (u, o) => String(u).includes('api.weather.gov') ? Promise.reject(new TypeError('offline')) : real(u, o); }
-  if (q.has('asked')) localStorage.setItem('gg.asks', JSON.stringify({ id: 'made-up-number-for-the-test', list: q.get('asked').split(';').map((a) => { const [name, city = ''] = a.split('|'); return { name, city, at: Date.now() }; }), dirty: 0 }));
+  if (q.has('asked')) localStorage.setItem('gg.asks', JSON.stringify({ id: 'made-up-number-for-the-test', list: q.get('asked').split(';').map((a) => { const [name, city = ''] = a.split('|'); return { name, city, at: Date.now() }; }), dirty: 0, ...(q.get('mail') && { mail: q.get('mail'), heard: Date.now() }) }));
   if (q.has('nosend')) { const real = window.fetch; window.fetch = (u, o) => (/\/api\/(request|rate)$/.test(String(u)) ? Promise.reject(new TypeError('offline')) : real(u, o)); }
   if (q.has('area')) { const real = window.fetch, [lat, lon, city] = q.get('area').split(','); window.fetch = (u, o) => (String(u) === 'api/around' ? (lat === 'off' ? Promise.reject(new TypeError('offline')) : Promise.resolve(Response.json({ lat: +lat, lon: +lon, city }))) : real(u, o)); }
   if (q.has('course')) localStorage.setItem('gg.started', '1');

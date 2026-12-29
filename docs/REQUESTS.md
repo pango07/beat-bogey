@@ -2,16 +2,34 @@
 
 Players ask for a course that's missing or can't be played yet. The owner sees which ones people want most, so the next courses added are ones people will play.
 
-`lib/core/requests.ts` works out which course somebody means and puts the list in order. `lib/ui/requests.ts` has the screens, and `server/requests.ts` the storage.
+`lib/core/requests.ts` works out which course somebody means and puts the list in order. `lib/ui/requests.ts` has the screens, and `server/requests.ts` the storage. `server/courseMail.ts` keeps the email addresses and writes the email.
 
 ## What a player sees
 
 - **A course on our list that isn't ready:** a Request button next to it. One tap, no account.
 - **A search that finds nothing:** close matches first, because a typo is the likeliest reason. Then Request it, with the name filled in and a line for the town.
+- **An email when it's in, if they want one:** a box in the form that can stay empty, and a button under the course they just tapped, "Email me when it's in". Skipping it costs no tap. One address covers all the requests on that phone.
 - **After asking:** the row says so, with Undo. "Your requests" is under the course list.
-- **Once it's in the app:** a card on the Play screen, with Get it. In the course list, "Your requests" moves above the list and says it's in, with Get, because that's where a phone with no course yet starts. The ones still open stay below, as "Your other requests". The phone works all that out by itself from the course list. Nothing is sent to anyone.
+- **Once it's in the app:** a card on the Play screen, with Get it. In the course list, "Your requests" moves above the list and says it's in, with Get, because that's where a phone with no course yet starts. The ones still open stay below, as "Your other requests". The phone works all that out by itself from the course list. Whoever left an email also gets one, when the owner sends it.
 
 We never give a date.
+
+## The email
+
+Nothing goes out by itself. When a course somebody asked for is in the version that's live, the owner's **Growth** page lists it under **Tell them it's in**, with how many people left an email. **See email** shows the exact words, **Send me a test** sends it to the owner's own address, and **Email 3 players** sends it.
+
+| Question | Answer |
+| --- | --- |
+| When is a course really in? | When the version that's live has it. The server's list is made in the same build as the app's, and before sending it also asks the live site for the course's file |
+| Never twice? | The server marks an address as told about a course before the email leaves, so a second press, or a second phone with the same address, sends nothing. The mark is a scrambled form of the two together, with no address in it, kept for two years. It only comes off when we know nothing went out. Resend gets the same key each time, so it won't repeat one within a day either |
+| How many at once? | 25 for one press (`MANY`). The page says how many are left |
+| Where is the address? | In `wish_mail`, beside the phone's random number, and on the phone. No answer from the server has one in it, not even the owner's page. It isn't in `/api/wanted`, and nothing that counts gets it |
+| When does it go? | With the last request it's for: told, taken back, found in the app first, or a year old |
+| Taking it back? | **Change or remove my email** under "Your requests", Undo on the last request, or the link in an email that comes while another course is still open. That link opens `/email`, where one button deletes it from every phone that gave it. Mail apps can press it too (`List-Unsubscribe`, RFC 8058). The app asks about once an hour whether the server still has it, so it doesn't say we do when we don't |
+| No signal? | It waits on the phone and goes along with the requests |
+| Somebody else's address? | We don't check who types it. They'd get one email for a course, with our own name for it and nothing the other person typed |
+
+It needs the same two settings as password mail, `RESEND_API_KEY` and `MAIL_FROM`. Without them the app doesn't ask for an address. A private test copy shows everything and sends nothing, and so does `PRETEND_MAIL=1`. Answers go to `CONTACT` in `server/courseMail.ts`.
 
 ## Recently added
 
@@ -54,4 +72,5 @@ The database is the part that runs out on a free plan. It stays awake for five m
 - Asking is one call a few seconds after the last tap, however many courses were tapped. Opening the app already woke the database, so a request two minutes later keeps it up about two minutes longer. That's an estimate, not a measurement: **about 8 of Neon's 100 free compute hours for 1,000 people asking in a month**, and 21 if every single one came while it slept.
 - The open list comes from Vercel's copy for a day.
 - The owner's page asks as part of the call it already makes.
+- An email address goes along in the same call, and adds about 300 bytes until it's gone. Telling people is a few short questions for each one, only when the owner presses. The email counts toward your Resend plan: a free one allows 100 a day and 3,000 a month, password mail included.
 - A request takes about 300 bytes, index included. 100,000 of them are about 30 MB of the free 1 GB.

@@ -12,7 +12,7 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `DATABASE_URL` | A Postgres database. Turns accounts on, together with the next one. |
 | `BETTER_AUTH_SECRET` | Long random text that signs people's sign-ins. Make one with `openssl rand -base64 32`, and keep it secret. |
 | `OPEN_SIGNUP` | `1` lets anyone make an account. Without it, new people need an invite. |
-| `RESEND_API_KEY`, `MAIL_FROM` | Lets people reset their own password by email, through [Resend](https://resend.com). |
+| `RESEND_API_KEY`, `MAIL_FROM` | Lets people reset their own password by email, and hear by email when a course they requested is in, through [Resend](https://resend.com). |
 | `POSTHOG_TOKEN`, `POSTHOG_HOST` | Counts how the app gets used, in your own [PostHog](https://posthog.com) project. The token starts with `phc_`, and the address is like `https://us.i.posthog.com`. |
 | `META_PIXEL_ID` | Counts visits from your own Facebook and Instagram ads. [What both of them get](TRACKING.md). |
 | `REPLAYS_PER_DAY` | How many visits to the first screens PostHog may [record](TRACKING.md#recordings) in a day. 90 without it, and `0` for none. |
@@ -41,7 +41,7 @@ From there the owner can turn on alerts for a phone, which arrive even with the 
 
 ## Course requests
 
-Players can request a course, and the same **Growth** page shows the owner which ones people want most. It uses the database and needs no setup. [How it counts, and what it costs](REQUESTS.md).
+Players can request a course, and the same **Growth** page shows the owner which ones people want most. It uses the database and needs no setup. With `RESEND_API_KEY` and `MAIL_FROM` set, players can leave an email, and **Growth** has a button to tell them once their course is in. [How it counts, and what it costs](REQUESTS.md).
 
 ## What players think of it
 
@@ -64,7 +64,7 @@ Notifications go through the push service of whoever made the browser (Apple, Go
 ## Before other people use it
 
 - Give it your own name and logo. The MIT license doesn't cover ours.
-- Rewrite the help page, the privacy page and the terms, in `app/(docs)/`. They describe beatbogey.com, not your site, and send people to our mailbox. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
+- Rewrite the help page, the privacy page and the terms, in `app/(docs)/`. They describe beatbogey.com, not your site, and send people to our mailbox. So does `CONTACT` in `server/courseMail.ts`. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
 - Keep the map credits on the start screen and in About. The [course data's license](../DATA-LICENSE.md) needs them.
 - The handicap estimate is our own math, not the official formula. `METHOD` in `lib/core/handicap.ts` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
 - Search engines are told to stay away from every address but `www.beatbogey.com`. To have yours found, put your address in place of ours in `SITE` in `app/site.ts`, `next.config.ts`, `public/robots.txt` and `public/sitemap.xml`.

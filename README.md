@@ -18,7 +18,7 @@
 ## What it does
 
 - **Yardages:** front, middle and back of the green, plus every bunker and pond.
-- **Works offline:** save a course on Wi-Fi, then play it with no signal.
+- **Works offline:** save a course over cellular or Wi-Fi, then play it with no signal.
 - **3D holes:** look down on the hole, stand behind the ball, or use a flat yardage book.
 - **Plays-like distance:** uphill, downhill and wind.
 - **Green slopes:** which way your putt falls, and by how much.
@@ -29,7 +29,7 @@
 - **Your round, your way:** 18 holes or a nine, from any hole, picked before you tee off.
 - **Handicap estimate:** unofficial, from your own rounds.
 - **Play with friends:** keep everyone's score on one phone, or share the round and see each other's scores come in. No accounts needed for either, but sharing needs a database.
-- **Request a course:** one tap on a course that isn't ready yet, no account. The owner sees which ones people want most. Needs a database.
+- **Request a course:** one tap on a course that isn't ready yet, no account. The owner sees which ones people want most, and can email whoever asked once it's in. Needs a database.
 - **Leaderboards:** for you and your friends, if you turn accounts on.
 - **Growth page:** for whoever runs it, with an alert when someone new starts playing.
 - **News:** whoever runs it can write to everyone who plays. Notifications are up to each player.

@@ -19,7 +19,7 @@ test('the public pages can be listed, at one address each', () => {
 
 test('everything else stays out', () => {
   for (const f of readdirSync(root + 'public').filter((x) => /\.(html|js|json|css)$/.test(x))) assert.ok(hidden(`${SITE}/${f}`), f);
-  for (const p of ['/api/me', '/api/party?code=K7RM2P', '/index.html', '/privacyx', '/xprivacy', '/carry', '/meta', '/courses/oak-creek.json', '/library/catalog.json', '/_next/static/chunks/app.js', '/test-gps', '/test-live', '/test-gps.html', '/?join=K7RM2P', '/?utm_source=x&join=', '/?invite=ABC', '/?reset=ABC', '/?phone=1', '/?phone']) assert.ok(hidden(SITE + p), p);
+  for (const p of ['/api/me', '/api/party?code=K7RM2P', '/index.html', '/privacyx', '/xprivacy', '/carry', '/meta', '/email', '/api/request/stop?t=x', '/courses/oak-creek.json', '/library/catalog.json', '/_next/static/chunks/app.js', '/test-gps', '/test-live', '/test-gps.html', '/?join=K7RM2P', '/?utm_source=x&join=', '/?invite=ABC', '/?reset=ABC', '/?phone=1', '/?phone']) assert.ok(hidden(SITE + p), p);
   for (const h of ['https://golf-gps-seven.vercel.app', 'https://golf-gps-abc.vercel.app', 'https://example.com']) for (const p of ['/', '/privacy', '/robots.txt']) assert.ok(hidden(h + p), h + p);
 });
 
