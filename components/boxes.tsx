@@ -1,4 +1,5 @@
 import { Box } from './box';
+import { Icon } from './icon';
 import { CREDITS, PageLinks } from './links';
 
 /** My clubs. */
@@ -55,6 +56,23 @@ export function HittingBoxes() {
         <button id="whichClose" className="bb-btn-quiet bb-btn wide">Close</button>
       </dialog>
     </>
+  );
+}
+
+/** Where your tee shots go on one hole. lib/ui/spread.ts */
+export function SpreadBox() {
+  return (
+    <dialog id="spreadBox" aria-labelledby="spreadTitle">
+      <div id="spreadHead">
+        <button id="spreadPrev" className="icon" aria-label="Previous hole"><Icon name="back" /></button>
+        <div><h2 id="spreadTitle" className="bb-h2" tabIndex={-1} autoFocus /><p id="spreadSub" /></div>
+        <button id="spreadNext" className="icon" aria-label="Next hole"><Icon name="forward" /></button>
+      </div>
+      <select id="spreadCourse" className="bb-input" aria-label="Course" hidden />
+      <canvas id="spreadMap" role="img" aria-label="The hole from above, with a dot where each tee shot finished" />
+      <div id="spreadBody" />
+      <button id="spreadClose" className="bb-btn bb-btn-primary wide">Done</button>
+    </dialog>
   );
 }
 

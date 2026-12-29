@@ -17,6 +17,7 @@ export function Play() {
           <div id="hudRow">
             <button id="holeBtn" aria-label="Choose a hole"><b id="holeNo" /><span id="holeInfo" /></button>
             <button id="chip" aria-label="Scorecard"><b id="chipOver" /><small id="chipBogey" /></button>
+            <button id="recClose">Close</button>
             <button id="menuBtn" className="icon" aria-label="Menu"><Icon name="menu" /></button>
           </div>
           <button id="teeBtn" aria-haspopup="dialog" hidden />
@@ -48,6 +49,14 @@ export function Play() {
         <div id="card1" aria-hidden="true" />
       </div>
       <section id="panel">
+        <div id="rec">
+          <p id="recSay" role="status" />
+          <b id="recNum" className="num" />
+          <p id="recNote" />
+          <div className="row"><button id="recClub" className="bb-btn" /><button id="recGo" className="bb-btn bb-btn-primary" /></div>
+          <button id="recUndo" className="bb-btn-quiet bb-btn" hidden>Undo</button>
+          <p id="recGps" className="fine" />
+        </div>
         <div id="shotRow" hidden>
           <button id="shotsBtn" aria-haspopup="dialog"><b id="shotD" /><span id="shotWhat" /></button>
           <button id="undoBtn" hidden>Undo</button>
