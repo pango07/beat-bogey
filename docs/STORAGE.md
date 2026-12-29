@@ -32,6 +32,8 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.setup` | What they picked before a round. `now` is today's, until a score makes it a round, and `last` is which nine they play at each course. [SETUP.md](SETUP.md) | `{ now: { course, day, nine?, from?, skip?, hide? }, last: { id: 1 } }` |
 | `gg.pars` | Pars the player corrected. New rounds take a copy, so an old round keeps its own | `{ id: [4, 3, ...] }` |
 | `gg.nums` | Holes the player numbered, at courses the map has no numbers for: where the green is, and the tee if they showed one. `0` is a number they took back. Kept by place and not by position in the file, so a rebuilt course keeps them. Never sent anywhere | `{ id: { "5": [greenLat, greenLon, teeLat?, teeLon?] } }` |
+| `gg.beta` | The invite to the iPhone app: `flight` once they've gone for TestFlight, `app` once they've gone on to the app, `no` once they've hidden its card. [BETA.md](BETA.md) | `"flight"` |
+| `gg.nudge` | How often the end of a round has offered a free account, how many finished rounds there were the last time, and whether they said no thanks. [BETA.md](BETA.md#offering-an-account) | `{ shown, at, no? }` |
 | `gg.phone` | The home screen guide: `asked` once they've seen it, `hide` once they've hidden its card. [HOME_SCREEN.md](HOME_SCREEN.md) | `"asked"` |
 | `gg.installed` | It has been opened from the home screen, so that's only counted once | `1` |
 | `gg.nocount` | What they picked in the cookie settings: `0` is everything on, `1` is only necessary, `analytics` or `ads` is just that one off. Never clear it | `1` |

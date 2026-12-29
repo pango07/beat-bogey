@@ -1,3 +1,25 @@
+import { has, soon, type Part } from '../lib/core/beta.ts';
+
+/** From the app itself: file, name, what's in it, and what a build has to have for it (lib/core/beta.ts). */
+const PICTURES: [file: string, name: string, alt: string, needs?: Part, note?: [Part, string]][] = [
+  ['app-photo', 'GPS on a photo', 'A photo of the hole from above, where you are, and 223 yards to the middle of the green'],
+  ['app-3d', 'GPS in 3D', 'The hole in 3D, with 285 yards to the middle of the green'],
+  ['beta-lock', 'Lock Screen', 'Yards to the green on a locked iPhone', undefined, ['lock', 'Record shot is next']],
+  ['beta-sim', 'Simulator', 'A simulator round, with the carry and height of the last shot', 'home'],
+  ['beta-range', 'Driving range', 'The driving range, with a flag at 250 yards', 'home'],
+  ['beta-shots', 'Your shots', 'Where twelve tee shots finished on one hole, over a photo of it', 'shots'],
+];
+type Extra = { name: string; what: string; needs?: Part };
+const EXTRAS: Extra[] = [
+  { name: 'Find yourself on the hole', what: 'See it from above, with your yards to the green, the bunkers and the water.' },
+  { name: 'Get your yards without unlocking', what: 'Front, middle and back, right on your Lock Screen.' },
+  { name: 'Record your drive from the Lock Screen', what: 'Tap once at your ball and see how far you hit it.', needs: 'lock' },
+  { name: has('r10') ? 'Tee off in your garage with a Garmin R10' : 'Tee off in your garage', what: `Play more than 9,000 real courses as a simulator.${has('r10') ? ' The R10 connects to your iPhone over Bluetooth.' : has('quiet') ? '' : ' We’re working on connecting a Garmin R10.'}`, needs: 'home' },
+  { name: 'Warm up on the range', what: 'Go for closest to the pin or longest drive, or just hit balls.', needs: 'home' },
+  { name: 'Relive your best drives', what: 'See where every tee shot finished, on a photo of the real hole.', needs: 'shots' },
+];
+const extra = ({ name, what }: Extra) => <li key={name}><b>{name}</b>{what}</li>;
+
 /** Putting the app on the phone’s home screen. lib/ui/phone.ts fills it in for the phone it’s on. */
 export function PhoneGuide() {
   return (
@@ -11,6 +33,56 @@ export function PhoneGuide() {
           </div>
           <p id="phoneNote" />
           <ul id="phoneWhy" />
+        </section>
+        <section id="betaOffer" hidden>
+          <p className="kicker">Private beta</p>
+          <h1 className="bb-title" tabIndex={-1}>You’ve been invited</h1>
+          <p className="big">This is the private beta for the Beat Bogey iPhone app. {soon('same') ? 'The same free golf GPS as the website, just a better experience.' : 'You get everything the website has, just a better experience.'} Still completely free.</p>
+          <div className="reel" role="group" aria-label="Pictures of the iPhone app" tabIndex={0}>
+            {PICTURES.map(([file, name, alt, needs, note]) => (
+              <figure key={file}><span><img src={`shots/${file}.webp`} alt={alt} /></span><figcaption>{name}{soon(needs) ? <small>Coming next</small> : note && soon(note[0]) && <small>{note[1]}</small>}</figcaption></figure>
+            ))}
+          </div>
+          <h2 className="bb-h2">In the iPhone app</h2>
+          <ul className="extras">{EXTRAS.filter((e) => !soon(e.needs)).map(extra)}</ul>
+          {EXTRAS.some((e) => soon(e.needs)) && <><h2 className="bb-h2">Coming next to the beta</h2><ul className="extras next">{EXTRAS.filter((e) => soon(e.needs)).map(extra)}</ul></>}
+          {(has('r10') || !has('quiet')) && <p className="soft">Garmin and Approach are Garmin’s trademarks. Garmin has no part in Beat Bogey.</p>}
+        </section>
+        <section id="betaSteps" hidden>
+          <h1 className="bb-title" tabIndex={-1}>Two quick installs</h1>
+          <p className="big">Private betas come through TestFlight. It’s Apple’s own app, and it’s free.</p>
+          <div className="stage" data-stage="1">
+            <h2 className="bb-h2"><i>1</i>Get TestFlight</h2>
+            <div>
+              <p><b>When it’s done, don’t open it.</b> Come back here for step 2.</p>
+              <a id="betaFlight" className="bb-btn bb-btn-primary" target="_blank" rel="noreferrer">Get TestFlight</a>
+              <button id="betaHave" className="bb-btn-quiet bb-btn">I already have it</button>
+            </div>
+          </div>
+          <div className="stage" data-stage="2">
+            <h2 className="bb-h2"><i>2</i>Get Beat Bogey</h2>
+            <div>
+              <p>TestFlight opens. Tap <b>Accept</b>, then <b>Install</b>.</p>
+              <a id="betaApp" className="bb-btn bb-btn-primary" target="_blank" rel="noreferrer">Get Beat Bogey</a>
+              <p id="betaTest" className="bb-card" role="status" hidden>This is a private copy, so there’s no link yet. In the real one, TestFlight opens here.</p>
+              <button id="betaBack" className="bb-btn-quiet bb-btn">I don’t have TestFlight yet</button>
+            </div>
+          </div>
+          <details>
+            <summary>What will you see about me?</summary>
+            <p>We don’t get your name or email. Apple tells us that someone joined, how often the app gets opened, and when it crashes. If you send feedback from TestFlight, we get what you put in it.</p>
+          </details>
+        </section>
+        <section id="betaDone" hidden>
+          <img src="icons/icon-180.png" alt="" width={180} height={180} />
+          <h1 className="bb-title" tabIndex={-1}>See you in the app</h1>
+          <p className="big">When TestFlight says it’s installed, find Beat Bogey on your Home Screen and tap it.</p>
+          <div id="betaScores" className="bb-card" hidden>
+            <h2 className="bb-h2">Want your scores there too?</h2>
+            <p>They’re only on the website right now. A free account brings them along. You don’t need one to play.</p>
+            <button id="betaUp" className="bb-btn">Make a free account</button>
+          </div>
+          <button id="betaAgain" className="bb-btn-quiet bb-btn">Show me the steps again</button>
         </section>
         <section id="phoneSteps" hidden>
           <h1 className="bb-title" tabIndex={-1} />
@@ -60,6 +132,7 @@ export function PhoneGuide() {
       <div id="phoneBar">
         <a id="phoneOut" className="bb-btn bb-btn-primary" hidden />
         <button id="phoneGo" className="bb-btn bb-btn-primary" />
+        <button id="phoneWeb" className="bb-btn" hidden>Add the website to my phone</button>
         <button id="phoneSkip" className="bb-btn" />
       </div>
       <div id="phoneArrow" aria-hidden="true" hidden><b>Start here</b><svg viewBox="0 0 40 48"><path d="M20 4v36M5 26l15 16 15-16" /></svg></div>

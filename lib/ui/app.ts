@@ -35,6 +35,7 @@ import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.ts';
 import * as move from './move.ts';
 import * as carry from './carry.ts';
 import { PhoneGuide } from './phone.ts';
+import { paintFront } from './landing.ts';
 import { count, watching, start as startCounting, ticket, adopt, onChoice } from './count.ts';
 import { Players } from './players.ts';
 import { Push } from './push.ts';
@@ -80,7 +81,7 @@ export function start() {
   const courseOf = (id, r?) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
   const mineIds = () => new Set([...rounds.map((r) => r.course), ...(saved.ready ? saved.ids : [])]);
   const book = new Rounds({
-    friends: () => friends, rounds: () => rounds, recap(r, c) { const all = hitting.list(), d = usualDrive(all); return recapView(r, c, all.filter((h) => h.round === r.id), d); }, hits: (r, open) => hitting.round(r, open), hitCard: () => hitting.card(), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course), rate: () => rate.card(), closed: (r) => setup.clear(r.course), extend: (r) => playOn(r),
+    friends: () => friends, rounds: () => rounds, recap(r, c) { const all = hitting.list(), d = usualDrive(all); return recapView(r, c, all.filter((h) => h.round === r.id), d); }, hits: (r, open) => hitting.round(r, open), hitCard: () => hitting.card(), change: changed, today, account, course: courseOf, gone: (id) => retired.find((c) => c.id === id), tee: (id) => tees[id], resume: (r) => open(r.course), rate: () => rate.card(), nudge: { get: () => store.get('nudge'), set: (v) => { store.set('nudge', v); leave(); } }, closed: (r) => setup.clear(r.course), extend: (r) => playOn(r),
     remove(r) { rounds = rounds.filter((x) => x.id !== r.id); keepRounds(); track.dropped(r.id); friends.dropped(r.id); if (r.synced) account.dropped(r.id); },
     setTee(id, t) { if (t) tees[id] = t; else delete tees[id]; store.set('tees', tees); },
   });
@@ -161,19 +162,23 @@ export function start() {
   const skipped = new Set(), nextUp = (g, n) => friends.asks(g, n).find((p) => !skipped.has(`${g.id}|${n}|${p.id}`)), needs = (n) => { const g = group(); return g ? !!nextUp(g, n) : !scores()[n]; };
   $('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join('');
   const started = () => { players.began(); players.hello(); };
-  function justPlay() { started(); phoneFirst(() => (mineIds().size ? home() : openLibrary())); }
+  const playNow = () => { started(); (mineIds().size ? home : openLibrary)(); };
+  /** The first screen already offered an iPhone the app, and they picked the browser, so next is only the website's own guide. */
+  function justPlay() { started(); if (guide.beta && guide.due) guide.offer(playNow); else phoneFirst(playNow); }
   const chose = (choice, then) => () => { count('start_chosen', { choice }); then(); };
-  $('goPlay').onclick = $('goPlay2').onclick = chose('play', justPlay); $('goUp').onclick = chose('create_account', () => account.open('up')); $('goIn').onclick = chose('log_in', () => account.open('in'));
+  for (const b of [$('goPlay'), $('goPlay2'), ...document.querySelectorAll<HTMLElement>('.goWeb')]) b.onclick = chose('play', justPlay); $('goUp').onclick = chose('create_account', () => account.open('up')); $('goIn').onclick = chose('log_in', () => account.open('in'));
 
   /* ---------- putting it on the home screen ---------- */
-  const guide = new PhoneGuide(store, { show: () => screen('phone'), rounds: () => rounds.length, me: () => account.me, leave, card: () => players.card() });
+  const guide = new PhoneGuide(store, { show: () => screen('phone'), rounds: () => rounds.length, me: () => account.me, can: () => account.on !== false, up: () => account.open('up'), leave, card: () => players.card() });
   /** The first time on a phone, before they play: a course saved and a round started in the browser would have to come along later. */
-  function phoneFirst(then) { if (guide.due) guide.offer(then); else then(); }
-  $('phoneCardGo').onclick = () => guide.offer(() => home()); $('phoneCardNo').onclick = () => { guide.hide(); $('phoneCard').hidden = true; };
+  function phoneFirst(then) { if (guide.due) guide.invite(then); else then(); }
+  paintFront($('start'), guide.beta, chose('app', () => guide.invite(playNow)));
+  $('phoneCardGo').onclick = () => (guide.card === 'beta' ? guide.invite(() => home()) : guide.offer(() => home())); $('phoneCardNo').onclick = () => { guide.hide(); $('phoneCard').hidden = true; };
+  function paintPhoneCard() { const k = guide.card; $('phoneCard').hidden = !k; if (k) [$('phoneCardGo').querySelector('b').textContent, $('phoneCardGo').querySelector('small').textContent] = k === 'beta' ? ['You’ve been invited', 'Try the iPhone app early. It’s a free private beta on TestFlight.'] : ['Put Beat Bogey on your phone', 'It opens like an app and fills the screen']; }
   /** On an iPhone, leaves a copy of what's here where the home screen app will find it. */
   function leave() {
     if (app || !guide.p?.carries) return; const known = store.get('known', {}), ids = [...mineIds()];
-    const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, nums, opt, setup: setup.now, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), asks: asks.bag(), rate: rate.bag(), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
+    const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, nums, opt, setup: setup.now, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), asks: asks.bag(), rate: rate.bag(), nudge: store.get('nudge'), beta: store.get('beta'), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
     carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit || d.asks ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
   }
   onChoice(leave); const came = app ? carry.left() : null; // in the home screen app, the first time
@@ -182,7 +187,7 @@ export function start() {
     if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); adopt(d?.visit); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
     const have = new Set(rounds.map((r) => r.id)), fresh = (d.rounds || []).filter((r) => !have.has(r.id)); rounds = [...rounds, ...fresh].sort((a, b) => a.at - b.at); keepRounds();
     tees = { ...d.tees, ...tees }; store.set('tees', tees); fixes = { ...d.pars, ...fixes }; store.set('pars', fixes); nums = { ...numbersOk(d.nums), ...nums }; store.set('nums', nums); store.set('known', { ...d.known, ...store.get('known', {}) }); if (!store.get('opt')) { Object.assign(opt, d.opt); store.set('opt', opt); }
-    if (!Object.keys(store.get('clubs', {})).length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); } track.adopt(d.shots || []); picker.adopt(d.teebox); if (d.friends) friends.adopt(d.friends); asks.adopt(d.asks); rate.adopt(d.rate); setup.adopt(d.setup); gather(); carry.clear(); account.soon();
+    if (!Object.keys(store.get('clubs', {})).length && d.clubs) { store.set('clubs', d.clubs); store.set('bagAt', d.bagAt); } track.adopt(d.shots || []); picker.adopt(d.teebox); if (d.friends) friends.adopt(d.friends); asks.adopt(d.asks); rate.adopt(d.rate); for (const k of ['nudge', 'beta']) if (d[k] && !store.get(k)) store.set(k, d[k]); setup.adopt(d.setup); gather(); carry.clear(); account.soon();
     const want = courses.filter((c) => (d.saved || []).includes(c.id) && !saved.has(c.id)), bits = [fresh.length && (fresh.length === 1 ? '1 round' : `${fresh.length} rounds`), want.length && (want.length === 1 ? '1 course' : `${want.length} courses`)].filter(Boolean); keep(want);
     if (bits.length) { $('moved').replaceChildren(el('div', { className: 'bb-card' }, el('p', { textContent: `Your ${bits.join(' and ')} came along from the browser.` }), btn('Good', () => { $('moved').hidden = true; }, 'bb-btn wide'))); $('moved').hidden = false; } homeSig = ''; repaint(); return true;
   }
@@ -270,7 +275,7 @@ export function start() {
   function paintHome() {
     const mine = saved.ready ? nearest(courses.filter((c) => saved.has(c.id))) : [], top = choose(mine), live = lately(), rest = opt.home ? mine : mine.filter((c) => c !== top);
     if (opt.home && tab === 'tabPlay' && (saved.ready || courses.length)) { front.paint(top, live?.course === top?.id ? live : null); follow(top); }
-    const sig = JSON.stringify([opt.home, mine.map((c) => c.id), top?.id, live && [live.course, live.scores], friends.all.length, here, rounds.length, innerWidth]); paintOffline(); $('phoneCard').hidden = !guide.card; paintJoined(); news.paintCard(); asks.paintCard(); if (sig === homeSig && ($('top1').children.length || opt.home)) return; homeSig = sig;
+    const sig = JSON.stringify([opt.home, mine.map((c) => c.id), top?.id, live && [live.course, live.scores], friends.all.length, here, rounds.length, innerWidth]); paintOffline(); paintPhoneCard(); paintJoined(); news.paintCard(); asks.paintCard(); if (sig === homeSig && ($('top1').children.length || opt.home)) return; homeSig = sig;
     if (opt.home) $('top1').replaceChildren(); else if (!top) $('top1').replaceChildren(el('div', { className: 'hero' }, el('div', { className: 'empty' }, el('img', { src: 'brand/ball.svg', alt: '' }), el('h2', { textContent: 'Where are you playing?' }), el('p', { textContent: 'Pick a course and save it once, on cellular or Wi-Fi. After that it works with no signal.' }), btn('Find a course', openLibrary, 'bb-btn bb-btn-primary wide'))));
     else {
       const cv = el('canvas', { width: 640, height: 200 }), on = live?.course === top.id, m = on && match(live.scores, courseOf(top.id, live).pars), g = friends.live(top.id); cv.setAttribute('aria-hidden', 'true');
@@ -322,7 +327,7 @@ export function start() {
   /* ---------- you ---------- */
   function paintMe() {
     $('meName').textContent = account.me ? (account.expired ? 'Log in again' : account.me.name) : 'Create an account'; $('meNote').textContent = account.me ? account.state() : 'Keeps your scores safe, and puts you on the leaderboard';
-    paintJoined(); news.paintCard(); rebag(); $('clubsNote').textContent = clubs.length ? `${clubs.length} clubs, ${clubs[0].name} ${clubs[0].yards}` : 'Type in your yardages to get a club for each shot'; $('installRow').hidden = document.documentElement.classList.contains('app');
+    paintJoined(); news.paintCard(); rebag(); $('clubsNote').textContent = clubs.length ? `${clubs.length} clubs, ${clubs[0].name} ${clubs[0].yards}` : 'Type in your yardages to get a club for each shot'; $('installRow').hidden = document.documentElement.classList.contains('app'); $('betaRow').hidden = !guide.beta;
   }
   $('accountBtn').onclick = () => account.open(account.me ? 'in' : 'up'); $('clubsBtn').onclick = () => openClubs(); $('settingsBtn').onclick = () => openSettings(); $('aboutBtn').onclick = () => $('aboutBox').showModal(); $('aboutClose').onclick = () => $('aboutBox').close();
 
@@ -808,14 +813,16 @@ export function start() {
   addEventListener('appinstalled', () => { document.documentElement.classList.add('app'); installed(); guide.done(); });
   /** Once per device. An iPhone never says it installed, so there it's the first time it opens from the home screen. */
   function installed() { if (!store.get('installed')) { store.set('installed', 1); count('app_installed'); } }
+  $('betaBtn').onclick = () => guide.invite(() => home('tabMe'));
   $('installBtn').onclick = () => { if (guide.p) guide.offer(() => home('tabMe')); else if (guide.prompt) guide.prompt.prompt(); else $('installNote').textContent = 'Best on your phone. Open beatbogey.com there.'; };
   arrange(); look(); document.fonts?.ready.then(() => { map.force = true; homeSig = ''; repaint(); render(); });
   const last = store.get('last', null), midRound = last && Date.now() - last.at < 6 * 3600e3;
   const sentTo = new URLSearchParams(location.search).get('open'); if (sentTo) history.replaceState(null, '', location.pathname);
   startCounting()?.then(() => guide.ready()); if (app) installed();
+  const again = /[?&]front\b/.test(location.search) && !app; if (again) history.replaceState(null, '', location.pathname); // ?front shows the first screen to someone who already plays
   (async () => {
     const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
-    if (sent) { await load(); guide.offer(justPlay); } else if (midRound || store.get('started') || account.me) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.offer(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
+    if (sent) { await load(); guide.offer(justPlay); } else if (!again && (midRound || store.get('started') || account.me)) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.invite(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
     friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); asks.send(); rate.send(); if (store.get('started') && account.on !== false) news.start();
   })();
   offline(); brought = bring(); players.hello();

@@ -9,6 +9,9 @@ const ANYONE = [{ key: 'Access-Control-Allow-Origin', value: '*' }]; // so a rec
 /** Links that belong to one person. */
 const PRIVATE = ['join', 'invite', 'reset', 'phone'];
 
+/** The TestFlight link, and what's in the testers' build, for lib/core/beta.ts. Vercel's private copies show the invite without one, so it can be tried before it's real. */
+const BETA = { BETA_LINK: (process.env.TESTFLIGHT_LINK || '').trim(), BETA_HAS: (process.env.TESTFLIGHT_HAS || '').trim(), BETA_TEST: process.env.VERCEL_ENV === 'preview' || process.env.TRY_BETA === '1' ? '1' : '' };
+
 /** Exported for test/search.test.ts. */
 export const headers = (): Header[] => [
   { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
@@ -25,11 +28,12 @@ export const headers = (): Header[] => [
 function sourceHash() {
   const hash = createHash('sha256'), root = `${import.meta.dirname}/`;
   const add = (path: string) => { if (statSync(root + path).isDirectory()) for (const f of readdirSync(root + path).sort()) add(`${path}/${f}`); else hash.update(path).update(readFileSync(root + path)); };
-  for (const path of ['app', 'components', 'lib', 'styles', 'package-lock.json', 'next.config.ts']) add(path);
+  hash.update(JSON.stringify(BETA)); for (const path of ['app', 'components', 'lib', 'styles', 'package-lock.json', 'next.config.ts']) add(path);
   return hash.digest('hex').slice(0, 16);
 }
 
 const config: NextConfig = {
+  env: BETA,
   generateBuildId: sourceHash,
   compiler: { runAfterProductionCompile: async () => offline(sourceHash()) },
   headers: async () => headers(),
