@@ -36,3 +36,8 @@ test('the first screen says what it is, and only offers an app people can get', 
   assert.ok(!start.includes('id="indoors"') && !start.includes('id="ways"'), 'no iPhone app without the link');
 for (const p of ['same', 'lock', 'home', 'shots', 'r10'] as const) assert.ok(soon(p) && !has(p), `${p} reads "Coming next" until TESTFLIGHT_HAS names it`); assert.ok(!soon());
 });
+
+test('every id is on the page once', () => {
+  // The app finds its parts by id. A section of the first screen that takes the scorecard's leaves the scorecard empty.
+  const ids = [...page('/').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]); assert.ok(ids.length > 200); assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});
