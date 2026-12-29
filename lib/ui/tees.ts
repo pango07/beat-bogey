@@ -23,6 +23,8 @@ export class TeePicker {
   /** Where a color's tees are on every hole, or null when nobody has said yet. */
   spots(c, holes = this.io.holes()) { return place(holes, this.mine().set[c], this.map[c]); }
   lay(holes) { const c = this.use(), P = c && this.spots(c, holes); holes.forEach((h, i) => { if (P) h.from = { ...P[i], paint: PAINT[c] }; else delete h.from; }); }
+  /** The same for a course that isn't on screen. Returns the color, or ''. */
+  dress(id, holes, map) { const c = this.use(id), P = c && place(holes, this.mine(id).set[c], mapped(map?.[id], holes)[c]); holes.forEach((h, i) => { if (P) h.from = { ...P[i], paint: PAINT[c] }; else delete h.from; }); return P ? c : ''; }
   /** The color that's being measured from on the course on screen, or ''. */
   get on() { return (this.io.holes()?.[0].from && this.use()) || ''; }
   get name() { return this.on ? `the ${this.on} tee` : this.io.plain?.() ? 'the tee' : 'the back tee'; }

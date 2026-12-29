@@ -10,7 +10,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 
 | Key | What | Shape |
 |---|---|---|
-| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, real, plan, view }`, `view` is `tabletop`, `behind` or `book` |
+| `gg.opt` | Settings | `{ plays, wind, tour, dark, awake, clubs, shots, askClub, real, plan, home, view }`, `home` is `false` for the old Home, `view` is `tabletop`, `behind` or `book` |
 | `gg.rounds` | Rounds and scores | `[{ id, course, day, at, scores: { "7": 4 }, done?, tee?, pars?, nine?, from?, skip?, hide?, edited, synced? }]`, see `core/rounds.ts` and [SETUP.md](SETUP.md). `edited` differing from `synced` means not sent yet |
 | `gg.clubs`, `gg.bagAt` | Yards per club, and when they last changed | `{ "7 iron": 150 }`, ms. The names are `CLUBS` in `core/clubs.ts` |
 | `gg.calls` | Called shots, the last 500 | `[{ course, hole, at, d, long, right, in }]`, yards long and right of the target |

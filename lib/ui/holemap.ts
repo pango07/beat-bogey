@@ -28,7 +28,9 @@ export class HoleMap {
     this.own = pack.holes.map((h) => ownFairways(h, pack.features.fairways)); this.trees = null;
   }
 
-  frame(hole, me, onHole, extra = [], solo = false) {
+  /** near: just this stretch, in order from the tee end to the green end, and not the whole hole. */
+  frame(hole, me, onHole, extra = [], solo = false, near: any[] = null) {
+    if (near) { const a = near[0], b = near.at(-1), key = `${hole.n}|${this.v.w}x${this.v.h}|${a}|${b}`; if (this.v.user || (this.frameKey === key && !this.force)) return; this.frameKey = key; this.force = false; this.v.fit([...near, ...extra], [b[0] - a[0], b[1] - a[1]], { t: 40, r: 30, b: 26, l: 30 }, 50); return; }
     // Hold the picture still until you've moved a real distance, so it doesn't swim with GPS noise.
     const size = `${hole.n}|${this.v.w}x${this.v.h}|${this.strip}`; if (this.v.user && this.sizeKey === size) return; // zoomed in by hand: leave it alone
     const start = onHole ? me : teeSpot(hole), key = `${size}|${onHole}`;
@@ -41,9 +43,9 @@ export class HoleMap {
     this.v.fit(pts, this.v.user || dist(start, hole.green.center) < 20 ? this.v.up : up, { t: 46, r: this.strip ? 104 : 64, b: 46, l: 64 }, 70);
   }
 
-  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball }: Record<string, any>) {
+  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball, spread, near }: Record<string, any>) {
     const v = this.v, c = v.ctx, P = dark ? NIGHT : DAY, F = this.pack.features; v.resize(); if (!v.w) return;
-    this.strip = !!strip; this.frame(hole, me, onHole, extra, solo);
+    this.strip = !!strip; this.frame(hole, me, onHole, extra, solo, near);
     c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h);
     c.lineJoin = 'round'; c.lineCap = 'round';
     const fill = (list, color, edge?, lw?) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };
@@ -89,6 +91,7 @@ export class HoleMap {
     const f = v.to(pin || hole.green.center); c.strokeStyle = '#000'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(...f); c.lineTo(f[0], f[1] - 26); c.stroke();
     c.fillStyle = '#c4161c'; c.beginPath(); c.moveTo(f[0], f[1] - 27); c.lineTo(f[0] + 17, f[1] - 20.5); c.lineTo(f[0], f[1] - 14); c.fill();
 
+    if (spread) { this.dots(spread); return; }
     if (solo) { this.trail(shots, P); return; }
 
     // hazard numbers, nearest first, skipping any that would cover another
@@ -133,6 +136,15 @@ export class HoleMap {
     for (const q of S.list) { seg(q.from, q.to, 8, '#0b1f17'); seg(q.from, q.to, 4.5, q.skip ? '#c9d3cc' : '#ff6618'); }
     const r = S.handles ? 13 : 6; S.pts.forEach((p, i) => { const [x, y] = v.to(p), on = S.handles && S.pick === i && i; c.fillStyle = on ? '#ff6618' : '#fff'; c.strokeStyle = '#0b1f17'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); if (S.handles) { c.fillStyle = '#0b1f17'; c.font = font(17); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i ? i : 'T', x, y + 1); } });
     const taken = []; for (const q of S.list) { const a = v.to(q.from), b = v.to(q.to), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, off = S.handles ? 40 : 34, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (q.skip || L < 46 || x < 30 || x > v.w - 30 || y < 16 || y > v.h - 16) continue; const X = Math.max(34, Math.min(v.w - 34, x + (Math.abs(b[1] - a[1]) / L) * off)), Y = y + (Math.abs(b[0] - a[0]) / L) * -26; if (taken.some((t) => Math.abs(t[0] - X) < 56 && Math.abs(t[1] - Y) < 28)) continue; taken.push([X, Y]); pill(c, `${q.about ? '~' : ''}${yards(q.d)}`, X, Y, { px: 20 }); }
+  }
+  /** Where tee shots finished: { list: [{ p, off }], ring }. off is one to look at, in orange. The ring goes under them. */
+  dots({ list, ring }) {
+    const v = this.v, c = v.ctx;
+    if (ring) {
+      const cos = Math.cos(ring.turn), sin = Math.sin(ring.turn); v.path(Array.from({ length: 48 }, (_, i) => { const t = (i / 24) * Math.PI, x = ring.a * Math.cos(t), y = ring.b * Math.sin(t); return [ring.c[0] + x * cos - y * sin, ring.c[1] + x * sin + y * cos]; }));
+      c.fillStyle = '#ffffff66'; c.fill(); for (const [w, s] of [[7, '#0b1f17'], [3.5, '#fff']] as [number, string][]) { c.lineWidth = w; c.strokeStyle = s; c.stroke(); }
+    }
+    for (const q of [...list].reverse()) { const [x, y] = v.to(q.p); c.beginPath(); c.arc(x, y, 8, 0, 7); c.fillStyle = q.off ? '#ff5b1f' : '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#0b1f17'; c.stroke(); }
   }
   /** Side strip: how the ground climbs and falls from you, at the bottom, to the green at the top. */
   profile(h, me, onHole, P, dark) {

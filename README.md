@@ -24,6 +24,7 @@
 - **Green slopes:** which way your putt falls, and by how much.
 - **Your clubs:** type in your yardages and it picks one for each shot.
 - **Shot distances:** it follows you from the tee, and one tap at your ball measures the shot.
+- **Your tee shots:** where they go on each hole, and the side you usually miss on.
 - **Scores:** one tap a hole, with a running match against Bogey.
 - **Your round, your way:** 18 holes or a nine, from any hole, picked before you tee off.
 - **Handicap estimate:** unofficial, from your own rounds.
