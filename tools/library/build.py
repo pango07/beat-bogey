@@ -2,13 +2,14 @@
 job: id name city st access holes=[{n par si line(lon,lat) way green(shapely) tees?(shapely)}] feats={class:[shapely lon/lat]} card? credit? drawn? (traced.py) See README.md for where it comes from and what it checks.
 job['open']: nobody numbered the holes. holes are then the greens in any order, some with a line, and the pack is a golfopen/1 the player numbers (unnumbered.py).
 A course is built with less when the map or the survey has gaps: no green outline (the middle only), no 1 m heights (no slopes), a guessed par. report['lacks'] says which."""
-import math,base64,datetime,numpy as np,shapely
+import os,json,math,base64,datetime,numpy as np,shapely
 from shapely.geometry import shape,LineString,Point,Polygon,box as sbox
 from shapely.ops import unary_union,substring
 from shapely.prepared import prep
 from shapely import contains_xy
 from scipy.ndimage import map_coordinates,maximum_filter,gaussian_filter
 from ground import Ground,NoGround,wide,canopy
+TOWN=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'towns.json')))   # the town people know a course by, where the map only gives its county
 WIDE_SOURCE,WIDE_CREDIT='USGS 10 m grid','Elevation: U.S. Geological Survey 3DEP'
 YD=.9144; STEP,MARGIN,REACH=3.,85,1300
 polys=lambda g:[p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>0]
@@ -129,7 +130,7 @@ def build(job,T):
         s=max(polys(Polygon(max(polys(s),key=lambda p:p.area).exterior).intersection(B)),key=lambda p:p.area); slabs.append([r1(c) for c in list(s.exterior.coords)[:-1]])
     cx=np.array([h['green']['center'] for h in holes]); who=sorted(set(G.who(*ll(cx[:,0],cx[:,1])).tolist())-{-1}); D=[T.when[G.used[w]] for w in who]
     flight=dict(start=None,end=None,source=WIDE_SOURCE,project='',density='coarse') if rough else dict(start=min(d[0] for d in D).replace('/','-'),end=max(d[1] for d in D).replace('/','-'),source='USGS 1 m bare-earth grid',project=', '.join(G.used[w] for w in who),density='1 m grid')
-    pack=dict(format='golfpack/1',id=job['id'],name=job['name'],city=job['city'],scene=job['id'],**({'access':job['access']} if job.get('access') else {}),built=datetime.date.today().isoformat(),origin=dict(lat=lat0,lon=lon0,mPerDegLat=round(my,4),mPerDegLon=round(mx,4)),
+    pack=dict(format='golfpack/1',id=job['id'],name=job['name'],city=TOWN.get(job['id'],job['city']),scene=job['id'],**({'access':job['access']} if job.get('access') else {}),built=datetime.date.today().isoformat(),origin=dict(lat=lat0,lon=lon0,mPerDegLat=round(my,4),mPerDegLon=round(mx,4)),
       attribution=['Course shapes, pars and hole numbers © OpenStreetMap contributors (ODbL)','Elevation: U.S. Geological Survey 3DEP','Trees: Meta and World Resources Institute canopy height map (CC BY 4.0)'],flight=flight,treeSurvey='canopy',card=dict(tees=['Map'],sources=['OpenStreetMap'],from_='map',notes=[] if loud else [f"The map has no par for hole {', '.join(str(h['n']) for h in H if h.get('guess'))}, so it was worked out from the length."] if any(h.get('guess') for h in H) else []),holes=holes,features=feats,elevation=dict(pack_grid(e5,lo[0],lo[1],10,.1),**({'rough':True} if rough else {})))
     pack['card']['from']=pack['card'].pop('from_')
     if op: pack=unnumbered(pack,job,blind,[dict(poly=ring(t),c=r1(t.centroid.coords[0])) for t in tees if base.distance(t)<1])
