@@ -79,7 +79,7 @@ export function Home() {
           <li id="writeRow" hidden><button id="writeBtn"><b>Message players</b><small>Send news to everyone who plays</small></button></li>
           <li><button id="accountBtn"><b id="meName">Create an account</b><small id="meNote" /></button></li>
           <li><button id="clubsBtn"><b>My clubs</b><small id="clubsNote" /></button></li>
-          <li><button id="settingsBtn"><b>Settings</b><small>Yardages, tournament mode, screen</small></button></li>
+          <li><button id="settingsBtn"><b>Settings</b><small>Home, yardages, tournament mode, dark screen</small></button></li>
           <li><button id="newsBtn"><b>News</b><small id="newsNote" /></button></li>
           <li id="installRow">
             <button id="installBtn"><b>Put it on your home screen</b><small id="installNote">Opens like an app, full screen</small></button>
