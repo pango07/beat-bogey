@@ -42,7 +42,7 @@ function group(rows) {
 /** The email. Only our own name for the course goes in, never what somebody typed. more: they're waiting for another one too. */
 export function letter(c, { more = false, stop: token = '' } = {}) {
   const at = c.city ? ` in ${c.city}` : '', link = `${baseURL}/email#${token}`, home = baseURL, subject = `${c.name} is in Beat Bogey`;
-  const say = [`You asked for ${c.name}${at}. It’s in, and ready to play.`, 'Open Beat Bogey the way you usually do. It’s waiting for you on the Play screen. Get it on Wi-Fi before you go, and it works at the course with no signal.', ...(/\bn$/.test(c.lacks || '') ? ['One thing: the map doesn’t say which hole is which there. Tap each green once and the app remembers.'] : [])];
+  const say = [`You asked for ${c.name}${at}. It’s in, and ready to play.`, 'Open Beat Bogey the way you usually do. It’s waiting for you on the first screen. Save it before you go, on cellular or Wi-Fi, and it works at the course with no signal.', ...(/\bn$/.test(c.lacks || '') ? ['One thing: the map doesn’t say which hole is which there. Tap each green once and the app remembers.'] : [])];
   const end = 'Something look off at the course? Just reply and tell us.', keep = more ? ['You asked for another course too, so we’re keeping your email address until that one is in. Don’t want that?', 'Take my email address back'] : ['That’s everything you asked for, so we’re deleting your email address. You won’t hear from us again unless you ask.'];
   const p = (t, css = '') => `<p style="margin:0 0 18px;${css}">${t}</p>`, font = 'font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
   return { subject, text: [...say, home, end, more ? `${keep[0]} Open this:\n${link}` : keep[0], 'Beat Bogey'].join('\n\n'),

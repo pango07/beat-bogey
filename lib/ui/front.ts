@@ -17,7 +17,7 @@ export class Front {
   /** c: the course, or undefined before there is one. r: the round under way there, or null. */
   async paint(c, r) {
     const io = this.io, g = c && io.group(c), turn = ++this.turn; if (this.c?.id !== c?.id) this.pack = null; this.c = c; this.r = r;
-    say('nowName', c ? c.name : 'Where do you play?'); say('nowLine', !c ? 'Get a course on Wi-Fi. After that it works with no signal.' : r ? io.tell(r, c) : io.facts(c)); $('nowTop').disabled = !c;
+    say('nowName', c ? c.name : 'Where do you play?'); say('nowLine', !c ? 'Get a course once, on cellular or Wi-Fi. After that it works with no signal.' : r ? io.tell(r, c) : io.facts(c)); $('nowTop').disabled = !c;
     say('nowGo', !c ? 'Find a course' : r ? 'Keep playing' : 'Start round'); $('nowShot').hidden = $('nowFriends').hidden = !c; if (!c) { $('nowYards').hidden = $('nowWind').hidden = true; return; }
     $('nowFriends').replaceChildren(el('span', {}, el('b', { textContent: g ? io.says(g) : 'Play with friends' }), el('small', { textContent: g ? 'See the card' : 'Everyone’s score on one card' })));
     if (!this.pack) $('nowYards').hidden = $('nowWind').hidden = true; try { const P = await io.pack(c); if (turn !== this.turn) return; this.pack = P; } catch { return; } this.moved();

@@ -18,7 +18,7 @@
 ## What it does
 
 - **Yardages:** front, middle and back of the green, plus every bunker and pond.
-- **Works offline:** save a course on Wi-Fi, then play it with no signal.
+- **Works offline:** save a course over cellular or Wi-Fi, then play it with no signal.
 - **3D holes:** look down on the hole, stand behind the ball, or use a flat yardage book.
 - **Plays-like distance:** uphill, downhill and wind.
 - **Green slopes:** which way your putt falls, and by how much.
