@@ -17,7 +17,7 @@ export default function Help() {
       <p>Hit it, walk to your ball, then tap Record shot. That measures it, and it asks which club you hit. The button is there from the tee until your ball is on the green. Wrong ball? Tap Undo next to it.</p>
       <p>Don’t see it? Turn on Measure my shots in Settings. In a practice round, drag the blue dot to where your ball would be. Practice shots aren’t kept.</p>
       <h2>Your course isn’t there</h2>
-      <p>Search for it on Play and tap Request. If you want, leave your email there and we’ll write once, when it’s in.</p>
+      <p>Search for it in the course list and tap Request. If you want, leave your email there and we’ll write once, when it’s in.</p>
       <h2>You forgot your password</h2>
       <p>Tap Log in, then “Forgot your password?”</p>
       <h2>Someone’s name isn’t OK</h2>

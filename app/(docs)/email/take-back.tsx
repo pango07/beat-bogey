@@ -32,7 +32,7 @@ export function TakeBack() {
   };
 
   if (step === 'done') return <p className="lead" role="status">Done. We’ve deleted it, and we won’t email you about courses. Your requests are still in.</p>;
-  if (step === 'none') return <p className="lead">Open this page from the link in our email. Or take it back in the app: on Play, find a course, then scroll down to “Your requests”.</p>;
+  if (step === 'none') return <p className="lead">Open this page from the link in our email. Or take it back in the app: open the course list and scroll down to “Your requests”.</p>;
   return (
     <>
       <p className="lead">Press the button and we delete your email address. Your course requests stay in, and the app still tells you when one is ready.</p>
