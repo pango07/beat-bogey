@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { archive } from './library/archive.ts';
 
 // The exact version of the course files this version of the app goes with. Going back to an older app brings its courses back too.
-const VERSION = '3feef2bd40a0d12c6c6bb5a78117ddd584e10bb6';
+const VERSION = '24d679a7fdc66af7085d54bfd672ed8409a970a7';
 const FROM = process.env.COURSES_FROM || `https://raw.githubusercontent.com/pango07/beat-bogey-courses/${VERSION}`;
 const dir = fileURLToPath(new URL('../public/library/', import.meta.url)), has = (f) => existsSync(dir + f), read = (f) => JSON.parse(readFileSync(dir + f, 'utf8')), state = (row) => archive(row[2]);
 const lines = (list) => '[\n' + list.map((r) => JSON.stringify(r)).join(',\n') + '\n]', both = (d) => [...d.courses, ...(d.open || [])]; // open: the ones whose holes the player numbers

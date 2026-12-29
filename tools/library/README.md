@@ -51,7 +51,7 @@ python3 combine.py path/to/public/library .       # adds what passed, and takes 
 
 `ground_world.py` knows Canada's and New Zealand's surveys. Another country needs its own class there: prove it with `prove_ground.py` before a big run. In the US, copy `tiles.json` and `wesm.csv` from WORLD into the area's folder, and put `division_area.parquet` from `pull.py divisions division_area` in WORLD first, so a course gets its town's name and not a housing tract's.
 
-`held.json` lists courses kept out by hand. `number.py` guesses hole numbers from a card's lengths. It's right too seldom to use alone.
+`held.json` lists courses kept out by hand. `towns.json` gives a course the town people know it by, where the map only has its county, so a search finds it. The id stays the same, and so do saved copies and scores. `number.py` guesses hole numbers from a card's lengths. It's right too seldom to use alone.
 
 ## Playing with less
 
