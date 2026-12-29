@@ -107,7 +107,7 @@ function Hero() {
       <header>
         <img src="brand/logo-line.svg" alt="Beat Bogey" width={1419} height={229} />
         <nav>
-          <a href="#walk">On the course</a>{APP && <a href="#indoors">At home</a>}<a href="#free">What’s free</a>
+          <a href="#stops">On the course</a>{APP && <a href="#indoors">At home</a>}<a href="#free">What’s free</a>
           <button id="goIn">Log in</button>
         </nav>
       </header>
@@ -140,7 +140,7 @@ function Hero() {
 /** The hole from the first tee to the last putt, one stop at a time. */
 function Walk() {
   return (
-    <section id="walk">
+    <section id="stops">
       <h2>First tee to last putt</h2>
       <div className="hole">
       <div className="strip">
@@ -169,7 +169,7 @@ const Pair = ({ a, b }: { a: [string, string]; b: [string, string] }) => (
 
 function Card() {
   return (
-    <section id="card">
+    <section id="oneCard">
       <div>
         <h2>Then mark the card</h2>
         <p>Up to 8 players on one card, and nobody needs an account. When you’re done, see where the strokes went and what to work on.</p>
@@ -180,7 +180,7 @@ function Card() {
           <li><b>The Bogey match</b><span>win a hole with par or better</span></li>
         </ul>
       </div>
-      <Pair a={['friends', 'One scorecard for four friends, showing who leads']} b={APP ? ['app-rounds', 'Past rounds, with a handicap estimate'] : ['score', 'The scorecard, with the match against Bogey under it']} />
+      <Pair a={['friends', 'One scorecard for four friends, showing who leads']} b={APP ? ['app-score', 'Tapping in a score on hole 2, two up on Bogey'] : ['score', 'The scorecard, with the match against Bogey under it']} />
     </section>
   );
 }
@@ -211,7 +211,7 @@ function Ways() {
           <ul>
             <li>Yards on your Lock Screen</li>
             <li>A real photo of the hole, saved with most US courses</li>
-            <li>Rounds at home {soon('home') && <b>(coming next)</b>}</li>
+            <li>Rounds at home{soon('home') ? <b> (coming next)</b> : has('r10') && ', with or without a Garmin R10'}</li>
           </ul>
           <button className="getApp bb-btn bb-btn-primary" hidden>Join the free iPhone beta</button>
           <div className="scan" hidden><span id="appCode" /><p><b>Join with your iPhone’s camera</b>The beta needs iOS 18 or newer.</p></div>

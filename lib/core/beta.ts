@@ -4,10 +4,10 @@ const LINK = /^https:\/\/testflight\.apple\.com\/join\/\w{4,20}$/;
 
 /** What this build was given, by next.config.ts. test: a private copy with no link, where the last button says so instead of opening TestFlight. */
 export const BETA = { link: LINK.test(process.env.BETA_LINK || '') ? process.env.BETA_LINK : '', test: process.env.BETA_TEST === '1' };
-/** What the testers' build has, as words in the TESTFLIGHT_HAS setting, like "same lock home shots". Anything not in it reads "Coming next", so it can go up before the app catches up.
+/** What the testers' build has, as words in the TESTFLIGHT_HAS setting, like "lock home shots r10". Anything not in it reads "Coming next", so it can go up before the app catches up.
     same: everything the website has. lock: the wind and Record shot on the Lock Screen. home: the simulator and the driving range. shots: where tee shots
-    finish. r10: the Garmin R10. quiet: say nothing about Garmin at all. docs/BETA.md. */
-export type Part = 'same' | 'lock' | 'home' | 'shots' | 'r10' | 'quiet';
+    finish. friends: adding them by code. r10: the Garmin R10. quiet: say nothing about Garmin at all. docs/BETA.md. */
+export type Part = 'same' | 'lock' | 'home' | 'shots' | 'friends' | 'r10' | 'quiet';
 const HAS = new Set((process.env.BETA_HAS || '').toLowerCase().split(/[\s,]+/));
 export const has = (part: Part) => HAS.has(part);
 /** Not in the testers' build yet. Nothing named is something it always had. */
