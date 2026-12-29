@@ -92,6 +92,10 @@ export class ShotTracker {
     const over = this.t.ball(n); if (!over) this.t.start(n, this.t.here(me));
     this.io.say(over ? 'That ball’s in. Hit it, then tap Record shot at the next one.' : 'Got it. Walk to your ball, then tap Record shot.', 6000); this.touched();
   }
+  /** Record a shot, from Home: this is where you're hitting from, unless there's a shot on its way already. False while GPS isn't steady. */
+  begin() { const me = this.io.me(), X = this.now(); if (!me || !X || !this.io.steady()) return false; if (X.kind === 'ready') { this.t.start(this.io.n(), this.t.here(me)); this.touched(); } return true; }
+  /** The club for shot k on the hole on screen, or null to take it back. */
+  said(k, club) { this.t.hit(this.io.n(), k, codeOf(club)); this.touched(); }
   /** Something made this shot for you: the practice swing. If you'd dragged yourself away from the last spot, your ball was where you swung from, so that one goes in first. */
   landed(from, p) {
     if (!this.io.on()) return; const n = this.io.n(), t = this.t, s = t.spots(n), last = s.at(-1);
@@ -139,7 +143,7 @@ export class ShotTracker {
   }
   paintSheet() {
     if (!$('trackBox').open || !this.t) return; const n = this.view, h = this.io.hole(n), t = this.t, flag = this.io.flag(n), L = t.list(n, flag), here = n === this.io.n(), me = here ? this.io.me() : null, live = me && t.live(n, me), spots = t.spots(n);
-    text('trackTitle', `Hole ${n}`); $('trackUndo').hidden = !t.past.length;
+    text('trackTitle', `Hole ${n}`); $('trackSpread').hidden = this.sim || this.all.filter((q) => q.course === this.pack.id && q.holes[n]?.s[1]).length < 2; $('trackUndo').hidden = !t.past.length;
     this.sheet.draw({ solo: true, plain: true, hole: h, me: teeSpot(h), live: false, onHole: false, hazards: [], pin: flag, dark: this.io.dark(), extra: spots.map((s) => s.p), shots: { pts: spots.map((s) => s.p), list: L, live: live ? { from: live.from, to: me } : null, pick: this.pick, handles: true } });
     const row = (q) => {
       const on = this.pick === q.k, b = el('button', { type: 'button', onclick: () => { this.pick = on ? 0 : q.k; this.paintSheet(); } }, el('span', {}, el('b', { textContent: name(q.k) }), el('small', { textContent: `${q.club ? `${nameOf(q.club)}. ` : ''}${q.skip ? 'Not counted' : t.on(n, q.to) ? 'On the green' : `${yards(q.left)} left`}` })), el('span', { className: 'end num', textContent: q.skip ? '–' : `${q.about ? '~' : ''}${yards(q.d)}` })); b.setAttribute('aria-expanded', on);

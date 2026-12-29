@@ -1,4 +1,4 @@
-import { AboutBox, AccountBox, AskBox, ClubsBox, FriendsBoxes, HittingBoxes, NewsBoxes, RoundBoxes } from './boxes';
+import { AboutBox, AccountBox, AskBox, ClubsBox, FriendsBoxes, HittingBoxes, NewsBoxes, RoundBoxes, SpreadBox } from './boxes';
 import { Cookies } from './cookies';
 import { HolesBox, MenuBox, PlanBox, ScoresBox, SettingsBox, ShotBox, TeesBox, TrackBox, ViewsBox, WindBox } from './hole-boxes';
 import { Home } from './home';
@@ -37,6 +37,7 @@ export function AppScreens() {
       <FriendsBoxes />
       <AskBox />
       <HittingBoxes />
+      <SpreadBox />
       <RoundBoxes />
       <AboutBox />
       <AccountBox />

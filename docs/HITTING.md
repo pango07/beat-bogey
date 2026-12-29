@@ -48,3 +48,13 @@ The page says how many it left out and why. Roll, hills and wind stay in, becaus
 **Few shots look like few.** Under 5 full shots a club shows each one as a dot, with its number in gray. From 5 on it gets a bar, which holds the middle 60 in 100.
 
 **Drives** are the driver, plus tee shots on par 4s and 5s with no club. That's how rounds from before the app asked still count. A tee shot with another club goes to that club. If your bag has no driver, the wood or hybrid you tee off with counts here too.
+
+## Where your tee shots go
+
+One hole at a time: every tee shot you've recorded there, drawn on the hole, with which way you usually miss. It opens from My game, from the course's page and from Today's shots. The sums are in `lib/core/spread.ts`, the page in `lib/ui/spread.ts`.
+
+- **Which balls count:** the first ball after the tee that you recorded or stood at. Shots the app filled in, and shots you took out, don't count.
+- **Hit or miss:** the fairway on par 4s and 5s, the green on par 3s. A miss is left, right, short or long.
+- **How far back:** the last 5 or 10 shots, or the past year.
+- **Few shots:** it always says how many there are, and that a few can't show a pattern yet. The ring needs 5. The ring holds about two in three of them.
+- **Where it stays:** on the phone, like every shot. Nothing is sent.

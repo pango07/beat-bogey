@@ -37,6 +37,7 @@ export function SettingsBox() {
   return (
     <dialog id="settings">
       <h2 className="bb-h2">Settings</h2>
+      <Switch id="setHome" name="New Home screen" note="Your yards, the wind and Record a shot up front. Turn it off to go back to the old one." />
       <Switch id="setPlays" name="Uphill and downhill yardage" note="One yard of climb adds one yard." />
       <Switch id="setWind" name="Wind yardage" note="An estimate from the forecast, or set the wind yourself." />
       <Switch id="setClubs" name="Suggest a club" note="From your own distances under My clubs." />
@@ -87,6 +88,7 @@ export function TrackBox() {
         <button id="trackAdd" className="bb-btn">Add a missed shot</button>
         <button id="trackUndo" className="bb-btn">Undo</button>
       </div>
+      <button id="trackSpread" className="bb-btn wide" hidden>Every tee shot you’ve hit here</button>
       <button id="trackClose" className="bb-btn bb-btn-primary wide">Done</button>
     </dialog>
   );
