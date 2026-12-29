@@ -6,14 +6,16 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | --- | --- | --- | --- |
 | `$pageview`, `$pageleave` | The app opens, or is left | How long it was open | |
 | `landing_viewed` | The first screen shows, in a browser | | `PageView` |
-| `start_chosen` | A button there | `choice`: `play`, `create_account` or `log_in` | `StartPlaying`, for `play` |
+| `start_chosen` | A button there | `choice`: `app`, `play`, `create_account` or `log_in` | `StartPlaying`, for `play` |
 | `account_created` | An account is made | | `CompleteRegistration` |
 | `$screen` | A screen or a box opens | `$screen_name`, like `find_course`, `round_setup`, `hole`, `green`, `scorecard` or `sign_up`. Never which course, or whose round | |
-| `guide_shown` | The home screen guide comes up | `first`: by itself, before they play. `kind`: `steps` (by hand, like on an iPhone), `button` (Android's own install) or `move` (inside Facebook, Instagram and the like, which can't do it) | |
+| `guide_shown` | The home screen guide comes up | `first`: by itself, before they play. `kind`: `steps` (by hand, like on an iPhone), `button` (Android's own install) `move` (inside Facebook, Instagram and the like, which can't do it) or `beta` (the invite to the iPhone app) | |
 | `guide_steps` | They tap Show me how | `kind` | |
 | `guide_moved` | They tap Open in Safari or Open in Chrome | | |
 | `guide_answered` | They answer Android's own install question | `yes` | |
-| `guide_skipped` | Not now, just play | `step`: `offer` or `steps` | |
+| `guide_skipped` | Not now, just play | `step`: `offer`, `steps`, `beta` or `beta_steps` | |
+| `beta_chosen` | A button on the invite to the iPhone app's beta ([BETA.md](BETA.md)) | `choice`: `join` or `web` | |
+| `beta_step` | They go off to get TestFlight, or on to the app there | `step`: `testflight` or `app` | |
 | `guide_left` | The page goes out of sight with the guide still up. On an iPhone that's leaving, or going to look for the new icon | `step` | |
 | `course_picked` | Someone taps Get on a course | `holes`, and `kind`: `library` or `built_in` | |
 | `course_saved` | It finished downloading | The same | |
@@ -88,7 +90,7 @@ The owner's growth page needs to know about players who never make an account, s
 
 | What | Example |
 | --- | --- |
-| A random number, made for this browser when they press Just get playing or log in | `0f8e...` |
+| A random number, made for this browser when they press Use it in your browser or log in | `0f8e...` |
 | The day they started, where they are. Left out if they played before this existed | `2026-12-26` |
 | Each day the app was open, with rounds started and finished | `{ "2026-12-26": [1, 1] }` |
 | Whether it's on the home screen | `true` |

@@ -4,7 +4,7 @@ Beat Bogey is a website that can live on the home screen, where it opens full sc
 
 ## When it shows
 
-- The first time someone on a phone taps **Just get playing**, logs in or makes an account. People who already play in the browser see it once, the next time they open the app, but never in the middle of a round.
+- The first time someone on a phone taps **Use it in your browser**, logs in or makes an account. People who already play in the browser see it once, the next time they open the app, but never in the middle of a round.
 - After that, a card on the first tab until they hide it, and a row under You.
 - "Not now, just play" goes straight on to where they were headed.
 - Not when they come in on a friend's link to join a round. They're on the first tee, so they go straight to the hole, and see it the next time they open the app.

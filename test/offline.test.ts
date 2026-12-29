@@ -37,7 +37,7 @@ test('with no signal the app opens and a saved course plays', async () => {
   vm.runInNewContext(sw, { self, caches, fetch: net, location: new URL(HOST), URL, Response, console });
   const run = (t) => { let p; on[t]({ waitUntil: (x) => (p = x) }); return p; }, ask = async (path, mode = 'cors') => { let p = null; on.fetch({ request: { url: HOST + path, method: 'GET', mode }, respondWith: (x) => (p = x) }); return p; };
   await run('install'); await run('activate'); assert.ok(!stores.has('golf-gps-old'), 'the old version is cleared out'); online = false;
-  assert.match(await (await ask('', 'navigate')).text(), /Just get playing/); assert.match(await (await ask('?x=1', 'navigate')).text(), /Just get playing/); for (const f of FILES.slice(1)) assert.ok(await ask(f), `${f} with no signal`);
+  assert.match(await (await ask('', 'navigate')).text(), /Use it in your browser/); assert.match(await (await ask('?x=1', 'navigate')).text(), /Use it in your browser/); for (const f of FILES.slice(1)) assert.ok(await ask(f), `${f} with no signal`);
   assert.equal(JSON.parse(await (await ask('courses/oak-creek.json')).text()).id, 'oak-creek', 'a course from before the update still opens'); assert.ok(await ask('scenes/oak-creek.json'));
   assert.equal((await ask('index.html?join=K7RM2P', 'navigate')).headers.get('location'), `${HOST}?join=K7RM2P`);
   for (const f of PAGES) { const was = await ask(`${f}.html?a=1`, 'navigate'); assert.equal(new URL(was.headers.get('location'), HOST).href, `${HOST}${f}?a=1`, 'an address from before Next, with no signal'); assert.match(await (await ask(f, 'navigate')).text(), /<h1/); }

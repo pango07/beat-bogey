@@ -15,12 +15,12 @@ const inUS = () => { try { return US.test(Intl.DateTimeFormat().resolvedOptions(
 /** Every event there is, and the only details that can go with it. */
 export const EVENTS = {
   landing_viewed: [], start_chosen: ['choice'], account_created: [], $screen: ['$screen_name'],
-  guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['step'], guide_left: ['step'], app_installed: [],
+  guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['step'], guide_left: ['step'], beta_chosen: ['choice'], beta_step: ['step'], app_installed: [],
   course_picked: ['holes', 'kind'], course_saved: ['holes', 'kind'], play_opened: ['practice'], round_started: ['holes'], holes_scored: ['holes', 'played'], round_finished: ['holes', 'played'],
   friends_added: [], friends_shared: [], friends_joined: [],
 };
 /** These happen as someone goes, so they're sent that moment instead of with the next few. */
-const GOING = ['guide_left', 'guide_moved'];
+const GOING = ['guide_left', 'guide_moved', 'beta_step'];
 /** The four that go to Meta, with no details. */
 const META = { landing_viewed: ['track', 'PageView'], account_created: ['track', 'CompleteRegistration'], round_started: ['trackCustom', 'RoundStarted'], start_chosen: (d) => d.choice === 'play' && ['trackCustom', 'StartPlaying'] };
 /** What PostHog's own code may add: which browser and screen, which visit, and which link or ad brought you. */

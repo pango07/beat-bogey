@@ -4,13 +4,13 @@
 /** Browsers inside other apps. They can't add anything to the home screen. */
 export const INSIDE = /FBAN|FBAV|FB_IAB|IABMV|Instagram|Barcelona|Snapchat|Pinterest|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Line\/|GSA\/|Twitter/i;
 
-/** { os, way, version, safari, carries } for a phone or tablet, or null for a computer. `touch` tells an iPad from a Mac, because it says it is one.
+/** { os, way, version, pad, safari, carries } for a phone or tablet, or null for a computer. `touch` tells an iPad from a Mac, because it says it is one.
     `safari`: it's Safari on an iPhone, the one place we point at a button. `carries`: from iOS 17.2, a home screen app starts with a copy of the browser's cookies, and of nothing else. ui/carry.ts uses that. */
 export function phone(ua, touch = 0) {
   const pad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
   if (pad || /iPhone|iPod/.test(ua)) {
     // From iOS 26 on, "iPhone OS 18_6" is frozen, so Safari's own version is the one to go by. Chrome gives only the frozen one.
-    const [, a, b] = /Version\/(\d+)(?:\.(\d+))?/.exec(ua) || /OS (\d+)_(\d+)/.exec(ua) || [], version = +(a || 0), is = (way) => ({ os: 'ios', way, version, safari: /^(menu|dots|share)$/.test(way), carries: version > 17 || (version === 17 && +b >= 2) });
+    const [, a, b] = /Version\/(\d+)(?:\.(\d+))?/.exec(ua) || /OS (\d+)_(\d+)/.exec(ua) || [], version = +(a || 0), is = (way) => ({ os: 'ios', way, version, pad, safari: /^(menu|dots|share)$/.test(way), carries: version > 17 || (version === 17 && +b >= 2) });
     if (/Instagram/.test(ua)) return is('instagram');
     if (INSIDE.test(ua)) return is('inside');
     if (/CriOS/.test(ua)) return is('crios');
