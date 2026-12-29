@@ -28,7 +28,9 @@ export class HoleMap {
     this.own = pack.holes.map((h) => ownFairways(h, pack.features.fairways)); this.trees = null;
   }
 
-  frame(hole, me, onHole, extra = [], solo = false) {
+  /** near: just this stretch, in order from the tee end to the green end, and not the whole hole. */
+  frame(hole, me, onHole, extra = [], solo = false, near: any[] = null) {
+    if (near) { const a = near[0], b = near.at(-1), key = `${hole.n}|${this.v.w}x${this.v.h}|${a}|${b}`; if (this.v.user || (this.frameKey === key && !this.force)) return; this.frameKey = key; this.force = false; this.v.fit([...near, ...extra], [b[0] - a[0], b[1] - a[1]], { t: 40, r: 30, b: 26, l: 30 }, 50); return; }
     // Hold the picture still until you've moved a real distance, so it doesn't swim with GPS noise.
     const size = `${hole.n}|${this.v.w}x${this.v.h}|${this.strip}`; if (this.v.user && this.sizeKey === size) return; // zoomed in by hand: leave it alone
     const start = onHole ? me : teeSpot(hole), key = `${size}|${onHole}`;
@@ -41,9 +43,9 @@ export class HoleMap {
     this.v.fit(pts, this.v.user || dist(start, hole.green.center) < 20 ? this.v.up : up, { t: 46, r: this.strip ? 104 : 64, b: 46, l: 64 }, 70);
   }
 
-  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball, spread }: Record<string, any>) {
+  draw({ hole, me, live, onHole, acc, hazards, target, pin, dark, sim, club, strip, plain, shots, solo, extra, ball, spread, near }: Record<string, any>) {
     const v = this.v, c = v.ctx, P = dark ? NIGHT : DAY, F = this.pack.features; v.resize(); if (!v.w) return;
-    this.strip = !!strip; this.frame(hole, me, onHole, extra, solo);
+    this.strip = !!strip; this.frame(hole, me, onHole, extra, solo, near);
     c.fillStyle = P.rough; c.fillRect(0, 0, v.w, v.h);
     c.lineJoin = 'round'; c.lineCap = 'round';
     const fill = (list, color, edge?, lw?) => { for (const p of list) { v.path(p); if (color) { c.fillStyle = color; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.stroke(); } } };

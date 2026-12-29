@@ -257,7 +257,7 @@ export function start() {
   /** The new Home: front.ts. */
   const front = new Front({
     async pack(c) { const [P, tees] = await Promise.all([packOf(c), picker.ready()]); picker.dress(c.id, P.holes, P.open ? {} : tees); return P; }, next(c, P) { const r = current(rounds, c.id, today()), w = holeOrder(setup.plan(c.id), P.holes.length, r?.scores || {}); return w.find((n) => !r?.scores[n]) || w[0]; },
-    pars: (c) => courseOf(c.id, current(rounds, c.id, today())).pars, fix: () => (gps.fix && gps.age < 120 && gps.fix.acc < 40 ? gps.fix : null), wind: (c) => (opt.wind && !opt.tour ? wind(c) : null), tee: (c) => picker.use(c.id), facts: (c) => [facts(c), away(c)].filter(Boolean).join('. '), tell: (r, c) => { const m = match(r.scores, courseOf(c.id, r).pars); return `Through ${m.played}. ${tell(m)}`; },
+    pars: (c) => courseOf(c.id, current(rounds, c.id, today())).pars, fix: () => (gps.fix && gps.age < 120 && gps.fix.acc < 40 ? gps.fix : null), wind: (c) => (opt.wind && !opt.tour ? wind(c) : null), tee: (c) => picker.use(c.id), facts: (c) => [facts(c), here && milesTo(c, here) < 1 ? '' : away(c)].filter(Boolean).join('. '), tell: (r, c) => { const m = match(r.scores, courseOf(c.id, r).pars); return `Through ${m.played}. ${tell(m)}`; },
     group: (c) => friends.live(c.id), says: (g) => friends.says(g), play: (c) => play(c.id), record: (c) => recordShot(c.id), friends: (c) => friends.open(c.id), open: (c) => openCourse(c), find: () => openLibrary(),
   });
   /** At the course, Home measures from where you stand. Only when location was allowed before: Home never asks. */

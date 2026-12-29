@@ -4,6 +4,7 @@ import { $, el, btn } from './bits.ts';
 import { HoleMap } from './holemap.ts';
 import { pointers } from './pointers.ts';
 import { RING, played, span, spread, teeShots } from '../core/spread.ts';
+import { YARD, locateOnLine, pointAlong } from '../core/geo.ts';
 import { ownFairways } from '../core/scene.ts';
 import { teeSpot } from '../core/tees.ts';
 
@@ -27,7 +28,7 @@ export class Spread {
   /** On the My game tab. */
   card() {
     const list = this.courses, all = list.reduce((t, x) => t + sum(x.holes), 0);
-    $('spreadCard').replaceChildren(el('span', { className: 'num', textContent: all || '–' }), el('span', {}, el('b', { textContent: 'Where your tee shots go' }), el('small', { textContent: all ? `${all === 1 ? 'Tee shot' : 'Tee shots'} on ${list.length === 1 ? this.io.course(list[0].course).name : `${list.length} courses`}. See your miss, hole by hole.` : 'Play a hole a few times and see which side you miss on.' })));
+    $('spreadCard').replaceChildren(el('img', { src: 'brand/ball.svg', alt: '' }), el('span', {}, el('b', { textContent: 'Where your tee shots go' }), el('small', { textContent: all ? `${s(all, 'tee shot')} on ${list.length === 1 ? this.io.course(list[0].course).name : `${list.length} courses`}. See your miss, hole by hole.` : 'Play a hole a few times and see which side you miss on.' })));
   }
 
   /* ---------- the page ---------- */
@@ -61,13 +62,18 @@ export class Spread {
     if (!this.pack) return; const h = this.pack.holes[this.n - 1], all = teeShots(this.io.shots(), this.pack, this.n), now = Date.now(), list = span(all, this.span, now), S = spread(list, h), three = h.par === 3, fair = ownFairways(h, this.pack.features.fairways).length > 0;
     const spot = three ? 'on the green' : fair ? 'in the fairway' : 'near the middle', side = S.miss && S.missed > S.hit ? S.miss : '', off = (q) => (side ? q.miss === side : q.miss !== 'hit'), some = list.some(off);
     this.head(`Hole ${h.n}`, `${this.course.name}, your tee shots`, false);
-    this.map.draw({ solo: true, plain: true, hole: h, me: teeSpot(h), live: false, onHole: false, hazards: [], pin: h.green.center, dark: this.io.dark(), extra: all.map((q) => q.p), spread: { list: list.map((q) => ({ p: q.p, off: off(q) })), ring: S.ring } });
+    this.map.draw({ solo: true, plain: true, hole: h, me: teeSpot(h), live: false, onHole: false, hazards: [], pin: h.green.center, dark: this.io.dark(), near: this.near(h, list), extra: list.map((q) => q.p), spread: { list: list.map((q) => ({ p: q.p, off: off(q) })), ring: S.ring } });
     const seg = all.length > 5 && el('div', { className: 'seg' }, ...SPANS.map(([k, t]) => { const b = btn(t, () => { this.span = k; this.paint(); }); b.setAttribute('aria-pressed', k === this.span); return b; }));
     if (!list.length) { $('spreadBody').replaceChildren(...[seg, el('p', { className: 'say', textContent: all.length ? 'None in the past year' : 'No tee shots here yet' }), el('p', { textContent: all.length ? 'Your older ones are under Last 5 and Last 10.' : 'Next time you play it, tap Record shot when you get to your ball.' })].filter(Boolean)); return; }
     const line = side ? (S.n === 1 ? `One tee shot. It ${MISSED[side]}` : `${S.missed} of ${S.n} ${MISSED[side]}`) : S.n === 1 ? `One tee shot, ${spot}` : `${S.hit === S.n ? `All ${S.n}` : `${S.hit} of ${S.n}`} ${spot}`;
     const note = [some && `Orange ${side ? MISSED[side] : `isn’t ${spot}`}.`, S.ring ? `The ring holds ${S.ring.inside} of your ${S.n}.` : `${s(S.n, 'tee shot')} can’t show a pattern yet. At ${RING} you get a ring round where most of them go.`, !three && !fair && 'The map has no fairway for this hole, so it goes by the middle.'].filter(Boolean).join(' ');
     const big = (v, t) => el('div', {}, el('b', { className: 'num', textContent: v ?? '–' }), el('small', { textContent: t }));
     $('spreadBody').replaceChildren(...[seg, el('p', { className: 'say', textContent: line }), el('p', { className: 'fine', textContent: note }), el('div', { className: 'two' }, big(S.usual, S.usual === null ? 'no yards, because the app didn’t see you on the tee' : S.n < RING ? `yards, ${S.n === 1 ? 'that one' : 'the middle one'} so far` : 'yards, your usual tee shot here'), S.n > 1 && big(S.wide, 'yards from far left to far right')), this.how()].filter(Boolean));
+  }
+  /** The stretch to show: from a little short of the shortest ball to the green, or 170 yards past the longest one. With no balls it's the whole hole. */
+  near(h, list) {
+    if (!list.length) return null; const at = list.map((q) => locateOnLine(q.p, h.line).along), from = Math.max(0, Math.min(...at) - 25 * YARD), to = Math.min(h.length, Math.max(...at) + 170 * YARD);
+    return [pointAlong(h.line, from), ...(to > h.length - 40 * YARD ? h.green.poly : []), pointAlong(h.line, to > h.length - 40 * YARD ? h.length : to)];
   }
   how() {
     return el('details', { className: 'fine' }, el('summary', { textContent: 'How it’s worked out' }), ...['Each dot is where you tapped Record shot after your tee shot. GPS can be off by about 5 yards.', 'The ring is centered on your dots and sized so it should hold about two in three.', 'Left out: spots the app filled in, shots you took out, and anything too long to be one shot.', 'It comes from your last 150 rounds on this device. It stays here, and goes when you delete a round or log out.'].map((t) => el('p', { textContent: t })));
