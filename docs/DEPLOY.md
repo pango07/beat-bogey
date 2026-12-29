@@ -17,6 +17,7 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `META_PIXEL_ID` | Counts visits from your own Facebook and Instagram ads. [What both of them get](TRACKING.md). |
 | `REPLAYS_PER_DAY` | How many visits to the first screens PostHog may [record](TRACKING.md#recordings) in a day. 90 without it, and `0` for none. |
 | `COUNT_PLAYERS` | `1` counts players for the owner's [growth page](#growth-and-alerts) without PostHog. With PostHog it's already on. |
+| `TESTFLIGHT_LINK`, `TESTFLIGHT_HAS` | The public link to an iPhone app's beta, and what its testers' build has. Without the link there's no word of an app. [What to put in them](BETA.md). |
 | `TRUSTED_HOSTS` | Other addresses of the same site, with commas, like `example.com,www.example.com`. Needed when people sign in at more than one. |
 | `BETTER_AUTH_URL` | The site's full address. Only needed when you host it somewhere other than Vercel. |
 

@@ -3,6 +3,7 @@ import { $, el, btn, over, dayName, scoreMark } from './bits.ts';
 import { tally } from '../core/rounds.ts';
 import { match, tell, mark } from '../core/bogey.ts';
 import { half, NINES, part, span } from '../core/setup.ts';
+import { due, shown } from '../core/nudge.ts';
 import { count } from './count.ts';
 import { handicap, show, teeOk, counted, NEEDS, METHOD } from '../core/handicap.ts';
 
@@ -17,7 +18,7 @@ export const ASK = own ? 'Course rating, for your handicap estimate' : 'Rating a
 
 export class Rounds {
   declare io: any; declare now: any;
-  /** io: { rounds(), change(round), remove(round), course(id, round), gone(id), today(), tee(id), setTee(id, tee), account, resume(round), rate() asks how the app was, closed(round), extend(round) plays the other nine too, recap(round, course) where its strokes went, hits(round) how far you hit it that day, hitCard() paints the way to all of it } */
+  /** io: { rounds(), change(round), remove(round), course(id, round), gone(id), today(), tee(id), setTee(id, tee), account, resume(round), rate() asks how the app was, nudge { get(), set() } keeps how often a free account was offered, closed(round), extend(round) plays the other nine too, recap(round, course) where its strokes went, hits(round) how far you hit it that day, hitCard() paints the way to all of it } */
   constructor(io) { this.io = io; $('roundBox').addEventListener('close', () => { this.now = null; }); $('hcpClose').onclick = () => $('hcpBox').close(); $('hcp').onclick = () => { this.paintHcp(); $('hcpBox').showModal(); }; }
   get estimate() { return handicap(this.io.rounds(), (r) => this.io.course(r.course, r)?.pars || null); }
 
@@ -71,6 +72,12 @@ export class Rounds {
     }
     if (!box.open) { box.showModal(); box.scrollTop = 0; } if (shots) box.querySelector('.today')?.scrollIntoView(); this.io.friends().catchUp(true);
   }
+  /** A free account, offered and easy to turn down: core/nudge.ts says how often. */
+  keepIt(all, up) {
+    this.io.nudge.set(shown(this.io.nudge.get(), all)); const card = el('section', { className: 'keep' }, el('h3', { textContent: 'Want to keep this round safe?' }), el('p', { textContent: 'It’s only on this phone right now. A free account backs it up. You never need one to play.' }),
+      el('div', { className: 'row' }, btn('Make a free account', up, 'bb-btn'), btn('No thanks', () => { this.io.nudge.set({ ...this.io.nudge.get(), no: true }); card.replaceChildren(el('p', { role: 'status', textContent: 'No problem. We won’t ask again. It’s under You if you ever want it.' })); }, 'bb-btn-quiet bb-btn')));
+    return card;
+  }
   /** Closes a round and shows how it went. */
   finish(r) {
     const c = this.io.course(r.course, r), before = handicap(this.io.rounds().filter((q) => q !== r), (r) => this.io.course(r.course, r)?.pars || null).value; r.done = true; this.io.closed(r); this.io.change(r); this.io.friends().finished(r); this.now = r;
@@ -82,8 +89,8 @@ export class Rounds {
     { const nine = half(r, c.pars.length, r.scores); if (nine && counted(r.scores, c.pars.length) && r.day === this.io.today() && !c.gone) $('roundBody').append(btn(`Play the ${NINES[3 - nine]} too`, () => { box.close(); this.io.extend(r); }, 'bb-btn wide')); }
     if (!r.skip && counted(r.scores, c.pars.length) && !teeOk(r.tee)) $('roundBody').append(el('h3', { textContent: 'Sharpen your handicap estimate' }), this.tee(r, c, (v) => { this.setTee(r, c, v); say(); }));
     { const with_ = this.io.friends().report(r, true); if (with_) $('roundBody').querySelector('.done').after(with_); }
-    if (!a.me && a.on !== false) $('roundBody').append(el('p', { className: 'fine', style: 'margin-top:16px', textContent: 'This round is only on this device. An account keeps it safe.' }), btn('Create an account', () => { box.close(); a.open('up'); }, 'bb-btn bb-btn-primary wide'), btn('Done', () => box.close(), 'bb-btn wide'));
-    else $('roundBody').append(btn('Done', () => box.close(), 'bb-btn bb-btn-primary wide'));
+    const all = this.io.rounds().filter((q) => q.done).length; if (!a.me && a.on !== false && due(this.io.nudge.get(), all)) $('roundBody').append(this.keepIt(all, () => { box.close(); a.open('up'); }));
+    $('roundBody').append(btn('Done', () => box.close(), 'bb-btn bb-btn-primary wide'));
     if (!box.open) { box.showModal(); box.scrollTop = 0; } this.paint();
   }
 }

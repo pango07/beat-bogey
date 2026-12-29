@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Free golf GPS that plays like a game, and works with no signal.</b><br>
+  <b>Free golf GPS for your next round. It works with no signal.</b><br>
   An open source, free to use alternative to 18Birdies.
 </p>
 
@@ -37,7 +37,7 @@
 
 ## Try it
 
-Open [beatbogey.com](https://www.beatbogey.com) on your phone and tap **Just get playing**. You don't need an account. Add it to your home screen so your phone keeps your scores.
+Open [beatbogey.com](https://www.beatbogey.com) on your phone and tap **Start free in your browser**. You don't need an account. Add it to your home screen so your phone keeps your scores.
 
 ## Run it on your computer
 

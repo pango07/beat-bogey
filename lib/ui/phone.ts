@@ -4,6 +4,7 @@
 import { phone, bars, another, WAYS } from '../core/phone.ts';
 import { $, el, still } from './bits.ts';
 import { count, ticketLink } from './count.ts';
+import { BETA, TESTFLIGHT, invited, step } from '../core/beta.ts';
 
 // Our own drawings, close enough to recognise.
 const ICONS = {
@@ -53,18 +54,26 @@ export class PhoneGuide {
     $('phoneClip').onclick = () => { this.hold(!this.held); if (!this.held) this.clip(this.scene); };
     this.flat = matchMedia('(orientation:landscape) and (max-height:480px)'); this.flat.onchange = () => { if (!$('phone').hidden && this.turned !== undefined && this.p?.safari) setTimeout(() => this.begin(), 400); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.watched) { this.watched = false; count('guide_left', { step: this.at }); } });
+    $('betaFlight').href = TESTFLIGHT; $('betaFlight').onclick = () => { this.stage('flight'); count('beta_step', { step: 'testflight' }); }; $('betaHave').onclick = () => { this.stage('flight'); this.paintStage(2); };
+    $('betaBack').onclick = () => { this.stage('offer'); this.paintStage(1); }; $('betaAgain').onclick = () => this.join(1); $('betaUp').onclick = () => this.io.up();
+    if (BETA.link) $('betaApp').href = BETA.link; $('betaApp').onclick = () => { if (!BETA.link) { $('betaTest').hidden = false; this.stage('app'); return setTimeout(() => { if (!$('betaSteps').hidden) this.landed(); }, 3500); } this.stage('app'); count('beta_step', { step: 'app' }); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || $('phone').hidden || $('betaSteps').hidden) return; const at = this.stage(); if (at === 'flight') this.paintStage(2); else if (at === 'app' && BETA.link) this.landed(); }); // back from the App Store, or from TestFlight
     $('phoneOut').onclick = () => { this.watched = false; count('guide_moved'); $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };
   }
   /** On a phone or tablet, in a browser. Once it's on the home screen nobody sees any of this. */
   get can() { return !!this.p && !document.documentElement.classList.contains('app'); }
   /** Not asked yet. After that there's the card on the first tab, until they hide it, and the row under You. */
   get due() { return this.can && !this.store.get('phone'); }
-  get card() { return this.can && this.store.get('phone') !== 'hide'; }
-  hide() { this.store.set('phone', 'hide'); }
+  /** The card on the first tab: 'beta', 'web' or ''. The invite comes back for someone who hid the other one, once, because it's a different offer. It also shows in the home screen app, where the guide has nothing left to say. */
+  get card() { return this.beta && !/^(no|app)$/.test(this.store.get('beta', '')) ? 'beta' : this.can && this.store.get('phone') !== 'hide' ? 'web' : ''; }
+  hide() { if (this.card === 'beta') this.store.set('beta', 'no'); this.store.set('phone', 'hide'); }
+  /** Whether this phone can have the iPhone app, and this build has it to give: core/beta.ts. */
+  get beta() { return invited(this.p); }
+  stage(at?) { if (at) this.store.set('beta', at); return step(this.store.get('beta')); }
   part(id) { for (const s of $('phoneIn').children) s.hidden = s.id !== id; $('phoneIn').scrollTop = 0; this.pic = 0; clearTimeout(this.timer); this.turned = undefined; const h = $(id).querySelector('h1'); h.focus({ preventScroll: true }); return h; }
-  buttons(go, skip?, act?) { $('phoneBar').hidden = !go; $('phoneOut').hidden = true; $('phoneGo').hidden = !go; $('phoneGo').textContent = go || ''; $('phoneGo').onclick = act; $('phoneSkip').hidden = !skip; $('phoneSkip').textContent = skip || ''; $('phoneArrow').hidden = true; }
+  buttons(go, skip?, act?) { $('phoneBar').hidden = !go; $('phoneOut').hidden = true; $('phoneWeb').hidden = true; $('phoneGo').hidden = !go; $('phoneGo').textContent = go || ''; $('phoneGo').onclick = act; $('phoneSkip').hidden = !skip; $('phoneSkip').textContent = skip || ''; $('phoneArrow').hidden = true; }
   /** Which part of the guide they're at, for ui/count.ts. */
-  get at() { return $('phoneOffer').hidden ? 'steps' : 'offer'; }
+  get at() { return !$('betaOffer').hidden ? 'beta' : !$('betaSteps').hidden || !$('betaDone').hidden ? 'beta_steps' : $('phoneOffer').hidden ? 'steps' : 'offer'; }
   /** Instagram opens this same address in the other browser, so while the guide is up the address says who's coming. */
   address(on) { if (this.p?.way === 'instagram') history.replaceState(null, '', location.pathname + (on ? this.link() : '')); }
   /** What a link to the other browser takes along, so one person isn't counted as two. */
@@ -72,6 +81,16 @@ export class PhoneGuide {
   /** PostHog has its number now, which may be after the guide came up. */
   ready() { if ($('phone').hidden) return; this.io.leave(); this.address(true); if (!$('phoneOffer').hidden) this.paintOffer(); }
   quit() { if (this.stuck) { this.stuck = false; return this.begin(); } this.watched = false; count('guide_skipped', { step: this.at }); this.address(false); if (!this.store.get('phone')) this.store.set('phone', 'asked'); clearTimeout(this.timer); this.then(); }
+
+  /** The invite to the iPhone app, with the website one tap away. Everyone else gets the website's own page. */
+  invite(then) {
+    if (!this.beta) return this.offer(then); this.then = then; this.stuck = false; this.way = this.first = this.p.way; this.io.show(); this.io.leave(); this.kind = 'beta'; this.watched = true; count('guide_shown', { kind: 'beta', first: !this.store.get('phone') });
+    if (this.stage() !== 'offer') return this.join(); this.part('betaOffer'); this.buttons('Join the private beta', 'Not now, just play', () => { count('beta_chosen', { choice: 'join' }); this.join(); });
+    const web = $('phoneWeb'); web.hidden = !this.can; web.onclick = () => { count('beta_chosen', { choice: 'web' }); this.offer(this.then); };
+  }
+  join(at?) { this.part('betaSteps'); this.buttons('', ''); $('phoneBar').hidden = false; $('phoneSkip').hidden = false; $('phoneSkip').textContent = 'Not now, just play'; $('betaTest').hidden = true; this.paintStage(at || (this.stage() === 'offer' ? 1 : 2)); }
+  paintStage(n) { for (const s of $('betaSteps').querySelectorAll('.stage')) { const k = +s.dataset.stage; s.classList.toggle('now', k === n); s.classList.toggle('past', k < n); } $('phoneIn').scrollTop = 0; }
+  landed() { this.watched = false; this.part('betaDone'); $('betaScores').hidden = !this.io.rounds() || !!this.io.me() || !this.io.can(); this.buttons('Keep going here', '', () => { if (!this.store.get('phone')) this.store.set('phone', 'asked'); this.then(); }); }
 
   /** Why, and one button. `then` is where they were headed. */
   offer(then) { this.then = then; this.stuck = false; this.way = this.first = this.p?.way; this.io.show(); this.io.leave(); this.address(true); this.paintOffer(); this.part('phoneOffer');

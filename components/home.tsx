@@ -81,6 +81,7 @@ export function Home() {
           <li><button id="clubsBtn"><b>My clubs</b><small id="clubsNote" /></button></li>
           <li><button id="settingsBtn"><b>Settings</b><small>Home, yardages, tournament mode, dark screen</small></button></li>
           <li><button id="newsBtn"><b>News</b><small id="newsNote" /></button></li>
+          <li id="betaRow" hidden><button id="betaBtn"><b>Join the iPhone beta</b><small>Try the app early, free on TestFlight</small></button></li>
           <li id="installRow">
             <button id="installBtn"><b>Put it on your home screen</b><small id="installNote">Opens like an app, full screen</small></button>
           </li>
