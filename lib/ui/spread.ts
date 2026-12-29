@@ -70,9 +70,9 @@ export class Spread {
     const big = (v, t) => el('div', {}, el('b', { className: 'num', textContent: v ?? '–' }), el('small', { textContent: t }));
     $('spreadBody').replaceChildren(...[seg, el('p', { className: 'say', textContent: line }), el('p', { className: 'fine', textContent: note }), el('div', { className: 'two' }, big(S.usual, S.usual === null ? 'no yards, because the app didn’t see you on the tee' : S.n < RING ? `yards, ${S.n === 1 ? 'that one' : 'the middle one'} so far` : 'yards, your usual tee shot here'), S.n > 1 && big(S.wide, 'yards from far left to far right')), this.how()].filter(Boolean));
   }
-  /** The stretch to show: from a little short of the shortest ball to the green, or 170 yards past the longest one. With no balls it's the whole hole. */
+  /** The stretch to show: from a little short of the shortest ball to the green, or 110 yards past the longest one. With no balls it's the whole hole. */
   near(h, list) {
-    if (!list.length) return null; const at = list.map((q) => locateOnLine(q.p, h.line).along), from = Math.max(0, Math.min(...at) - 25 * YARD), to = Math.min(h.length, Math.max(...at) + 170 * YARD);
+    if (!list.length) return null; const at = list.map((q) => locateOnLine(q.p, h.line).along), from = Math.max(0, Math.min(...at) - 20 * YARD), to = Math.min(h.length, Math.max(...at) + 110 * YARD);
     return [pointAlong(h.line, from), ...(to > h.length - 40 * YARD ? h.green.poly : []), pointAlong(h.line, to > h.length - 40 * YARD ? h.length : to)];
   }
   how() {

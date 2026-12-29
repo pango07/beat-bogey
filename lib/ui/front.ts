@@ -1,7 +1,7 @@
 // Home: the course you're most likely at, how far the green is, the wind, and two buttons. It fits on one screen, and that's the point of it.
 // What the numbers are comes from core/ahead.ts. The old Home is still here for anyone who switches this one off in Settings: paintHome() in app.ts.
 import { $, el } from './bits.ts';
-import { ahead, windOn } from '../core/ahead.ts';
+import { ahead, showing, windOn } from '../core/ahead.ts';
 import { project } from '../core/geo.ts';
 
 const say = (id, v) => { const e = $(id), t = String(v ?? ''); if (e.textContent !== t) e.textContent = t; };
@@ -24,8 +24,8 @@ export class Front {
   }
   /** A new position, a new forecast, or the course's file has arrived. */
   moved() {
-    const P = this.pack, io = this.io, c = this.c; if (!P || !c) return; const n = io.next(c, P), h = P.holes[n - 1]; $('nowYards').hidden = !h || !!h.unset; if (!h || h.unset) { $('nowWind').hidden = true; return; }
-    const f = io.fix(), A = ahead(h, f && project(P.origin, f.lat, f.lon)), tee = io.tee(c), par = io.pars(c)[n - 1] || h.par;
+    const P = this.pack, io = this.io, c = this.c; if (!P || !c) return; const f = io.fix(), me = f && project(P.origin, f.lat, f.lon), n = showing(P.holes, io.next(c, P), me), h = P.holes[n - 1]; $('nowYards').hidden = !h || !!h.unset; if (!h || h.unset) { $('nowWind').hidden = true; return; }
+    const A = ahead(h, me), tee = io.tee(c), par = io.pars(c)[n - 1] || h.par;
     say('nowHole', A.on ? `Hole ${n}, par ${par}, on the green` : `Hole ${n}, par ${par}, yards to the green`); for (const [id, v] of [['nowFront', A.front], ['nowMid', A.center], ['nowBack', A.back]] as [string, any][]) say(id, v ?? '–'); $('nowYards').classList.toggle('midonly', A.front === null);
     say('nowFrom', A.you ? 'From where you’re standing' : tee ? `From the ${tee} tee` : P.open ? 'From the tee' : 'From the back tee');
     const w = io.wind(c); $('nowWind').hidden = !w; if (!w) return; const W = windOn(A.p, h, w); say('nowMph', W.text === 'calm' ? 'Calm' : `${Math.round(w.speed)} mph, ${W.text}`); const svg = $('nowWind').querySelector('svg'); svg.style.display = W.text === 'calm' ? 'none' : ''; svg.style.transform = `rotate(${W.turn}deg)`;
