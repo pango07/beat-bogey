@@ -174,3 +174,33 @@ The hole numbers come from fitting the card's 72 lengths to the tee pads and gre
 - **The gold and red tees on 3 and the gold tee on 18** can't be seen. They're put on the line of play at the card's yards.
 - **Greens are ellipses** fitted to the lighter grass. 1, 7 and 8 are the hardest to make out: their edges could be 3 to 4 yards off.
 - The green by the road near the clubhouse, at the first tee, is the practice green. No hole on the card fits it.
+
+**Oasis Country Club** in Palm Desert, California, had an outline, its ponds, some paths and nine bunkers in OpenStreetMap, but no greens, tees or hole lines. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP) from 2016 and April 2020, as printed in the 2018 and 2021 USGS topo maps of La Quinta, about 1.5 m a pixel | Greens, sand, mown strips, cart paths. The 2016 and 2020 greens agree to about a metre |
+| USGS 1 m terrain, flown between November 2021 and August 2023 | Tee boxes, which stand out as raised pads, and four of the ponds |
+
+The yards and pars to check against are on a published scorecard: 3,434 from the black tees, par 60. The club's own site gives only the par and that six holes are par 4s, and both fit. An older card adds 0 to 10 yards on most holes. From the drawn tees the black, white and red yards are about 1.5 off the card on average, and 7 at most, on 1.
+
+The hole numbers come from fitting the card’s 54 lengths to the tee pads and greens, and from the walk from each green to the next tee. No numbered map was found to check them against.
+
+- **5 and 9 share one long green.** It's cut in half across the middle, so each hole has its own end. Where the club really puts the two flags isn't on any source.
+- **1, 4, 7 and 18 bend** a little, and their lengths follow the fairway.
+- **The red tee on 3** can't be seen, and is put on the line of play at the card's yards.
+
+**Falling River Country Club** in Appomattox, Virginia, had only an outline in OpenStreetMap. Everything was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP) from summer 2016 and August 2018, as printed in the 2019 and 2022 USGS topo maps of Appomattox and Concord, which meet in the middle of the course | Greens, sand, fairways, cart paths, small ponds, and the new black tee on 8 |
+| USGS 1 m terrain, flown between November 2015 and March 2016 | Tee boxes and greens, which stand out as raised pads, and the edges of the big ponds |
+
+The yards, pars and stroke indexes to check against are on a published scorecard whose totals are the ones the state golf association rates: 6,482 from the black tees, par 72. From the drawn tees the black, blue and green yards are 1.4 to 1.9 off the card on average, and 6 at most. The card's silver, bronze and yellow tees are left out, because the app has no such colors.
+
+The hole numbers come from fitting the card to the tee pads and greens, and from the walk between them. No numbered map was found.
+
+- **17's green** is the bright, flat one. The mown patch behind it is another kind of grass and 1.5 m higher.
+- **7, 8, 10, 15, 17 and 18 bend**, and their lengths follow the fairway. 15 is the loosest: how far it bends isn't on any source.
+- **The black tees on 2 and 14 and the blue tee on 6** can't be seen, and are put at the card's yards.

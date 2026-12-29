@@ -10,21 +10,26 @@ from build import build
 from run import check
 SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11')),
   'river-birch-golf-course-id':('ID_SouthernGaps_D23',11,[(54,484),(54,485)],('2023/09/12','2024/08/27')),
-  'the-hamptons-golf-club-fl':('FL_Peninsular_FDEM_2018_D19_DRRA',17,[(41,311)],('2018/11/30','2020/01/20'))}
+  'the-hamptons-golf-club-fl':('FL_Peninsular_FDEM_2018_D19_DRRA',17,[(41,311)],('2018/11/30','2020/01/20')),
+  'oasis-country-club-golf-course-ca':('CA_SaltonSea_EarthMRI_2021_D21',11,[(56,374)],('2021/11/02','2023/08/04')),
+  'falling-river-country-club-va':('VA_ChesapeakeBaySouth_2015',17,[(68,414)],('2015/11/15','2016/03/30'))}
 CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
   'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'}),
-  'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'})}
-MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds'}   # what OpenStreetMap already had
+  'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'}),
+  'oasis-country-club-golf-course-ca':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['5 and 9 share one long green. The map gives each hole its own half.'],**{'from':'traced'}),
+  'falling-river-country-club-va':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'})}
+MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand'}   # what OpenStreetMap already had
 MORE={'river-birch-golf-course-id':['The 15th green: contains modified Copernicus Sentinel data 2019 to 2026']}
+OLD={'VA_ChesapeakeBaySouth_2015'}   # projects whose tiles have the older file name, with no zone in it
 class Tiles:
-    def __init__(s,p,zone,at,when): s.when={p:when}; s.at=collections.defaultdict(list,{a:[(zone,p,f'StagedProducts/Elevation/1m/Projects/{p}/TIFF/USGS_1M_{zone}_x{a[0]}y{a[1]}_{p}.tif')] for a in at})
+    def __init__(s,p,zone,at,when): s.when={p:when}; s.at=collections.defaultdict(list,{a:[(zone,p,f'StagedProducts/Elevation/1m/Projects/{p}/TIFF/USGS_{"one_meter" if p in OLD else f"1M_{zone}"}_x{a[0]}y{a[1]}_{p}.tif')] for a in at})
 def job(i,name,city):
     F=[(f['properties'],shape(f['geometry'])) for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'traced',i+'.geojson')))['features']]
     pick=lambda k,v=None:[g for p,g in F if (p.get(k)==v if v else k in p) and 'ref' not in p]; of=lambda k,n:[g for p,g in F if p.get('golf')==k and p.get('ref')==n]
     H=[dict(n=p['ref'],par=p['par'],si=p['handicap'],line=list(g.coords),green=of('green',p['ref'])[0],tees=of('tee',p['ref'])) for p,g in F if p.get('golf')=='hole']
     feats=dict(green=pick('golf','green'),bunker=pick('golf','bunker'),fairway=[g for p,g in F if p.get('golf')=='fairway'],driving_range=pick('golf','driving_range'),water=pick('golf','water_hazard'),stream=pick('waterway'),path=pick('highway'),wood=pick('natural'))
     return dict(id=i,name=name,city=city,holes=sorted(H,key=lambda h:h['n']),feats=feats,drawn='Aerial photo and terrain',card=CARD[i],
-      credit=['Course drawn from USDA aerial photos and U.S. Geological Survey terrain, with '+MAPPED[i]+' © OpenStreetMap contributors (ODbL)',*MORE.get(i,[])])
+      credit=['Course drawn from USDA aerial photos and U.S. Geological Survey terrain'+(', with '+MAPPED[i]+' © OpenStreetMap contributors (ODbL)' if i in MAPPED else ''),*MORE.get(i,[])])
 def colors(i,pack,pub):
     """the colors drawn on the tees, as a row of tees.json. Each hole has a box for some colors and - for the others"""
     o=pack['origin']; F=[(f['properties'],shape(f['geometry']).centroid) for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'traced',i+'.geojson')))['features']]; K='0123456789abcdefghijklmnopqrstuvwxyz'

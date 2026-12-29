@@ -34,9 +34,10 @@ test('holes with one box, or none: an estimate, and marked as one', () => {
   for (const q of P) { const e = lengthFrom(q.p, holes[q.n - 1]); assert.ok(Math.abs(e - q.yards) < 1.5); if (q.yards > 90) assert.equal(q.about, true); } assert.ok(Math.abs(total(P) - R.long * 0.85) < 60);
   assert.ok(place(holes, { yards: R.long }).every((q) => !q.about && q.box === 0)); const none = holes.map((h) => ({ ...h, tees: [] })); assert.ok(place(none, { yards: reach(none).long }).every((q) => q.about && q.box === -1));
 });
+// A hole takes a box within 25 yards of its share, so on a par 60 a total can be further out than 7%.
 test('every course that comes with the code: any total in range gives a spot on every hole', () => {
   for (const f of readdirSync(new URL('../public/courses/', import.meta.url)).filter((f) => f !== 'index.json')) {
-    const H = pack(f.slice(0, -5)).holes, R = reach(H); for (const k of [1.1, 1, 0.9, 0.8, 0.7]) { const y = Math.round(R.long * k), P = place(H, { yards: y }); assert.equal(P.length, H.length); for (const q of P) { assert.ok(q.p.every(Number.isFinite), f); const d = lengthFrom(q.p, H[q.n - 1]); assert.ok(Math.abs(d - q.yards) < 6, `${f} ${q.n}: ${d} ${q.yards}`); } if (y > R.short) assert.ok(Math.abs(total(P) - y) < y * 0.07, `${f} ${y} ${total(P)}`); }
+    const H = pack(f.slice(0, -5)).holes, R = reach(H); for (const k of [1.1, 1, 0.9, 0.8, 0.7]) { const y = Math.round(R.long * k), P = place(H, { yards: y }); assert.equal(P.length, H.length); for (const q of P) { assert.ok(q.p.every(Number.isFinite), f); const d = lengthFrom(q.p, H[q.n - 1]); assert.ok(Math.abs(d - q.yards) < 6, `${f} ${q.n}: ${d} ${q.yards}`); } if (y > R.short) assert.ok(Math.abs(total(P) - y) < Math.max(y * 0.07, 18 * H.length), `${f} ${y} ${total(P)}`); }
   }
 });
 test('spotAt: that many yards out, behind the start too', () => { for (const h of pack('oak-creek').holes) for (const y of [100, 140, h.length / 0.9144 + 25]) if (y > 100 || h.par > 3) assert.ok(Math.abs(lengthFrom(spotAt(h, y), h) - y) < 0.5); });
