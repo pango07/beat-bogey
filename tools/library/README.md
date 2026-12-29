@@ -204,3 +204,17 @@ The hole numbers come from fitting the card to the tee pads and greens, and from
 - **17's green** is the bright, flat one. The mown patch behind it is another kind of grass and 1.5 m higher.
 - **7, 8, 10, 15, 17 and 18 bend**, and their lengths follow the fairway. 15 is the loosest: how far it bends isn't on any source.
 - **The black tees on 2 and 14 and the blue tee on 6** can't be seen, and are put at the card's yards.
+
+**Riverside Golf Course** in San Antonio, Texas, closed in December 2022 and reopened in January 2024 with every green rebuilt, new bunkers and ponds, and 16 and 17 on new routes. The big map had 5 of its ponds and most of the cart paths. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), Bexar County, 2024 season, 0.6 m a pixel with infrared. The state's download is a MrSID file, read with LizardTech's own free decoder | Greens, sand, tee boxes, the pond on 7, and which trees are gone |
+
+The yards, pars and stroke indexes are on the scorecard on the club's own site: 6,747 from the black tees, par 72. From the drawn tees, the yards are 2 to 4 off the card on average, leaving out 18's black tee, and 12 at most. The club's numbered map was looked at to check which hole is which. No shape comes from it.
+
+- **No slopes or hills.** The 1 m terrain and laser surveys here are from before the rebuild, so `SURVEY` has `None` for it, no green gets a grid, and the course list says "No green slopes or hills". When a newer survey comes out, give it its tiles and build it again.
+- **The fairway edges are approximate.** The rough and fairway were the same color that season, so each fairway is a band 28 m wide along the hole.
+- **18's black tee is about 72 yards short of the card.** The farthest tee on the photo is about 358 yards out, and the card says 431. The app shows the tee that's there, and its notes say so.
+- **These tees can't be seen** and are put on the line of play at the card's yards: black on 8, 15 and 17, and red on 1, 2, 4, 5, 6, 8, 9, 10, 12, 13 and 18. The card's yellow tees are left out.
+- **62 trees** in the canopy map aren't on the photo any more, and are tagged `was=tree` so they're left out.

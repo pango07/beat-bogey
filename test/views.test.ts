@@ -9,6 +9,7 @@ test('every hole has 3D ground that agrees with the yardage heights', () => {
   let worst = 0; const bad = []; for (const p of packs) for (const h of p.holes) {
     const H = sceneForHole(sceneOf(p), p, h.n), id = `${p.id} ${h.n}`; if (!H.ground.has(h.line[0]) || !H.ground.has(h.green.center)) bad.push(id + ' off the ground'); if (!pointInPolygon(h.line[0], H.slab) || !h.green.poly.every((q) => pointInPolygon(q, H.slab))) bad.push(id + ' slab');
     for (let s = 0; s <= h.length; s += 10) { const q = pointAlong(h.line, s); if (H.water.some((w) => pointInPolygon(q, w))) continue; const e = Math.abs(H.ground.heightAt(q) - p.elevation.heightAt(q)); worst = Math.max(worst, e); if (e >= 2.5) bad.push(`${id} at ${s} m differs ${e.toFixed(1)}`); }
+    if (!p.hills) continue;
     const g = Math.abs(H.ground.heightAt(h.green.center) - h.green.grid.heightAt(h.green.center)); if (g >= 0.35) bad.push(`${id} green height ${g.toFixed(2)}`);
   }
   console.log('3D ground vs yardage heights on the line of play, worst', worst.toFixed(2), 'm'); assert.deepEqual(bad, []);
