@@ -107,7 +107,7 @@ function Hero() {
       <header>
         <img src="brand/logo-line.svg" alt="Beat Bogey" width={1419} height={229} />
         <nav>
-          <a href="#walk">On the course</a>{APP && <a href="#indoors">At home</a>}<a href="#free">What’s free</a>
+          <a href="#stops">On the course</a>{APP && <a href="#indoors">At home</a>}<a href="#free">What’s free</a>
           <button id="goIn">Log in</button>
         </nav>
       </header>
@@ -140,7 +140,7 @@ function Hero() {
 /** The hole from the first tee to the last putt, one stop at a time. */
 function Walk() {
   return (
-    <section id="walk">
+    <section id="stops">
       <h2>First tee to last putt</h2>
       <div className="hole">
       <div className="strip">
@@ -169,7 +169,7 @@ const Pair = ({ a, b }: { a: [string, string]; b: [string, string] }) => (
 
 function Card() {
   return (
-    <section id="card">
+    <section id="oneCard">
       <div>
         <h2>Then mark the card</h2>
         <p>Up to 8 players on one card, and nobody needs an account. When you’re done, see where the strokes went and what to work on.</p>
