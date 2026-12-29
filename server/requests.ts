@@ -1,8 +1,10 @@
 // Courses players ask for. A phone sends its whole list each time, under a random number made for this and nothing else, so asking twice,
-// a lost answer and taking one back all come out right. No account, no position, and it isn't tied to the count of players.
+// a lost answer and taking one back all come out right. No account, no position, and it isn't tied to the count of players. Someone can add
+// an email address, to hear when a course is in: courseMail.ts.
 // docs/REQUESTS.md has the why, and what it costs to run.
 import { q } from './db.ts';
 import { allow } from './players.ts';
+import { setMail } from './courseMail.ts';
 import { check, keyOf, Known, MOST, rank } from '../lib/core/requests.ts';
 
 const ID = /^[\w-]{20,40}$/;
@@ -13,7 +15,7 @@ export async function ask(body, request) {
   if (want.size && !(await q('select 1 from wish where who = $1 limit 1', [body.id])).length && !(await allow(request, 'wish', 10))) return { status: 429, message: 'Too many requests from here. Try again in an hour.' };
   const list = [...want]; await q(`with gone as (delete from wish where (who = $1 and course <> all($2)) or (who <> $1 and at < now() - interval '1 year'))
     insert into wish (who, course, name, city) select $1, * from unnest($2::text[], $3::text[], $4::text[]) on conflict (who, course) do update set at = now()`, [body.id, list.map(([k]) => k), list.map(([, c]) => c.name), list.map(([, c]) => c.city)]);
-  return { ok: true };
+  return { ok: true, mail: await setMail(body.id, body.mail, want.size > 0) };
 }
 
 /** Everything asked for, most wanted first. `known` is built from the lists this version of the app came with. */

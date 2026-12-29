@@ -10,10 +10,10 @@ const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minut
 class NoSignal extends Error {}
 
 export class Account {
-  declare again: any; declare busy: any; declare course: any; declare deleting: any; declare expired: any; declare first: any; declare gone: any; declare invite: any; declare io: any; declare joined: any; declare leaving: any; declare link: any; declare mail: any; declare me: any; declare members: any; declare mode: any; declare note: any; declare on: any; declare open4all: any; declare reset: any; declare sent: any; declare stale: any; declare store: any; declare sure: any; declare tab: any; declare timer: any; declare typed: any;
+  declare again: any; declare busy: any; declare course: any; declare deleting: any; declare expired: any; declare first: any; declare gone: any; declare invite: any; declare io: any; declare joined: any; declare leaving: any; declare link: any; declare mail: any; declare tell: any; declare me: any; declare members: any; declare mode: any; declare note: any; declare on: any; declare open4all: any; declare reset: any; declare sent: any; declare stale: any; declare store: any; declare sure: any; declare tab: any; declare timer: any; declare typed: any;
   /** io: { rounds(), setRounds(list), clubs(), setClubs(saved), courses(), course(), today(), painted(), entered() } */
   constructor(store, io) {
-    this.store = store; this.io = io; this.me = store.get('me', null); this.gone = store.get('gone', []); this.on = null; this.first = false; this.open4all = false; this.mail = false; this.expired = false; this.note = ''; this.tab = 'today'; this.mode = 'in';
+    this.store = store; this.io = io; this.me = store.get('me', null); this.gone = store.get('gone', []); this.on = null; this.first = false; this.open4all = false; this.mail = false; this.tell = null; this.expired = false; this.note = ''; this.tab = 'today'; this.mode = 'in';
     const p = new URLSearchParams(location.search); this.invite = p.get('invite') || ''; this.reset = p.get('reset') || ''; if (this.invite || this.reset) history.replaceState(null, '', location.pathname);
     addEventListener('online', () => this.start()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.start(); });
     setInterval(() => { if (document.visibilityState !== 'visible') return; if (this.waiting()) this.sync(); if (this.boardUp()) this.loadBoard(); if (this.me?.role === 'owner' && !this.expired) this.api('/me').then((d) => { this.joined = d.joined || null; this.io.painted(); }).catch(() => { /* no signal */ }); }, 60e3);
@@ -30,7 +30,7 @@ export class Account {
   }
   async start() {
     try {
-      const d = await this.api('/me'); this.on = d.on; this.first = !!d.first; this.open4all = !!d.open; this.mail = !!d.mail; this.joined = d.joined || null; if (!d.on) return;
+      const d = await this.api('/me'); this.on = d.on; this.first = !!d.first; this.open4all = !!d.open; this.mail = !!d.mail; this.tell = !!d.tell; this.joined = d.joined || null; if (!d.on) return;
       if (d.user && (!this.me || this.me.id === d.user.id)) { this.setMe(d.user); await this.sync(); } else if (this.me) this.expired = true;
     } catch { /* no signal: try again when there is one */ } finally { this.paint(); }
   }

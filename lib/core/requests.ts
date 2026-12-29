@@ -30,6 +30,9 @@ export function check(r) {
   return { name, city };
 }
 
+/** An email address somebody typed, tidied, or '' when it can't be one. */
+export function mail(v) { const s = typeof v === 'string' ? v.trim() : ''; return s.length < 255 && /^[^\s@<>(),;:"[\]\\\p{C}]{1,64}@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/iu.test(s) && !/\.\.|^\.|\.@/.test(s) ? s : ''; }
+
 /** How many letters apart two words are, giving up past `most`. Two letters the wrong way round is one slip. */
 function apart(a, b, most) {
   if (Math.abs(a.length - b.length) > most) return most + 1; let before = [], row = Array.from({ length: b.length + 1 }, (_, i) => i);

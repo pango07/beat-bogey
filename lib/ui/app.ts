@@ -203,7 +203,7 @@ export function start() {
     if (tab === 'tabPlay') paintHome(); else if (tab === 'roundsBox') book.paint(); else if (tab === 'boardBox') account.paintBoard(); else paintMe();
   }
   /** Courses somebody asked for that aren't in yet: requests.ts. */
-  const asks = new Requests({ store, newId, api, on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
+  const asks = new Requests({ store, newId, api, on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), tells: () => account.tell !== false, email: () => account.me?.email, changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
   /** What they think of the app, asked at the end of a round: rate.ts. An Android phone isn't asked about an iPhone app. */
   const rate = new Ratings({ store, newId, api, on: () => account.on !== false, iphone: () => guide.p?.os !== 'android', changed: () => leave() });
   /** Brings saved courses up to date when the library has a better copy. */
