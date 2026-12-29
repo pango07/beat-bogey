@@ -60,6 +60,7 @@ const routes = {
   'POST /friends/add': async (u, { body, request }) => { const r: any = await friends.add(u, body.code, request); return r.status ? fail(r.status, r.message) : json(r); },
   'POST /friends/gone': async (u, { body }) => json(await friends.drop(u, body.id)),
   'POST /friends/code': async (u) => json(await friends.renew(u)),
+  'POST /friends/marker': async (u, { body }) => { const r: any = await friends.setMarker(u, body.marker); return r.status ? fail(r.status, r.message) : json(r); },
 
   // Counting players and sending notifications: players.ts
   'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); if (r?.ok && Array.isArray(body.seen)) await seen(body.id, body.seen.filter((x) => typeof x === 'string').slice(0, 10)); return r ? json(r) : fail(400, 'Not counted.'); },

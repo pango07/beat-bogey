@@ -62,8 +62,9 @@ Separate from the shared card above. Two signed-in players become friends when o
 | `POST /api/friends/add` `{ code }` | Makes us friends, both ways |
 | `POST /api/friends/gone` `{ id }` | Ends it, both ways, and gives me a new code |
 | `POST /api/friends/code` | A new code. The old one stops working |
+| `POST /api/friends/marker` `{ marker }` | The ball marker friends see by my name: a color and a mark, like `sky-star` |
 
 - A code is eight letters and numbers. More than 20 wrong ones an hour from one connection and it stops looking. A player can have 100 friends.
 - A round is shown when it has `share: true`. It can carry a `note` of up to 140 characters. Both travel with the round in `/api/sync`, and a round without `share` never leaves its owner's account.
-- The tables are `friend` and `friend_code`. Both go when the account does.
+- The tables are `friend`, `friend_code` and `marker`. All three go when the account does.
 - Friends are asked for when somebody opens that screen, not in the background, so the database can still sleep.

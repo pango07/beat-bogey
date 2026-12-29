@@ -6,7 +6,7 @@ import { randomInt } from 'node:crypto';
 import { q } from './db.ts';
 import { allow, tried } from './players.ts';
 import { LETTERS } from '../lib/core/group.ts';
-import { friendCode, LONG } from '../lib/core/friends.ts';
+import { friendCode, LONG, marker } from '../lib/core/friends.ts';
 const MOST = 100, GUESSES = 20, no = (status, message) => ({ status, message });
 
 async function codeFor(u, fresh = false) {
@@ -21,12 +21,13 @@ async function codeFor(u, fresh = false) {
 
 /** Everything the friends page needs in one call, so a phone can keep it and work with no signal. byId: every course, for its name and pars. */
 export async function page(u, byId) {
-  const [code, friends, rounds] = await Promise.all([codeFor(u),
-    q('select u.id, u.name from friend f join "user" u on u.id = f.friend_id where f.user_id = $1 order by f.since', [u.id]),
+  const [code, friends, mine, rounds] = await Promise.all([codeFor(u),
+    q('select u.id, u.name, m.look as marker from friend f join "user" u on u.id = f.friend_id left join marker m on m.user_id = u.id where f.user_id = $1 order by f.since', [u.id]),
+    q('select look from marker where user_id = $1', [u.id]),
     q(`select r.id, r.user_id as "user", r.course, r.day, r.at::float8 as at, r.scores, r.done, r.edited::float8 as edited, r.extra from friend f join round r on r.user_id = f.friend_id
       where f.user_id = $1 and not r.gone and r.extra->'share' = 'true' and r.scores <> '{}' and r.at > $2 order by r.at desc limit 300`, [u.id, Date.now() - 366 * 86400e3])]);
   // Only what a friend needs. Course ratings and what counts for a handicap stay with the player.
-  return { at: Date.now(), code, friends, rounds: rounds.flatMap(({ extra: x, ...r }) => { const c = byId.get(r.course), pars = x.pars || c?.pars; return pars ? [{ ...r, name: c.name, pars, ...(x.nine && { nine: x.nine }), ...(x.from && { from: x.from }), ...(x.note && { note: x.note }) }] : []; }) };
+  return { at: Date.now(), code, marker: mine[0]?.look ?? null, friends, rounds: rounds.flatMap(({ extra: x, ...r }) => { const c = byId.get(r.course), pars = x.pars || c?.pars; return pars ? [{ ...r, name: c.name, pars, ...(x.nine && { nine: x.nine }), ...(x.from && { from: x.from }), ...(x.note && { note: x.note }) }] : []; }) };
 }
 
 /** Friends both ways, from a code. Too many wrong ones from one place and it stops looking. */
@@ -43,5 +44,10 @@ export async function add(u, text, request) {
 export async function drop(u, id) {
   if ((await q('delete from friend where (user_id = $1 and friend_id = $2) or (user_id = $2 and friend_id = $1) returning 1', [u.id, String(id)])).length) await codeFor(u, true);
   return { ok: true };
+}
+/** The ball marker friends see by my name. */
+export async function setMarker(u, text) {
+  const look = marker(text); if (!look) return no(400, 'Pick another marker.');
+  await q('insert into marker (user_id, look) values ($1, $2) on conflict (user_id) do update set look = excluded.look', [u.id, look]); return { marker: look };
 }
 export const renew = async (u) => ({ code: await codeFor(u, true) });

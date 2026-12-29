@@ -52,6 +52,8 @@ create table if not exists friend (
   since timestamptz not null default now(), primary key (user_id, friend_id));
 create index if not exists friend_other on friend (friend_id);
 create table if not exists friend_code (user_id text primary key references "user"(id) on delete cascade, code text not null unique);
+-- The color and mark friends see by a player's name, like sky-star.
+create table if not exists marker (user_id text primary key references "user"(id) on delete cascade, look text not null);
 -- Courses people asked for, one line for each phone and course. The number is made for this and used for nothing else. See requests.ts.
 create table if not exists wish (
   who text not null, course text not null, name text not null, city text not null, at timestamptz not null default now(), primary key (who, course));
@@ -66,4 +68,4 @@ create table if not exists rating (who text primary key, stars smallint not null
 create table if not exists secret (name text primary key, value text not null);
 create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'friend', 'friend_code', 'wish', 'wish_off', 'wish_mail', 'wish_told', 'rating', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'friend', 'friend_code', 'marker', 'wish', 'wish_off', 'wish_mail', 'wish_told', 'rating', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
