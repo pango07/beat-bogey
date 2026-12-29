@@ -10,10 +10,11 @@ On an iPhone with iOS 18 or newer, the screen that says how to put the website o
 
   | Word | The build has |
   | --- | --- |
-  | `same` | Everything the website has, like the stats, the game plan and the recap. |
+  | `same` | Everything the website has. Not true yet: the app can’t take an email with a course request, and has no notifications. |
   | `lock` | Record shot and the wind on the Lock Screen. |
   | `home` | The simulator and the driving range. |
   | `shots` | Where your tee shots finish, over a photo of the hole. |
+  | `friends` | Friends with accounts: adding them by code, and playing against one. |
   | `r10` | The Garmin R10 link. Without it, the page says it’s being worked on. |
   | `quiet` | Not a feature: it takes out every line about Garmin. |
 
