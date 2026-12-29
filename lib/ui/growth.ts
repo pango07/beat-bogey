@@ -15,7 +15,7 @@ export class Growth {
   declare all: any; declare box: any; declare d: any; declare io: any; declare missed: any; declare note: any; declare old: any; declare teller: any;
   /** io: { store, api(path, body), today(), push, seen() } */
   constructor(io) { this.io = io; this.d = io.store.get('growth', null); this.note = ''; this.box = $('growthBox'); $('growthClose').onclick = () => this.box.close();
-    this.teller = new Teller({ api: io.api, changed: () => this.paint(), gone: (g, left) => { this.d.tell = left ? this.d.tell.map((x) => (x === g ? { ...g, people: left } : x)) : this.d.tell.filter((x) => x !== g); io.store.set('growth', this.d); } }); }
+    this.teller = new Teller({ api: io.api, changed: () => { this.paint(); $('teller')?.scrollIntoView({ block: 'start' }); }, gone: (g, left) => { this.d.tell = left ? this.d.tell.map((x) => (x === g ? { ...g, people: left } : x)) : this.d.tell.filter((x) => x !== g); io.store.set('growth', this.d); } }); }
   async open() {
     this.note = ''; this.all = false; this.teller.reset(); this.old = !!this.d; this.paint(); if (!this.box.open) this.box.showModal(); this.io.push.warm().catch(() => { /* says so when it's tapped */ });
     try { this.d = await this.io.api(`/growth?day=${this.io.today()}`); this.old = false; this.io.store.set('growth', this.d); this.paint(); await this.io.api('/growth/seen', { at: this.d.at }); this.io.seen(); } catch { this.missed = true; this.paint(); } finally { this.missed = false; }
@@ -44,7 +44,7 @@ export class Growth {
       this.missed || this.old ? el('p', { className: 'fine', textContent: `From ${ago(d.at).toLowerCase()}. ${this.missed ? 'No signal right now.' : 'Getting the latest…'}` }) : '',
       el('div', { className: 'big' }, el('b', { textContent: n(p.all) }), el('span', { textContent: p.all === 1 ? 'player' : 'players' })),
       el('p', { className: 'lead', textContent: p.week || p.before ? `${n(p.week)} new in the last 7 days, ${than(p.week, p.before, '7')}.` : 'Nobody new in the last 7 days.' }),
-      this.chart(d.days), rated(d.ratings), this.old || this.missed ? '' : this.teller.paint(d.tell), wanted(d.wanted, { all: this.all, more: () => { this.all = true; this.paint(); }, off: (g) => this.io.api('/wanted/off', { keys: g.keys }).then(() => { d.wanted = d.wanted.filter((x) => x !== g); this.io.store.set('growth', d); this.paint(); }, () => this.paint()) }), this.alerts(),
+      this.old || this.missed ? '' : this.teller.paint(d.tell), this.chart(d.days), rated(d.ratings), wanted(d.wanted, { all: this.all, more: () => { this.all = true; this.paint(); }, off: (g) => this.io.api('/wanted/off', { keys: g.keys }).then(() => { d.wanted = d.wanted.filter((x) => x !== g); this.io.store.set('growth', d); this.paint(); }, () => this.paint()) }), this.alerts(),
       el('dl', { id: 'growthRows' }, row('Played or looked in this week', n(d.active.week), `${n(d.active.before)} the week before`), row('Rounds started this week', n(d.rounds.started), `${n(d.rounds.finished)} finished`),
         row('Came back another day', d.back.of ? `${Math.round(d.back.n / d.back.of * 100)}%` : '–', d.back.of ? `${n(d.back.n)} of the ${n(d.back.of)} who joined over a week ago` : 'Shows once someone has been here a week'),
         row('On a home screen', n(p.app), p.all ? `${Math.round(p.app / p.all * 100)}% of players` : ''), row('Accounts', n(d.accounts), 'Besides yours')),
