@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 
 const root = new URL('../', import.meta.url).pathname, pages = `${root}.next/server/app/`, built = `${root}.next/static/`, pub = `${root}public/`;
 /** The address of every page the app has, and the folder with what Next knows about it. */
-const PAGES = { './': '(app)/page', help: '(docs)/help/page', privacy: '(docs)/privacy/page', terms: '(docs)/terms/page' };
+const PAGES = { './': '(app)/page', help: '(docs)/help/page', privacy: '(docs)/privacy/page', terms: '(docs)/terms/page', 'test-gps': '(app)/test-gps/page' };
 /** Things in public/ a phone never needs with no signal: the tests, pictures only the first visit shows, PostHog's code, and addresses kept for old recordings. */
 const SKIP = /^(sw\.js|count\.json|robots\.txt|sitemap\.xml|app\.css|vendor\/.*|fonts\/LICENSE.*|test-.*|shots\/.*|splash\/.*|icons\/share.*|brand\/.*\.css|courses\/(?!index\.).*|scenes\/.*|library\/.*)$/;
 
