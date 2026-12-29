@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { page } from './built.ts';
 import { phone } from '../lib/core/phone.ts';
-import { BETA, has, invited, soon, step } from '../lib/core/beta.ts';
+import { BETA, has, invited, opens, soon, step } from '../lib/core/beta.ts';
 import { due, shown, TIMES } from '../lib/core/nudge.ts';
 const IOS = (os, rest) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`, on = { link: '', test: true };
 
@@ -35,6 +35,11 @@ test('the first screen says what it is, and only offers an app people can get', 
   const all = page('/'), start = all.slice(all.indexOf('<main id="start"'), all.indexOf('<main id="phone"')); assert.match(start, /<b>Beat Bogey is a free golf GPS for your phone/);
   assert.ok(!start.includes('id="indoors"') && !start.includes('id="ways"'), 'no iPhone app without the link');
 for (const p of ['same', 'lock', 'home', 'shots', 'friends', 'r10'] as const) assert.ok(soon(p) && !has(p), `${p} reads "Coming next" until TESTFLIGHT_HAS names it`); assert.ok(!soon());
+});
+
+test('the button that opens the app takes along what brought them', () => {
+  assert.equal(opens(''), 'beatbogey://hi'); assert.equal(opens('&v=01a2b340-ce07-7354-9541-dea45cfd0277.abcde&utm_source=meta&utm_content=no_paywall'), 'beatbogey://hi?v=01a2b340-ce07-7354-9541-dea45cfd0277.abcde&utm_source=meta&utm_content=no_paywall');
+  assert.ok(!has('open') && !page('/').includes('beatbogey://'), 'not until the testers have a build that knows it');
 });
 
 test('every id is on the page once', () => {
