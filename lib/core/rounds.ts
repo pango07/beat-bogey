@@ -1,8 +1,10 @@
 // Rounds, syncing them and ranking them. No browser APIs: the server uses this file too, and it moves to Kotlin with core/.
 // A round: { id, course, day, at, scores: { hole: strokes }, done?, tee?: { rating, slope? }, pars?: [corrected pars],
-// nine?, from? (setup.ts), skip?: true when it's left out of the handicap, hide?: true when it's off the leaderboard, edited, synced? }. edited and synced are times in ms.
+// nine?, from? (setup.ts), skip?: true when it's left out of the handicap, hide?: true when it's off the leaderboard,
+// share?: true once friends may see it, note?: a line to them with it, edited, synced? }. edited and synced are times in ms.
 import { teeOk } from './handicap.ts';
 import { half, neat } from './setup.ts';
+import { noteOf } from './friends.ts';
 
 /** The round being played here today, if any. A finished one is closed, so the next score starts another. */
 export const current = (rounds, course, day) => rounds.findLast((r) => r.course === course && r.day === day && !r.done) || null;
@@ -27,7 +29,7 @@ const DAY = /^20\d\d-\d{1,2}-\d{1,2}$/;
 export function clean(r, courses, now) {
   const c = r && courses.find((x) => x.id === r.course); if (!c || typeof r.id !== 'string' || !/^[\w-]{8,64}$/.test(r.id) || !DAY.test(r.day) || !(r.at > 1.6e12 && r.at < now + 2 * 86400e3) || !(r.edited > 0)) return null;
   const holes = c.pars?.length ?? c.holes, scores = {}; for (const [h, v] of Object.entries(r.scores || {})) { if (!(+h >= 1 && +h <= holes && Number.isInteger(+h) && Number.isInteger(v) && v >= 1 && v <= 25)) return null; scores[+h] = v; }
-  return { id: r.id, course: r.course, day: r.day, at: Math.round(r.at), scores, done: !!r.done, ...(teeOk(r.tee) && { tee: { rating: Math.round(r.tee.rating * 10) / 10, ...(r.tee.slope && { slope: r.tee.slope }) } }), ...(parsOk(r.pars, holes) && { pars: [...r.pars] }), ...neat(r, holes), ...(r.skip === true && { skip: true }), ...(r.hide === true && { hide: true }), edited: Math.min(Math.round(r.edited), now + 60e3) };
+  return { id: r.id, course: r.course, day: r.day, at: Math.round(r.at), scores, done: !!r.done, ...(teeOk(r.tee) && { tee: { rating: Math.round(r.tee.rating * 10) / 10, ...(r.tee.slope && { slope: r.tee.slope }) } }), ...(parsOk(r.pars, holes) && { pars: [...r.pars] }), ...neat(r, holes), ...(r.skip === true && { skip: true }), ...(r.hide === true && { hide: true }), ...(r.share === true && { share: true, ...(noteOf(r.note) && { note: noteOf(r.note) }) }), edited: Math.min(Math.round(r.edited), now + 60e3) };
 }
 
 /** Strokes, holes played and strokes over par. */

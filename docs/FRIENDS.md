@@ -51,3 +51,19 @@ An estimate, not a measurement: four phones over 18 holes make about 250 to 300 
 The server keeps the names, the scores, the course, the day and a random number for each phone, for seven days, and isn't told about accounts. Whoever has the code can see and change the card. Taking somebody off the card takes their name and scores off the server too. More than 40 wrong codes an hour from one connection and it stops looking.
 
 On the phone: `gg.groups`, `gg.friends` and `gg.myname`, in [STORAGE.md](STORAGE.md).
+
+## Friends with accounts
+
+Separate from the shared card above. Two signed-in players become friends when one types the other's code. After that each sees the rounds the other chose to show, and nothing else. `lib/core/friends.ts` holds the codes and notes, `server/friends.ts` the rest.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/friends` | My code, my friends and the rounds they show, from the last year, 300 at most |
+| `POST /api/friends/add` `{ code }` | Makes us friends, both ways |
+| `POST /api/friends/gone` `{ id }` | Ends it, both ways, and gives me a new code |
+| `POST /api/friends/code` | A new code. The old one stops working |
+
+- A code is eight letters and numbers. More than 20 wrong ones an hour from one connection and it stops looking. A player can have 100 friends.
+- A round is shown when it has `share: true`. It can carry a `note` of up to 140 characters. Both travel with the round in `/api/sync`, and a round without `share` never leaves its owner's account.
+- The tables are `friend` and `friend_code`. Both go when the account does.
+- Friends are asked for when somebody opens that screen, not in the background, so the database can still sleep.
