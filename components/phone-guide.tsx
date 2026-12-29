@@ -14,8 +14,9 @@ const EXTRAS: Extra[] = [
   { name: 'Find yourself on the hole', what: 'See it from above, with your yards to the green, the bunkers and the water.' },
   { name: 'Get your yards without unlocking', what: 'Front, middle and back, right on your Lock Screen.' },
   { name: 'Record your drive from the Lock Screen', what: 'Tap once at your ball and see how far you hit it.', needs: 'lock' },
-  { name: has('r10') ? 'Tee off in your garage with a Garmin R10' : 'Tee off in your garage', what: `Play more than 9,000 real courses as a simulator.${has('r10') ? ' The R10 connects to your iPhone over Bluetooth.' : has('quiet') ? '' : ' We’re working on connecting a Garmin R10.'}`, needs: 'home' },
+  { name: has('r10') ? 'Tee off in your garage with a Garmin R10' : 'Tee off in your garage', what: `Play more than 9,000 real courses as a simulator.${has('r10') ? ' The R10 connects to your iPhone over Bluetooth. Don’t have one? Hit a made-up shot.' : has('quiet') ? '' : ' We’re working on connecting a Garmin R10.'}`, needs: 'home' },
   { name: 'Warm up on the range', what: 'Go for closest to the pin or longest drive, or just hit balls.', needs: 'home' },
+  { name: 'Keep up with your friends', what: 'With a free account, add them by code, see the rounds they show you, and play against one.', needs: 'friends' },
   { name: 'Relive your best drives', what: 'See where every tee shot finished, on a photo of the real hole.', needs: 'shots' },
 ];
 const extra = ({ name, what }: Extra) => <li key={name}><b>{name}</b>{what}</li>;
