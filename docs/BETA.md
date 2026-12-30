@@ -16,6 +16,7 @@ On an iPhone with iOS 18 or newer, the screen that says how to put the website o
   | `shots` | Where your tee shots finish, over a photo of the hole. |
   | `friends` | Friends with accounts: adding them by code, and playing against one. |
   | `r10` | The Garmin R10 link. Without it, the page says it’s being worked on. |
+  | `open` | The app opens from our own button, and asks if it may count. Adds the button to the last step. Turn it on when every tester can get that build: older ones don’t know the link, and Safari says the address is invalid. |
   | `quiet` | Not a feature: it takes out every line about Garmin. |
 
   Both settings need a new deployment before they show.

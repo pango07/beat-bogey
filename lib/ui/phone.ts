@@ -4,7 +4,7 @@
 import { phone, bars, another, WAYS } from '../core/phone.ts';
 import { $, el, still } from './bits.ts';
 import { count, ticketLink } from './count.ts';
-import { BETA, TESTFLIGHT, invited, step } from '../core/beta.ts';
+import { BETA, TESTFLIGHT, invited, opens, step } from '../core/beta.ts';
 
 // Our own drawings, close enough to recognise.
 const ICONS = {
@@ -56,6 +56,7 @@ export class PhoneGuide {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.watched) { this.watched = false; count('guide_left', { step: this.at }); } });
     $('betaFlight').href = TESTFLIGHT; $('betaFlight').onclick = () => { this.stage('flight'); count('beta_step', { step: 'testflight' }); }; $('betaHave').onclick = () => { this.stage('flight'); this.paintStage(2); };
     $('betaBack').onclick = () => { this.stage('offer'); this.paintStage(1); }; $('betaAgain').onclick = () => this.join(1); $('betaUp').onclick = () => this.io.up();
+    if ($('betaOpen')) $('betaOpen').onclick = () => { $('betaOpen').href = opens(ticketLink()); count('beta_opened'); }; // the number in it is good for an hour, so it's made as they tap
     if (BETA.link) $('betaApp').href = BETA.link; $('betaApp').onclick = () => { if (!BETA.link) { $('betaTest').hidden = false; this.stage('app'); return setTimeout(() => { if (!$('betaSteps').hidden) this.landed(); }, 3500); } this.stage('app'); count('beta_step', { step: 'app' }); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || $('phone').hidden || $('betaSteps').hidden) return; const at = this.stage(); if (at === 'flight') this.paintStage(2); else if (at === 'app' && BETA.link) this.landed(); }); // back from the App Store, or from TestFlight
     $('phoneOut').onclick = () => { this.watched = false; count('guide_moved'); $('phoneSkip').textContent = 'It didn’t open'; this.stuck = true; };

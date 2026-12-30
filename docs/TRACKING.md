@@ -16,6 +16,7 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `guide_skipped` | Not now, just play | `step`: `offer`, `steps`, `beta` or `beta_steps` | |
 | `beta_chosen` | A button on the invite to the iPhone app's beta ([BETA.md](BETA.md)) | `choice`: `join` or `web` | |
 | `beta_step` | They go off to get TestFlight, or on to the app there | `step`: `testflight` or `app` | |
+| `beta_opened` | They tap Open Beat Bogey, once the iPhone app is installed | | |
 | `guide_left` | The page goes out of sight with the guide still up. On an iPhone that's leaving, or going to look for the new icon | `step` | |
 | `course_picked` | Someone taps Get on a course | `holes`, and `kind`: `library` or `built_in` | |
 | `course_saved` | It finished downloading | The same | |
@@ -45,9 +46,20 @@ PostHog tells people apart by a random number it keeps in the browser. Two moves
 - **From the browser to the home screen, on an iPhone.** The two keep separate storage. The number and what brought them go along with the scores, in cookies the server never gets ([how](HOME_SCREEN.md#bringing-scores-along)). The app has to be stored first, so PostHog waits up to 45 seconds for them, and events wait with it. Needs iOS 17.2, and the guide has to have been open: someone who adds the app from the first screen on their own comes through as new. `app_installed` with `matched` false counts the ones that didn't join up.
 - **From Facebook's or Instagram's browser to Safari or Chrome.** The number goes in the link our button opens, as `v`, good for an hour. Instagram opens the page's own address instead, so while the guide is up the address has it.
 
+- **From the website to the iPhone app.** An install through Apple forgets the ad. So the last step of the beta invite has a button, Open Beat Bogey, and its link carries the number and the tags the same way: `beatbogey://hi?v=…&utm_source=…`, good for an hour. Someone who opens the app from their Home Screen instead comes through as new, with `first_source` `unknown` and `matched` false. The button is only there when `TESTFLIGHT_HAS` names `open` ([BETA.md](BETA.md)), because older builds of the app don't know the link.
+
 On Android the home screen app and Chrome share storage, so nothing has to move. Two browsers, or a phone and a computer, still count as two people, and so does one phone after its storage is cleared.
 
 Nothing is handed over with Analytics off or outside the US.
+
+## The iPhone app
+
+It sends to the same PostHog project: it reads the token from this site's `/count.json`. Every event has `place` `iphone_app`, `$app_version`, and the same `first_` details, so one funnel can go from `landing_viewed` to `round_finished`. For someone's first time in the app, use `app_opened` with `place` `iphone_app`.
+
+- **It asks first.** Nothing is counted until someone says yes, and the switch is under You, Settings. The website starts on, the app starts off.
+- **Events:** `app_installed` (the first yes), `app_opened`, `$screen`, `account_created`, `course_picked`, `course_saved`, `play_opened` (`kind`: `round`, `practice`, `simulator` or `range`), `round_started`, `holes_scored`, `round_finished`, `friend_added`, `friends_shared`, `friends_joined`.
+- **Never:** Meta, recordings, or our own count of players. It tells PostHog not to keep the internet address or look up a place.
+- **Not Apple's "tracking":** it uses no advertising ID and shares nothing with an ad company. Sending any of it to Meta would change that: it needs Apple's own permission prompt and new privacy answers first.
 
 ## What never goes
 

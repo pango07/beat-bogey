@@ -71,13 +71,15 @@ export function PhoneGuide() {
           </div>
           <details>
             <summary>What will you see about me?</summary>
-            <p>We don’t get your name or email. Apple tells us that someone joined, how often the app gets opened, and when it crashes. If you send feedback from TestFlight, we get what you put in it.</p>
+            <p>We don’t get your name or email. Apple tells us that someone joined, how often the app gets opened, and when it crashes. If you send feedback from TestFlight, we get what you put in it.{has('open') && ' The app asks before it counts anything itself.'}</p>
           </details>
         </section>
         <section id="betaDone" hidden>
           <img src="icons/icon-180.png" alt="" width={180} height={180} />
           <h1 className="bb-title" tabIndex={-1}>See you in the app</h1>
-          <p className="big">When TestFlight says it’s installed, find Beat Bogey on your Home Screen and tap it.</p>
+          {has('open')
+            ? <><p className="big">When TestFlight says it’s installed, open it here.</p><a id="betaOpen" className="bb-btn bb-btn-primary" href="beatbogey://hi">Open Beat Bogey</a></>
+            : <p className="big">When TestFlight says it’s installed, find Beat Bogey on your Home Screen and tap it.</p>}
           <div id="betaScores" className="bb-card" hidden>
             <h2 className="bb-h2">Want your scores there too?</h2>
             <p>They’re only on the website right now. A free account brings them along. You don’t need one to play.</p>
