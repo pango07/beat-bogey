@@ -218,3 +218,19 @@ The yards, pars and stroke indexes are on the scorecard on the club's own site: 
 - **18's black tee is about 72 yards short of the card.** The farthest tee on the photo is about 358 yards out, and the card says 431. The app shows the tee that's there, and its notes say so.
 - **These tees can't be seen** and are put on the line of play at the card's yards: black on 8, 15 and 17, and red on 1, 2, 4, 5, 6, 8, 9, 10, 12, 13 and 18. The card's yellow tees are left out.
 - **62 trees** in the canopy map aren't on the photo any more, and are tagged `was=tree` so they're left out.
+
+**Oak Wings Golf Club** in Alexandria, Louisiana, which spells its name OakWing, had an outline, three ponds, three bunkers and four tees in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), June 1 2023, 0.3 m a pixel, from the National Map's image service | Greens, sand, tee boxes, water, cart paths, and which trees are gone |
+| USDA aerial photo (NAIP), September 2019, as printed in the 2020 USGS topo map of Rapides, about 1.5 m a pixel | Fairways, which are easier to see in it |
+| USGS 1 m terrain, flown between January and December 2018 | Tee boxes, which stand out as raised pads, and the slopes |
+
+The yards, pars and stroke indexes to check against are on the scorecard on the club's own site: 7,043 from the black tees, par 72. From the drawn tees, the yards are 3 to 5 off the card on average, and 16 at most. The club's numbered map was looked at to check which hole is which. No shape comes from it.
+
+- **12 and 14** come out 7 to 16 yards shorter than the card from every tee. The tee pads and greens are plain to see, so the drawing keeps what the photo shows.
+- **12's green** leaves out the mown hollow at its front right, which falls about a metre.
+- **1, 2, 3, 5, 6, 7, 9, 11 to 16 and 18 bend**, and their lengths follow the fairway.
+- **The bunkers were rebuilt** after a 2022 tender: many are smaller than on the 2019 photo, and some are grass now. The 2023 ones are drawn.
+- **26 trees** in the canopy map aren't on the photo any more, and are tagged `was=tree`.
