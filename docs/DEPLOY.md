@@ -18,6 +18,7 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `REPLAYS_PER_DAY` | How many visits to the first screens PostHog may [record](TRACKING.md#recordings) in a day. 90 without it, and `0` for none. |
 | `COUNT_PLAYERS` | `1` counts players for the owner's [growth page](#growth-and-alerts) without PostHog. With PostHog it's already on. |
 | `TESTFLIGHT_LINK`, `TESTFLIGHT_HAS` | The public link to an iPhone app's beta, and what its testers' build has. Without the link there's no word of an app. [What to put in them](BETA.md). |
+| `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_TEAM_ID`, `APPLE_APP_ID` | Notifications to an iPhone app: the text of the `.p8` key from the Apple developer account, the key’s ID, the team’s ID and the app’s bundle ID. Keep the key secret. All four or nothing is sent. [How it works](#notifications-to-an-iphone-app). |
 | `TRUSTED_HOSTS` | Other addresses of the same site, with commas, like `example.com,www.example.com`. Needed when people sign in at more than one. |
 | `BETTER_AUTH_URL` | The site's full address. Only needed when you host it somewhere other than Vercel. |
 
@@ -61,6 +62,21 @@ It's one short call for each player who answers, and about 100 bytes. Without a 
 **Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. `server/news.ts`.
 
 Notifications go through the push service of whoever made the browser (Apple, Google, Mozilla or Microsoft), scrambled so only that phone can read them. `server/webpush.ts` does it, and only ever sends to those four.
+
+## Notifications to an iPhone app
+
+An app can’t use the browser’s kind, so these go straight to Apple. `server/apple.ts` sends them, and `POST /api/push/phone` `{ token, kinds, test }` is where a phone says which ones it wants. The list is the whole list, and an empty one forgets the phone.
+
+| Kind | Who can have it | When |
+| --- | --- | --- |
+| `friends` | Anyone with an account | A friend finishes a round they show, or adds them |
+| `news` | Anyone | The owner sends a message to players |
+| `player`, `account` | The owner | Someone new plays, or makes an account |
+
+- **A round is told once,** within three days of being played, with three holes or more. Several at once buzz once, and one player’s rounds buzz at most six times a day. The table is `told`.
+- **`test`** is for a copy put on a phone from Xcode. Apple has a separate service for those.
+- **A phone is forgotten** when Apple says the app is gone, when it turns everything off, and with its account.
+- **Without the four settings** the choice is kept and nothing is sent. The answer says `ready: false`.
 
 ## Before other people use it
 

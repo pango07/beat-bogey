@@ -10,7 +10,7 @@ import retiredFile from '../public/retired.json' with { type: 'json' };
 import libraryFile from '../public/library/catalog.json' with { type: 'json' };
 import laterFile from '../public/library/waiting.json' with { type: 'json' };
 import { expand, rows } from '../lib/core/library.ts';
-import { growth, hello, isDay, looked, pushKey, replay, setPush, unseen } from './players.ts';
+import { growth, hello, isDay, later as after, looked, pushKey, replay, setPhone, setPush, unseen } from './players.ts';
 import { look, save } from './party.ts';
 import * as friends from './friends.ts';
 import * as requests from './requests.ts';
@@ -41,6 +41,7 @@ const routes = {
       on conflict (id) do update set scores = excluded.scores, done = excluded.done, edited = excluded.edited, extra = excluded.extra where round.user_id = excluded.user_id and excluded.edited > round.edited and not round.gone`, [r.id, u.id, r.course, r.day, r.at, r.scores, r.done, r.edited, extra(r)]);
     const gone = (Array.isArray(body.gone) ? body.gone : []).filter((x) => typeof x === 'string').slice(0, 500);
     if (gone.length) await q('update round set gone = true where user_id = $1 and id = any($2)', [u.id, gone]);
+    if (good.some((r) => r.share && r.done)) await after(friends.finished(u, good, everyCourse()));
     if (body.bag?.edited > 0 && body.bag.clubs && typeof body.bag.clubs === 'object') {
       const clubs = Object.fromEntries(CLUBS.filter((c) => body.bag.clubs[c] >= 10 && body.bag.clubs[c] <= 400).map((c) => [c, Math.round(body.bag.clubs[c])]));
       await q('insert into bag values ($1,$2,$3) on conflict (user_id) do update set clubs = excluded.clubs, edited = excluded.edited where excluded.edited > bag.edited', [u.id, clubs, Math.min(Math.round(body.bag.edited), now + 60e3)]);
@@ -67,6 +68,7 @@ const routes = {
   'POST /replay': async (u, { request }) => json(u ? { on: false } : await replay(request)),
   'GET /push': async () => json({ key: await pushKey() }),
   'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
+  'POST /push/phone': async (u, { body, request }) => { const r = await setPhone(u, body, request); return r ? json(r) : fail(400, 'That didn’t work. Try again.'); }, // the iPhone app
   'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await Promise.all([growth(u, day), requests.wanted(lists()), ratings(), due(lists())]).then(([g, wanted, ratings, tell]) => ({ ...g, wanted, ratings, tell }))) : fail(400, 'Which day?'); }),
   'POST /growth/seen': owner(async (u, { body }) => { await looked(u, body.at); return json({ ok: true }); }),
 
@@ -102,7 +104,7 @@ const routes = {
   'POST /members/remove': owner(async (u, { body }) => ((await q(`delete from "user" where id = $1 and role <> 'owner' returning id`, [String(body.id)])).length ? json({ ok: true }) : fail(404, 'No such player.'))),
 };
 /** What works without logging in. */
-const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'GET /news', 'GET /party', 'POST /party', 'POST /request', 'GET /wanted', 'POST /rate'];
+const ANYONE = ['GET /me', 'POST /hello', 'POST /replay', 'GET /push', 'POST /push', 'POST /push/phone', 'GET /news', 'GET /party', 'POST /party', 'POST /request', 'GET /wanted', 'POST /rate'];
 /** And what never needs to know who's asking, so it doesn't look. */
 const NOBODY = ['GET /party', 'POST /party', 'POST /request', 'GET /wanted', 'POST /rate'];
 function owner(fn) { return async (u, x) => (u.role === 'owner' ? fn(u, x) : fail(403, 'Only the owner can do that.')); }

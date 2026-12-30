@@ -38,6 +38,12 @@ create table if not exists looked (user_id text primary key references "user"(id
 create table if not exists push (
   endpoint text primary key, p256dh text not null, auth text not null, kinds text[] not null,
   user_id text references "user"(id) on delete cascade, home text not null, made timestamptz not null default now());
+-- iPhones with the app's notifications on. user_id is only there when it's about someone's own friends, or for the owner's alerts. test: a copy that isn't from Apple's store or TestFlight.
+create table if not exists phone (
+  token text primary key, kinds text[] not null, user_id text references "user"(id) on delete cascade, test boolean not null default false, made timestamptz not null default now());
+create index if not exists phone_user on phone (user_id);
+-- Finished rounds friends were told about, so each is told once.
+create table if not exists told (round text primary key references round(id) on delete cascade, user_id text not null references "user"(id) on delete cascade, at timestamptz not null default now());
 -- What the owner sent to everyone, and which browsers showed it.
 create table if not exists news (
   id text primary key, title text not null, body text not null, link text, at timestamptz not null default now(),
@@ -68,4 +74,4 @@ create table if not exists rating (who text primary key, stars smallint not null
 create table if not exists secret (name text primary key, value text not null);
 create table if not exists tries (who text primary key, n int not null, until timestamptz not null);`;
 /** The app connects as the tables' owner, which this doesn't limit. Any other way into the database sees no rows. */
-export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'news', 'news_seen', 'party', 'friend', 'friend_code', 'marker', 'wish', 'wish_off', 'wish_mail', 'wish_told', 'rating', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');
+export const LOCK = ['user', 'session', 'account', 'verification', 'rateLimit', 'round', 'bag', 'invite', 'player', 'player_day', 'looked', 'push', 'phone', 'told', 'news', 'news_seen', 'party', 'friend', 'friend_code', 'marker', 'wish', 'wish_off', 'wish_mail', 'wish_told', 'rating', 'secret', 'tries'].map((t) => `alter table "${t}" enable row level security;`).join('\n');

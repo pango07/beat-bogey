@@ -67,4 +67,5 @@ Separate from the shared card above. Two signed-in players become friends when o
 - A code is eight letters and numbers. More than 20 wrong ones an hour from one connection and it stops looking. A player can have 100 friends.
 - A round is shown when it has `share: true`. It can carry a `note` of up to 140 characters. Both travel with the round in `/api/sync`, and a round without `share` never leaves its owner's account.
 - The tables are `friend`, `friend_code` and `marker`. All three go when the account does.
+- An iPhone app can hear when a friend finishes a round or adds them. [How](DEPLOY.md#notifications-to-an-iphone-app).
 - Friends are asked for when somebody opens that screen, not in the background, so the database can still sleep.

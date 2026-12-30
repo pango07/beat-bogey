@@ -10,7 +10,7 @@ On an iPhone with iOS 18 or newer, the screen that says how to put the website o
 
   | Word | The build has |
   | --- | --- |
-  | `same` | Everything the website has. Not true yet: the app can’t take an email with a course request, and has no notifications. |
+  | `same` | Everything the website has. Not true yet: the app can’t take an email with a course request. |
   | `lock` | Record shot and the wind on the Lock Screen. |
   | `home` | The simulator and the driving range. |
   | `shots` | Where your tee shots finish, over a photo of the hole. |
