@@ -66,6 +66,10 @@ export function Home() {
       <section id="boardBox" className="tab" hidden>
         <header className="bar"><h1 id="boardTitle" className="bb-title">Leaderboard</h1></header>
         <div id="friendsTop" />
+        <section id="crew" aria-label="Your friends">
+          <ul id="crewList" className="crew" />
+          <button id="crewAdd" className="bb-btn wide">Add a friend</button>
+        </section>
         <h2 id="boardHead" className="bb-h2" hidden>Leaderboard</h2>
         <select id="boardCourse" className="bb-input" aria-label="Course" />
         <div id="boardTabs" className="seg" />

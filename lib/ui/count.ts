@@ -54,7 +54,7 @@ const query = new URLSearchParams(location.search), words = (v) => (typeof v ===
 /** What brought them, from the tags on the link, or else from the site they came from. Read as the app opens, before the address gets tidied. */
 function arrival() {
   const host = (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })(), tag = (k) => words(query.get(`utm_${k}`)), old = read('gg.started') !== null || known();
-  const source = tag('source') || (query.has('join') ? 'friend' : query.has('fbclid') ? (place === 'instagram_app' ? 'instagram' : 'facebook') : home ? 'unknown' : /(^|\.)instagram\.com$/.test(host) || place === 'instagram_app' ? 'instagram' : /(^|\.)facebook\.com$/.test(host) || place === 'facebook_app' ? 'facebook'
+  const source = tag('source') || (query.has('join') || query.has('friend') ? 'friend' : query.has('fbclid') ? (place === 'instagram_app' ? 'instagram' : 'facebook') : home ? 'unknown' : /(^|\.)instagram\.com$/.test(host) || place === 'instagram_app' ? 'instagram' : /(^|\.)facebook\.com$/.test(host) || place === 'facebook_app' ? 'facebook'
     : /(^|\.)(google|bing|duckduckgo|yahoo|googlequicksearchbox)(\.|$)/.test(host) ? 'search' : host && host.replace(/^www\./, '') !== location.hostname.replace(/^www\./, '') ? 'other_site' : old ? 'earlier_visit' : 'direct');
   return { source, medium: tag('medium'), campaign: tag('campaign'), ad: tag('content'), at: home ? 'home_screen' : 'browser' };
 }

@@ -18,7 +18,7 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `REPLAYS_PER_DAY` | How many visits to the first screens PostHog may [record](TRACKING.md#recordings) in a day. 90 without it, and `0` for none. |
 | `COUNT_PLAYERS` | `1` counts players for the owner's [growth page](#growth-and-alerts) without PostHog. With PostHog it's already on. |
 | `TESTFLIGHT_LINK`, `TESTFLIGHT_HAS` | The public link to an iPhone app's beta, and what its testers' build has. Without the link there's no word of an app. [What to put in them](BETA.md). |
-| `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_TEAM_ID`, `APPLE_APP_ID` | Notifications to an iPhone app: the text of the `.p8` key from the Apple developer account, the key’s ID, the team’s ID and the app’s bundle ID. Keep the key secret. All four or nothing is sent. [How it works](#notifications-to-an-iphone-app). |
+| `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_TEAM_ID`, `APPLE_APP_ID` | Notifications to an iPhone app: the text of the `.p8` key from the Apple developer account, the key’s ID, the team’s ID and the app’s bundle ID. Keep the key secret. All four or nothing is sent. The last two also let a friend’s link open the app ([how](FRIENDS.md#friends-with-accounts)). [How it works](#notifications-to-an-iphone-app). |
 | `TRUSTED_HOSTS` | Other addresses of the same site, with commas, like `example.com,www.example.com`. Needed when people sign in at more than one. |
 | `BETTER_AUTH_URL` | The site's full address. Only needed when you host it somewhere other than Vercel. |
 
@@ -88,7 +88,7 @@ An app can’t use the browser’s kind, so these go straight to Apple. `server/
 
 ## What shows up in a search
 
-The first screen, the help page, the privacy page and the terms. `next.config.ts` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
+The first screen, the help page, the privacy page and the terms. `next.config.ts` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?friend=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
 
 Pages used to end in `.html`. `next.config.ts` forwards those addresses, and `lib/sw.ts` does it when there's no signal. Keep both: they're in people's links and in the App Store.
 

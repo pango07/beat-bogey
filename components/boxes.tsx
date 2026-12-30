@@ -16,7 +16,7 @@ export function ClubsBox() {
   );
 }
 
-/** Who’s playing, and joining a friend’s round. lib/ui/friends.ts */
+/** Who’s playing, and joining a friend’s round: lib/ui/friends.ts. Adding a friend: lib/ui/crew.ts. */
 export function FriendsBoxes() {
   return (
     <>
@@ -27,6 +27,9 @@ export function FriendsBoxes() {
       </Box>
       <Box name="join" title="Join a friend’s round">
         <button id="joinClose" className="bb-btn-quiet bb-btn wide">Close</button>
+      </Box>
+      <Box name="friend" title="Add a friend">
+        <button id="friendClose" className="bb-btn-quiet bb-btn wide">Close</button>
       </Box>
     </>
   );

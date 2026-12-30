@@ -54,7 +54,12 @@ On the phone: `gg.groups`, `gg.friends` and `gg.myname`, in [STORAGE.md](STORAGE
 
 ## Friends with accounts
 
-Separate from the shared card above. Two signed-in players become friends when one types the other's code. After that each sees the rounds the other chose to show, and nothing else. `lib/core/friends.ts` holds the codes and notes, `server/friends.ts` the rest.
+Separate from the shared card above. Two signed-in players become friends when one opens the other's link, types their code, or picks a picture of it. After that each sees the rounds the other chose to show, and nothing else. `lib/core/friends.ts` holds the codes and notes, `server/friends.ts` the rest, and `lib/ui/crew.ts` the screens. The website can't show friends a round yet. Only the iPhone app asks.
+
+- **The link** is `/?friend=BGYK72KM`. On a phone with the iPhone app it opens the app, which adds them. Everywhere else it opens the website, which asks first: any page can send a browser to an address, so a link alone never makes a friend there. Without an account it waits until they have one (`gg.add`). The code comes out of the address before anything is counted.
+- **Which links open the app** is in `/.well-known/apple-app-site-association`, from the `APPLE_TEAM_ID` and `APPLE_APP_ID` settings. Only this one does.
+- **On an iPhone without the app** a link opens the browser, never the copy on the Home Screen. That's fine here: the friend is on the account, so they show up in both once you're logged in.
+- **A picture** is read on the device by `lib/core/qrread.ts`, and never sent. iPhone browsers have nothing of their own for it.
 
 | Route | What it does |
 | --- | --- |
