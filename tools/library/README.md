@@ -243,12 +243,12 @@ The yards, pars and stroke indexes to check against are on the scorecard on the 
 | USDA aerial photos (NAIP), August 2019 and August 2017, as printed in the 2024 and 2020 USGS topo maps of Coeur d'Alene, about 1.5 m a pixel | The parts of greens that trees shade in the 2021 photo |
 | USGS 1 m terrain, flown between November 2019 and October 2020 | Tee boxes, which stand out as raised pads, bunkers under trees, and the slopes |
 
-The yards, pars and stroke indexes to check against are on the scorecard on the club's own site, dated March 2023: 6,276 from the black tees, par 72. From the tees that can be seen, the black, grey and gold yards are 1.3 to 1.5 off the card on average, and 5 at most. The card also gives the yards to the bend on 7, 10, 16 and 17, and those are where the lines turn. The club's own site has 415 for 17 on its video page, but the card's 315 is what fits.
+The yards, pars and stroke indexes to check against are on the scorecard on the club's own site, dated March 2023: 6,276 from the black tees, par 72. From the tees that can be seen, the black, grey and gold yards are 1.4 to 1.7 off the card on average, and 5 at most. The card also gives the yards to the bend on 7, 10, 16 and 17, and those are where the lines turn. The club's own site has 415 for 17 on its video page, but the card's 315 is what fits.
 
 The hole numbers come from fitting the card to the tee pads and greens, and from the walk between them. No numbered map was found.
 
 - **The greens on 4, 8, 9, 10 and 12** are partly in the shade in 2021. Their shaded edges come from the older photos and the terrain, so they're approximate. 9 is the loosest.
-- **3, 7, 10, 16 and 17 bend**, and their lengths follow the fairway.
+- **3, 5, 7, 10, 16, 17 and 18 bend** a little or a lot, and their lengths follow the fairway. 18 bows left round the trees it shares with 9.
 - **The fairways on 3 and 12** are mostly in the shade, and are bands 28 m wide along the hole.
 - **The card's grey and orange tees** are drawn with no color, because the app has no such colors. A player can type the card's total to use them.
 - **These tees can't be seen** and are put on the line of play at the card's yards: gold on 7 and 10, and orange on every hole but 6 and 7.
