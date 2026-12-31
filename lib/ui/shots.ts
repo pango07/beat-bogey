@@ -108,7 +108,7 @@ export class ShotTracker {
   /** Which club was that? Asked while you're at your ball, with three guesses. Skip it, or leave it and it goes away when you hit the next one. */
   asking(X) { return X?.kind === 'done' && this.io.asks() && !X.q.club && !X.q.skip && !X.q.about && this.passed !== `${this.io.n()}|${X.q.k}|${Math.round(X.q.d)}` ? X.q : null; }
   paintAsk(X) {
-    const q = this.asking(X), n = this.io.n(), sig = q ? `${n}|${q.k}|${Math.round(q.d)}` : ''; $('hitAsk').hidden = !q; if (q) $('playNav').hidden = true; /* it takes the buttons' place, like the score question */ $('hitUndo').hidden = !X?.undo; if (this.asked === sig) return; this.asked = sig; if (!q) return; text('hitAskQ', `${yards(q.d)} yards. What did you hit?`);
+    const q = this.asking(X), n = this.io.n(), sig = q ? `${n}|${q.k}|${Math.round(q.d)}` : ''; $('hitAsk').hidden = !q; if (q) $('playNav').hidden = true; /* it takes the buttons' place, like the score question */ $('hitUndo').hidden = !X?.undo; if (this.asked === sig) return; this.asked = sig; if (!q) return; text('hitAskQ', `${yards(q.d)} yards. Which club?`);
     const h = this.io.hole(n), shot = { yards: yards(q.d), tee: q.k === 1 && h.par >= 4, to: yards(dist(q.from, h.green.center)) }, said = (c) => { this.t.hit(n, q.k, codeOf(c)); this.touched(); };
     $('hitPick').replaceChildren(...this.io.hitting.guess(shot, this.meant).map((c) => { const b = btn(label(c), () => said(c)); b.setAttribute('aria-label', c); return b; }), btn('Other', () => this.io.hitting.ask(`${name(q.k)}, ${shot.yards} yards`, null, said)));
   }

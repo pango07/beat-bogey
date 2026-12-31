@@ -80,7 +80,7 @@ export function Play() {
             <button id="undoBtn" hidden>Undo</button>
             <button id="ballBtn" className="bb-btn"><b id="shotAct" /><small><span id="shotD" /> <span id="shotWhat" /></small></button>
           </div>
-          <button id="auto" className="bb-btn bb-btn-primary" hidden>Back to my hole</button>
+          <button id="auto" className="bb-btn bb-btn-primary" hidden><b>Go back</b><small>to my hole</small></button>
         </nav>
       </section>
       <div id="cheer" aria-hidden="true" hidden />
