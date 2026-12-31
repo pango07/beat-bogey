@@ -41,6 +41,8 @@ import { Players } from './players.ts';
 import { Push } from './push.ts';
 import { Growth, joined } from './growth.ts';
 import { News, Writer } from './news.ts';
+import { has, invited } from '../core/beta.ts';
+import { Crew } from './crew.ts';
 import { Friends } from './friends.ts';
 import { Requests } from './requests.ts';
 import { Ratings } from './rate.ts';
@@ -71,11 +73,11 @@ export function start() {
   const gps = new Gps(() => { onPosition(); });
   const weather = new Weather(store, () => { render(); front.moved(); if ($('windBox').open) paintWindBox(); });
   const account = new Account(store, {
-    rounds: () => rounds, cleared: () => { track.wipe(); friends.wipe(); carry.clear(); store.set('growth', null); store.set('draft', null); push.drop('player', 'account'); }, setRounds(list) { rounds = list; track.match(list); for (const r of rounds) if (r.tee && !tees[r.course] && !picker.use(r.course)) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
+    rounds: () => rounds, cleared: () => { track.wipe(); friends.wipe(); crew.wipe(); carry.clear(); store.set('growth', null); store.set('draft', null); push.drop('player', 'account'); }, setRounds(list) { rounds = list; track.match(list); for (const r of rounds) if (r.tee && !tees[r.course] && !picker.use(r.course)) tees[r.course] = r.tee; store.set('tees', tees); keepRounds(); render(); }, today, course: () => S.pack?.id, courses: () => courses,
     boards: () => { const list = courses.filter((c) => !c.open), near = nearest(list).slice(0, 30); return [...new Set([...list.filter((c) => mineIds().has(c.id)), ...near])]; }, mine: () => mineIds(),
     clubs: () => (Object.keys(store.get('clubs', {})).length || store.get('bagAt', 0) ? { clubs: store.get('clubs', {}), edited: store.get('bagAt', 0) || 1 } : undefined),
     setClubs(b) { store.set('clubs', b?.clubs || {}); store.set('bagAt', b?.edited || 0); rebag(); S.club = null; render(); },
-    painted: () => { setup.paint(); if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, seen: (name) => saw(name), entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); },
+    painted: () => { setup.paint(); if (!$('home').hidden) paintTab(); else if (account.me && !$('start').hidden) { started(); phoneFirst(() => home()); } }, seen: (name) => saw(name), entered: () => { started(); if (!$('start').hidden) phoneFirst(() => home()); setTimeout(() => crew.arrive(true)); },
   });
   /** A course with the pars the player corrected. A round keeps the pars it was played with. A retired course has pars only if this device still does. */
   const courseOf = (id, r?) => { const c = courses.find((x) => x.id === id), p = r?.pars || fixes[id]; if (!c) { const g = retired.find((x) => x.id === id), q = p || g?.pars; return parsOk(q, g?.holes) ? { ...g, pars: q, par: q.reduce((a, b) => a + b, 0), gone: true } : undefined; } return p?.length === c.pars.length ? { ...c, pars: p, par: p.reduce((a, b) => a + b, 0) } : c; };
@@ -131,7 +133,7 @@ export function start() {
   const SCREENS = ['start', 'phone', 'home', 'library', 'setup', 'play'], screen = (id) => { if (id === 'library') saw('find_course'); if (id === 'setup') saw('round_setup'); if (id === 'play') saw('hole'); for (const s of SCREENS) $(s).hidden = s !== id; document.body.scrollTop = document.documentElement.scrollTop = 0; watching(id); };
 
   /** Which screen they're on, by name only: never which course, or whose round. */
-  let onScreen = ''; const TABS = { tabPlay: 'home', tabCourses: 'courses', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', planBox: 'game_plan', hitBox: 'distances', spreadBox: 'tee_shots', whichBox: 'which_club', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', teesBox: 'tees', hcpBox: 'handicap', newsBox: 'news', friendsBox: 'friends', joinBox: 'join' };
+  let onScreen = ''; const TABS = { tabPlay: 'home', tabCourses: 'courses', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', planBox: 'game_plan', hitBox: 'distances', spreadBox: 'tee_shots', whichBox: 'which_club', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', teesBox: 'tees', hcpBox: 'handicap', newsBox: 'news', friendsBox: 'friends', joinBox: 'join', friendBox: 'add_friend' };
   function saw(name) { if (name === onScreen) return; onScreen = name; count('$screen', { $screen_name: name }); }
   for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.showModal; box.showModal = function () { show.call(box); saw(name); }; }
 
@@ -143,6 +145,7 @@ export function start() {
   const players = new Players({ store, today, newId, app, api, get ready() { return brought; } });
   /** Friends on the same card: friends.ts. */
   const friends = new Friends(store, {
+    iphone: () => !app && has('open') && invited(guide.p), getApp: () => guide.invite(playNow),
     app, today, newId, api, me: () => account.me?.name, current: (id) => current(rounds, id, today()), fixed: (id) => fixes[id], pars: (g) => g.pars?.v || courseOf(g.course)?.pars || [],
     async course(id) { await load(); for (let i = 0; i < 60 && !courses.some((c) => c.id === id) && !['fresh', 'missing'].includes(library.state); i++) await new Promise((ok) => { setTimeout(ok, 300); }); return courses.find((c) => c.id === id); },
     async get(c) { await keep([c]); return saved.has(c.id); }, play: (id, joined) => { started(); (joined ? open : play)(id); }, async look(g) { started(); await home('roundsBox'); const r = rounds.find((x) => x.id === g.round); if (r) book.open(r); },
@@ -160,6 +163,7 @@ export function start() {
   const group = () => (S.pack && !S.sim ? friends.live(S.pack.id) : null);
   /** Whether this phone still has a score to ask for on a hole, and whose is next. */
   const skipped = new Set(), nextUp = (g, n) => friends.asks(g, n).find((p) => !skipped.has(`${g.id}|${n}|${p.id}`)), needs = (n) => { const g = group(); return g ? !!nextUp(g, n) : !scores()[n]; };
+  const crew = new Crew(store, { api, me: () => (account.me && !account.expired ? account.me.id : null), on: () => account.on !== false, up: () => account.open(account.expired ? 'in' : 'up'), log: () => account.open('in'), iphone: () => !app && has('open') && invited(guide.p), browser: () => !app && !!guide.p });
   $('joinBtn').onclick = $('joinBtn2').onclick = () => friends.join('');
   const started = () => { players.began(); players.hello(); };
   const playNow = () => { started(); (mineIds().size ? home : openLibrary)(); };
@@ -224,7 +228,7 @@ export function start() {
   for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { showTab(b.dataset.tab); if (tab === 'boardBox') account.openBoard(); };
   function paintTab() {
     for (const b of document.querySelectorAll('#tabs button')) { b.toggleAttribute('aria-current', false); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); $(b.dataset.tab).hidden = b.dataset.tab !== tab; }
-    if (tab === 'tabPlay' || tab === 'tabCourses') paintHome(); else if (tab === 'roundsBox') { book.paint(); spreads.card(); } else if (tab === 'boardBox') account.paintBoard(); else paintMe();
+    if (tab === 'tabPlay' || tab === 'tabCourses') paintHome(); else if (tab === 'roundsBox') { book.paint(); spreads.card(); } else if (tab === 'boardBox') { account.paintBoard(); crew.paint(); crew.load(); } else paintMe();
   }
   /** Courses somebody asked for that aren't in yet: requests.ts. */
   const asks = new Requests({ store, newId, api, on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), tells: () => account.tell !== false, email: () => account.me?.email, changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
@@ -822,8 +826,8 @@ export function start() {
   const again = /[?&]front\b/.test(location.search) && !app; if (again) history.replaceState(null, '', location.pathname); // ?front shows the first screen to someone who already plays
   (async () => {
     const sent = /[?&]phone\b/.test(location.search) && guide.can; if (sent) { const id = /[?&]phone=([\w-]{20,40})/.exec(location.search)?.[1]; if (id && !store.get('started')) players.adopt({ id, from: today() }); } if (sent) history.replaceState(null, '', location.pathname); // from the guide, in another app's browser
-    if (sent) { await load(); guide.offer(justPlay); } else if (!again && (midRound || store.get('started') || account.me)) { await load(); if (guide.due && !midRound && store.get('join') === null && !lately() && !account.invite && !account.reset) guide.invite(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
-    friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); openFrom(sentTo); push.check(); asks.send(); rate.send(); if (store.get('started') && account.on !== false) news.start();
+    if (sent) { await load(); guide.offer(justPlay); } else if (!again && (midRound || store.get('started') || account.me)) { await load(); if (guide.due && !midRound && store.get('join') === null && crew.sent === null && !lately() && !account.invite && !account.reset) guide.invite(() => home()); else await home(); if (midRound) await open(last.id, false, last); } else { screen('start'); if (!app) count('landing_viewed'); if (!mineIds().size) lookAround(); await load(); if (rounds.length) $('guestNote').textContent = `Your ${rounds.length === 1 ? 'round is' : `${rounds.length} rounds are`} still on this device. Without an account, that’s the only copy.`; }
+    friends.arrive(); if (mineIds().size) leave(); await account.start(); account.arrive(); if (!account.invite && !account.reset) crew.arrive(); openFrom(sentTo); push.check(); asks.send(); rate.send(); if (store.get('started') && account.on !== false) news.start();
   })();
   offline(); brought = bring(); players.hello();
 }

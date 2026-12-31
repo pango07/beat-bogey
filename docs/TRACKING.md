@@ -34,7 +34,7 @@ PostHog's events also carry the browser, device type, screen size, the site you 
 | On every event | What |
 | --- | --- |
 | `place` | `browser`, `home_screen`, `facebook_app`, `instagram_app` or `other_app` |
-| `first_source`, `first_medium`, `first_campaign`, `first_ad` | What first brought this person, from the link's `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`. Without tags `first_source` is `friend` (a link to join a round), `facebook`, `instagram`, `search`, `other_site` or `direct`. `earlier_visit` was here before we kept this, and `unknown` is a home screen app that couldn't tell |
+| `first_source`, `first_medium`, `first_campaign`, `first_ad` | What first brought this person, from the link's `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`. Without tags `first_source` is `friend` (a link to join a round, or to be friends), `facebook`, `instagram`, `search`, `other_site` or `direct`. `earlier_visit` was here before we kept this, and `unknown` is a home screen app that couldn't tell |
 | `matched` | On the home screen only: whether it knows the browser visit it came from |
 
 Meta's carry whatever its own code adds: browser, screen size, its cookies, and the ad that was tapped.
@@ -63,7 +63,7 @@ It sends to the same PostHog project: it reads the token from this site's `/coun
 
 ## What never goes
 
-Your position, course names, scores, shots, clubs, names, emails, invite links, password links, and the codes and names of a round with friends. `ui/friends.ts` takes the code out of the address before anything is counted.
+Your position, course names, scores, shots, clubs, names, emails, invite links, password links, and the codes and names of a round with friends. `ui/friends.ts` and `ui/crew.ts` take the code out of the address before anything is counted.
 
 - `clean()` is the last stop before PostHog. An event or detail that isn't on its lists is dropped.
 - PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record two screens](#recordings) ourselves instead.

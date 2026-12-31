@@ -2,7 +2,7 @@
 // It all works on one phone with no signal. Once a round is shared the phones meet at server/party.ts, and each keeps the whole card.
 // They don't ask all the time, because that keeps the database awake: a phone sends when a score changes, which also brings back everyone
 // else's, looks once more a little later, and looks when somebody opens the scorecard. docs/FRIENDS.md has the sums.
-import { MOST, NAME, brief, change, clean, codeOf, fresh, holeSays, holeWon, holes as stretch, makeCode, merge, missing, neat, people, put, says, scoresOf, spaced, standing } from '../core/group.ts';
+import { MOST, NAME, brief, change, clean, codeOf, fresh, holeSays, holeWon, holes as stretch, isPutts, makeCode, merge, missing, neat, people, put, says, scoresOf, spaced, standing } from '../core/group.ts';
 import { called, mark } from '../core/bogey.ts';
 import { qr, path } from '../core/qr.ts';
 import { $, btn, el, over, scoreMark } from './bits.ts';
@@ -11,6 +11,7 @@ import { count } from './count.ts';
 const SOON = 1500, AGAIN = [40e3, 150e3], OPEN = 60e3, PLAYING = 600e3, WAITING = 15e3, SHOW = 300e3; // ms
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), random = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const list = (n: string[]) => (n.length < 3 ? n.join(' and ') : `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`);
 const isPhone = /iPhone|iPod/.test(navigator.userAgent);
 
 export class Friends {
@@ -18,10 +19,10 @@ export class Friends {
   /** io: { app, today(), newId(), api(path, body), changed(), me() the account's name,
    *  current(course) my round there today, fixed(course) pars I corrected, pars(group), course(id) once the list has loaded, get(course) saves it on this phone,
    *  mine(group, news) puts scores from another phone into my own round, setPars(group, pars), plan(course) the holes I picked there, setPlan(group, holes), news(group, text), play(course, joined), look(group) at an old one,
-   *  here() the course on screen, reading() the group whose card is open } */
+   *  here() the course on screen, reading() the group whose card is open, iphone() whether to offer the iPhone app, getApp() how to get it } */
   constructor(store, io) {
     this.store = store; this.io = io; this.all = store.get('groups', []); this.names = store.get('friends', []); this.box = null; this.busy = new Set();
-    const code = new URLSearchParams(location.search).get('join'); if (code !== null) { history.replaceState(null, '', location.pathname); store.set('join', codeOf(code) || ''); } // out of the address before anything counts the visit
+    const asked = new URLSearchParams(location.search), code = asked.get('join') ?? asked.get('putt'); if (code !== null) { history.replaceState(null, '', location.pathname); store.set('join', codeOf(code) || ''); } // out of the address before anything counts the visit
     $('friendsClose').onclick = () => $('friendsBox').close(); $('friendsBox').addEventListener('close', () => { this.tidy(); this.box = null; this.io.changed(); }); $('joinClose').onclick = () => $('joinBox').close();
     addEventListener('online', () => this.catchUp()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.catchUp(); });
     setInterval(() => this.tick(), 5e3);
@@ -171,8 +172,9 @@ export class Friends {
     this.looking = false; this.paintJoin();
   }
   paintJoin() {
-    const out = [], f = this.found; $('joinTitle').textContent = f ? 'Who are you?' : 'Join a friend’s round';
+    const out = [], f = this.found; $('joinTitle').textContent = f && isPutts(f.g) ? 'Putt against a friend' : f ? 'Who are you?' : 'Join a friend’s round';
     if (this.looking) out.push(el('p', { className: 'lead', textContent: this.getting ? 'Getting the course…' : 'Finding the round…' }));
+    else if (f && isPutts(f.g)) out.push(...this.putts(f));
     else if (f) {
       const P = people(f.g), pick = (id) => () => this.enter(id); out.push(el('p', { className: 'lead', textContent: f.c.name }), el('p', { className: 'fine', textContent: `With ${P.map((p) => p.name).join(', ')}` }));
       const free = P.filter((p) => P.find((x) => x.by === p.by) !== p), taken = P.filter((p) => !free.includes(p)); if (free.length) out.push(el('div', { className: 'stack' }, ...free.map((p) => btn(p.name, pick(p.id), 'bb-btn'))));
@@ -184,6 +186,12 @@ export class Friends {
       out.push(el('p', { textContent: 'Type the code on your friend’s phone. It’s under Play with friends.' }), c);
     }
     if (this.wrong) out.push(el('p', { className: 'bad', role: 'alert', textContent: this.wrong })); $('joinBody').replaceChildren(...out);
+  }
+  /** A putting game is played in the iPhone app, so here it only says so and hands over the code. */
+  private putts(f) {
+    const who = people(f.g).map((p) => p.name), out: any[] = [el('p', { className: 'lead', textContent: `${list(who)} ${who.length > 1 ? 'want' : 'wants'} to putt against you.` }), el('p', { textContent: `You stand an iPhone up at home, putt a real ball, and it rolls on the greens at ${f.c.name}. Fewest putts wins.` })];
+    if (this.io.iphone()) out.push(el('a', { className: 'bb-btn bb-btn-primary wide', href: `beatbogey://putt?putt=${f.code}`, textContent: 'I have the iPhone app' }), btn('Get the iPhone app', () => { $('joinBox').close(); this.io.getApp(); }, 'bb-btn wide'));
+    out.push(el('p', { className: 'hint' }, `${this.io.iphone() ? 'In' : 'It needs the Beat Bogey app on an iPhone. In'} the app, tap Simulator, Putting, Play friends, then Join with a code, and type `, el('b', { textContent: spaced(f.code) }))); return out;
   }
   /** On the card, as someone who's there or someone new. My own round picks up any scores a friend already kept for me. */
   async enter(id, name?) {

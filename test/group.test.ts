@@ -1,7 +1,7 @@
 // Playing with friends: the card phones share, and what the server does with it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOST, brief, change, clean, codeOf, flat, fresh, holeSays, holeWon, makeCode, merge, missing, neat, people, put, says, scoresOf, standing } from '../lib/core/group.ts';
+import { MOST, brief, change, clean, codeOf, flat, fresh, holeSays, holeWon, isPutts, makeCode, merge, missing, neat, people, put, says, scoresOf, standing } from '../lib/core/group.ts';
 import { qr } from '../lib/core/qr.ts';
 const now = 1798300000000, pars = Array(18).fill(4), courses = [{ id: 'oak-creek', pars }], copy = (x) => JSON.parse(JSON.stringify(x));
 const make = (...names) => { const g = { id: 'group-number-1', course: 'oak-creek', day: '2026-12-26', at: now, players: {}, scores: {} }; names.forEach((n, i) => change(g, `p-${n}`, { name: n, at: now + i, by: 'phone-a' }, now + i)); return g; };
@@ -33,6 +33,10 @@ test('what another phone sends is checked', () => {
   const bad = (f) => { const x = copy(g); f(x); return clean(x, courses, now); }; for (const f of [(x) => { x.course = 'nowhere'; }, (x) => { x.id = 'a b'; }, (x) => { x.day = 'today'; }, (x) => { x.at = 5; }, (x) => { x.players = {}; }, (x) => { x.players = 'x'; }]) assert.equal(bad(f), null, String(f));
   const x = bad((q) => { q.scores['p-Jo'] = { 1: [99, now], 2: [4], 3: ['4', now], 19: [4, now], 4: [5, now + 9e9], x: [1, now] }; q.players['p-Ann'].name = ' '; q.players['<b>'] = { name: 'x', at: 1, by: 'phone-a', t: 1 }; q.pars.v = [9]; }); assert.deepEqual(x.scores['p-Jo'], { 4: [5, now + 60e3] }, 'and nothing comes from the future'); assert.deepEqual(Object.keys(x.players), ['p-Jo']); assert.equal(x.pars, undefined);
   assert.equal(clean(null, courses, now), null); assert.equal(clean({ ...g, players: { __proto__: null, 'p-Jo': null } }, courses, now), null);
+});
+
+test('a putting game goes through as it is, and isn’t taken for a round', () => {
+  const g = make('Jo', 'Ann'); g.id = 'putt-1-482913-9-3-3-100-ab12cd34ef'; put(g, 'p-Jo', 4, 2, now); const ok = clean(copy(g), courses, now); assert.equal(flat(ok), flat(g)); assert.ok(isPutts(ok)); assert.ok(!isPutts(make('Jo')));
 });
 
 test('who leads, in words', () => {

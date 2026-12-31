@@ -52,9 +52,18 @@ The server keeps the names, the scores, the course, the day and a random number 
 
 On the phone: `gg.groups`, `gg.friends` and `gg.myname`, in [STORAGE.md](STORAGE.md).
 
+## Putting games
+
+The iPhone app plays putting games on this same card, with putts where the strokes go. The server and its tables don't know the difference. The card's id starts with `putt-` and holds what the game is, so every phone gets the same greens. `isPutts` in `lib/core/group.ts` tells them apart. The website can't play one: the link `/?putt=K7RM2P`, or the code typed under Join a friend's round, says what it is and offers the app.
+
 ## Friends with accounts
 
-Separate from the shared card above. Two signed-in players become friends when one types the other's code. After that each sees the rounds the other chose to show, and nothing else. `lib/core/friends.ts` holds the codes and notes, `server/friends.ts` the rest.
+Separate from the shared card above. Two signed-in players become friends when one opens the other's link, types their code, or picks a picture of it. After that each sees the rounds the other chose to show, and nothing else. `lib/core/friends.ts` holds the codes and notes, `server/friends.ts` the rest, and `lib/ui/crew.ts` the screens. The website can't show friends a round yet. Only the iPhone app asks.
+
+- **The link** is `/?friend=BGYK72KM`. On a phone with the iPhone app it opens the app, which adds them. Everywhere else it opens the website, which asks first: any page can send a browser to an address, so a link alone never makes a friend there. Without an account it waits until they have one (`gg.add`). The code comes out of the address before anything is counted.
+- **Which links open the app** is in `/.well-known/apple-app-site-association`, from the `APPLE_TEAM_ID` and `APPLE_APP_ID` settings. Only this one does, and a putting game's.
+- **On an iPhone without the app** a link opens the browser, never the copy on the Home Screen. That's fine here: the friend is on the account, so they show up in both once you're logged in.
+- **A picture** is read on the device by `lib/core/qrread.ts`, and never sent. iPhone browsers have nothing of their own for it.
 
 | Route | What it does |
 | --- | --- |
@@ -67,4 +76,5 @@ Separate from the shared card above. Two signed-in players become friends when o
 - A code is eight letters and numbers. More than 20 wrong ones an hour from one connection and it stops looking. A player can have 100 friends.
 - A round is shown when it has `share: true`. It can carry a `note` of up to 140 characters. Both travel with the round in `/api/sync`, and a round without `share` never leaves its owner's account.
 - The tables are `friend`, `friend_code` and `marker`. All three go when the account does.
+- An iPhone app can hear when a friend finishes a round or adds them. [How](DEPLOY.md#notifications-to-an-iphone-app).
 - Friends are asked for when somebody opens that screen, not in the background, so the database can still sleep.

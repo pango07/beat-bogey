@@ -7,7 +7,7 @@ type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number];
 const NOINDEX = [{ key: 'X-Robots-Tag', value: 'noindex' }];
 const ANYONE = [{ key: 'Access-Control-Allow-Origin', value: '*' }]; // so a recording of the first screen can be played back with its fonts and pictures: docs/TRACKING.md
 /** Links that belong to one person. */
-const PRIVATE = ['join', 'invite', 'reset', 'phone'];
+const PRIVATE = ['join', 'friend', 'invite', 'reset', 'phone'];
 
 /** The TestFlight link, and what's in the testers' build, for lib/core/beta.ts. Vercel's private copies show the invite without one, so it can be tried before it's real. */
 const BETA = { BETA_LINK: (process.env.TESTFLIGHT_LINK || '').trim(), BETA_HAS: (process.env.TESTFLIGHT_HAS || '').trim(), BETA_TEST: process.env.VERCEL_ENV === 'preview' || process.env.TRY_BETA === '1' ? '1' : '' };

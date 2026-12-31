@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { baseURL } from './auth.ts';
 import { q } from './db.ts';
 import { newKeys, send, subscription } from './webpush.ts';
+import { mail, settings, token } from './apple.ts';
 
 const DAY = 86400e3, ID = /^[\w-]{20,40}$/, iso = (d) => d.split('-').map((x) => x.padStart(2, '0')).join('-'), whole = (n, most) => (Number.isInteger(n) && n > 0 ? Math.min(n, most) : 0);
 
@@ -82,13 +83,15 @@ export async function newAccount(name) {
 }
 /** To every phone where the owner switched this kind on. */
 async function tell(kind, message) {
-  const to = await q(`select p.*, u.id as owner from push p join "user" u on u.id = p.user_id and u.role = 'owner' where $1 = any(p.kinds)`, [kind]); if (!to.length) return;
-  const n = await unseen({ id: to[0].owner }); await deliver(to, { ...message, tag: kind, open: 'growth', badge: n.players + n.accounts });
+  const mine = (table) => q(`select p.*, u.id as owner from ${table} p join "user" u on u.id = p.user_id and u.role = 'owner' where $1 = any(p.kinds)`, [kind]), [to, phones] = await Promise.all([mine('push'), mine('phone')]), m = { ...message, tag: kind, open: 'growth' };
+  if (to.length) { const n = await unseen({ id: to[0].owner }); await deliver(to, { ...m, badge: n.players + n.accounts }); } await ring(phones, m);
 }
 
 /* ---------- phones ---------- */
 /** What can be switched on for a phone, and who may. */
 const KINDS = { player: 'owner', account: 'owner', news: 'anyone' };
+/** The same for the iPhone app, which has friends too. Those need an account. */
+const RINGS = { ...KINDS, friends: 'member' };
 /** This copy's own pair of keys, made the first time they're needed. */
 let mine; const keys = () => (mine ||= (async () => { const k = newKeys(); await q(`insert into secret values ('push', $1) on conflict do nothing`, [JSON.stringify(k)]); return JSON.parse((await q(`select value from secret where name = 'push'`))[0].value); })().catch((e) => { mine = null; throw e; }));
 export const pushKey = async () => (await keys()).pub;
@@ -107,4 +110,18 @@ export async function setPush(u, body, request) {
   await q('insert into push (endpoint, p256dh, auth, kinds, user_id, home) values ($1,$2,$3,$4,$5,$6) on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, kinds = excluded.kinds, user_id = excluded.user_id, home = excluded.home', [s.endpoint, s.p256dh, s.auth, kinds, who, home]);
   if (who && !had?.kinds.some((k) => KINDS[k] === 'owner')) return { kinds, sent: await deliver([{ ...s, home }], { title: 'Alerts are on', body: 'This is where new players show up.', tag: 'player', open: 'growth' }) === 1 };
   return { kinds };
+}
+
+/* ---------- the iPhone app ---------- */
+/** Sends to iPhones with the app, and forgets the ones that turned it off or took the app away. Says how many took it. */
+export async function ring(phones, message, more?) {
+  if (!phones.length) return 0; const { took, gone } = await mail(phones, message, more);
+  if (gone.length) await q('delete from phone where token = any($1)', [gone]); return took;
+}
+/** Switches kinds on or off for one iPhone. The list it sends is the whole list, so an empty one forgets the phone. Someone who isn't signed in only gets the news. */
+export async function setPhone(u, body, request) {
+  const t = token(body.token), may = { anyone: true, member: !!u, owner: u?.role === 'owner' }, kinds = (Array.isArray(body.kinds) ? body.kinds : []).filter((k, i, all) => Object.hasOwn(RINGS, k) && all.indexOf(k) === i && may[RINGS[k]]); if (!t) return null;
+  if (!kinds.length) { await q('delete from phone where token = $1', [t]); return { kinds, ready: !!settings() }; } if (!(await allow(request, 'phone', 40))) return null;
+  await q('insert into phone (token, kinds, user_id, test) values ($1,$2,$3,$4) on conflict (token) do update set kinds = excluded.kinds, user_id = excluded.user_id, test = excluded.test', [t, kinds, kinds.some((k) => RINGS[k] !== 'anyone') ? u.id : null, body.test === true]);
+  return { kinds, ready: !!settings() };
 }
