@@ -87,10 +87,30 @@ test('the home screen app takes over the browser’s number, unless it has one o
 }));
 
 test('the app only counts events and details that are listed, and the docs list them all', async () => {
-  const { EVENTS } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), used = new Set();
+  const { EVENTS } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), used = new Set(['feature_used']); // features have their own test
   for (const [name, own] of Object.entries(EVENTS)) for (const taken of ['at', 'late']) assert.ok(!own.includes(taken), `${name}: ${taken} already says when it happened`);
   for (const f of readdirSync(root + 'lib/ui').filter((x) => x !== 'count.ts')) for (const m of readFileSync(`${root}lib/ui/${f}`, 'utf8').matchAll(/\bcount\('([$\w]+)'(?:, \{ ([^}]*) \})?\)/g)) { used.add(m[1]); assert.ok(EVENTS[m[1]], `${f} counts ${m[1]}, which isn’t listed`); for (const k of (m[2] || '').split(', ').filter(Boolean)) assert.ok(EVENTS[m[1]].includes(k.split(':')[0]), `${f}: ${m[1]} can’t carry ${k}`); }
   assert.deepEqual([...used].sort(), Object.keys(EVENTS).sort()); for (const e of used) assert.ok(docs.includes(`\`${e}\``), `docs/TRACKING.md is missing ${e}`);
+});
+
+test('every feature is counted somewhere, the docs list them all, and only their names go out', async () => {
+  const { FEATURES, clean, used, kept } = await browser(), docs = readFileSync(root + 'docs/TRACKING.md', 'utf8'), app = readFileSync(root + 'lib/ui/app.ts', 'utf8'), found = new Set();
+  for (const f of readdirSync(root + 'lib/ui')) for (const m of readFileSync(`${root}lib/ui/${f}`, 'utf8').matchAll(/\bused\('(\w+)'\)/g)) found.add(m[1]);
+  for (const [list, name] of [[/const OPENS = \{(.*)\};/, /: '(\w+)'/g], [/const TAPS = \[(.*)\];/, /'(\w+)'\]/g]] as const) for (const m of list.exec(app)[1].matchAll(name)) found.add(m[1]);
+  assert.deepEqual([...found].sort(), [...FEATURES].sort()); for (const f of FEATURES) { assert.match(f, /^[a-z_]{1,20}$/); assert.ok(docs.includes(`\`${f}\``), `docs/TRACKING.md is missing ${f}`); }
+  assert.deepEqual(Object.entries(clean(sent('feature_used', { feature: 'record_shot', yards: 214, course: 'Oak Creek', score: 4 })).properties).filter(([k]) => !/^(\$|place|first_)/.test(k)), [['feature', 'record_shot']]);
+  for (const feature of [undefined, 'oak_creek', 'Record shot', 7, { a: 1 }]) assert.equal(clean(sent('feature_used', { feature })), null, String(feature));
+  for (let i = 0; i < 90; i++) used('record_shot'); used('wind'); assert.deepEqual(JSON.parse(kept['gg.later']).map((e) => e.details.feature), ['record_shot', 'wind'], 'how many shots stays here');
+});
+
+test('using something again counts after ten minutes, and not at all after a no', async () => {
+  const b = await browser(), real = Date.now, uses = () => JSON.parse(b.kept['gg.later'] || '[]').length; let ahead = 0; Date.now = () => real() + ahead;
+  try { b.used('aim_dot'); ahead = 9 * 60e3; b.used('aim_dot'); assert.equal(uses(), 1); ahead = 11 * 60e3; b.used('aim_dot'); assert.equal(uses(), 2); b.choose({ analytics: false, ads: true }); b.used('wind'); assert.equal(uses(), 0); assert.equal(b.clean(sent('feature_used', { feature: 'wind' })), null); } finally { Date.now = real; }
+});
+
+test('a long round with no signal keeps its start, whatever got used on the way', async () => {
+  const b = await browser(), names = () => JSON.parse(b.kept['gg.later']).map((e) => e.name); b.count('round_started', { holes: 18 }); for (let i = 0; i < 200; i++) b.count('feature_used', { feature: 'record_shot' }); b.count('round_finished', { holes: 18, played: 18 });
+  assert.equal(names().length, 152); assert.equal(names()[0], 'round_started'); assert.equal(names().at(-1), 'round_finished');
 });
 
 test('IDs come from settings, and only a real build uses them', () => {

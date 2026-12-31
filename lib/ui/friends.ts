@@ -6,7 +6,7 @@ import { MOST, NAME, brief, change, clean, codeOf, fresh, holeSays, holeWon, hol
 import { called, mark } from '../core/bogey.ts';
 import { qr, path } from '../core/qr.ts';
 import { $, btn, el, over, scoreMark } from './bits.ts';
-import { count } from './count.ts';
+import { count, used } from './count.ts';
 
 const SOON = 1500, AGAIN = [40e3, 150e3], OPEN = 60e3, PLAYING = 600e3, WAITING = 15e3, SHOW = 300e3; // ms
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), random = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -130,7 +130,7 @@ export class Friends {
   repaint() { if (this.box && $('friendsBox').open && !['INPUT'].includes(document.activeElement?.tagName)) this.paint(); this.redo?.(); }
   add(name) {
     const g = this.box, n = neat(name); if (!n) return; if (people(g).length >= MOST) { this.note = `That’s as many as fit, ${MOST} players.`; return this.paint(); } const now = Date.now(); change(g, this.io.newId().slice(0, 8), { name: n, at: now, by: g.dev }, now);
-    this.names = [n, ...this.names.filter((x) => x.toLowerCase() !== n.toLowerCase())].slice(0, 12); this.store.set('friends', this.names); this.note = ''; if (people(g).length === 2 && !g.code) count('friends_added'); this.changed(g); this.paint();
+    this.names = [n, ...this.names.filter((x) => x.toLowerCase() !== n.toLowerCase())].slice(0, 12); this.store.set('friends', this.names); this.note = ''; if (people(g).length === 2 && !g.code) count('friends_added'); used('friend_round'); this.changed(g); this.paint();
   }
   remove(p) { if (this.sure !== p.id) { this.sure = p.id; return this.paint(); } this.sure = null; change(this.box, p.id, { gone: true }, Date.now()); this.changed(this.box); this.paint(); }
   paint() {
@@ -159,7 +159,7 @@ export class Friends {
       btn(navigator.share ? 'Send the link' : 'Copy the link', async (e) => { try { if (navigator.share) await navigator.share({ text: 'Play this round with me on Beat Bogey', url }); else { await navigator.clipboard.writeText(url); e.target.textContent = 'Copied'; } } catch { /* closed */ } }, 'bb-btn wide'), el('p', { className: 'fine', textContent: `${this.state(g)}. Names and scores are shared for a week, with anyone who has the code.` }));
     return box;
   }
-  async share(g) { this.asking = false; change(g, g.me, { name: this.myName() }, Date.now()); g.code = makeCode(random); g.made = false; g.missed = 0; this.shown = Date.now(); this.keep(); this.paint(); if (await this.sync(g)) count('friends_shared'); this.paint(); }
+  async share(g) { this.asking = false; change(g, g.me, { name: this.myName() }, Date.now()); g.code = makeCode(random); g.made = false; g.missed = 0; this.shown = Date.now(); this.keep(); this.paint(); used('friend_round'); if (await this.sync(g)) count('friends_shared'); this.paint(); }
 
   /* ---------- joining ---------- */
   /** Came in on a friend's link, now or before it went on the home screen. */
@@ -200,7 +200,7 @@ export class Friends {
     change(g, me, id ? { by: dev } : { name, at: now, by: dev }, now); if (id) this.store.set('myname', g.players[id].name); if (r) { g.round = r.id; for (const [h, v] of Object.entries(r.scores)) if (!g.scores[me]?.[h]) put(g, me, h, v, r.edited); }
     for (const x of this.all) if (x.course === g.course && x.day === g.day && !x.done) { x.done = true; delete x.round; } this.all.push(g); // one card at a time
     const have = Object.entries(scoresOf(g, me)).map(([h, v]) => ({ id: me, hole: +h, strokes: v })); if (have.length) this.io.mine(g, have); if (g.day !== this.io.today()) g.done = true; else if (g.plan) this.io.setPlan(g, g.plan);
-    this.names = [...new Set([...people(g, me).filter((p) => p.id !== me).map((p) => p.name), ...this.names])].slice(0, 12); this.store.set('friends', this.names); this.looking = this.getting = false; this.changed(g); this.sync(g); count('friends_joined'); $('joinBox').close(); this.into(g);
+    this.names = [...new Set([...people(g, me).filter((p) => p.id !== me).map((p) => p.name), ...this.names])].slice(0, 12); this.store.set('friends', this.names); this.looking = this.getting = false; this.changed(g); this.sync(g); count('friends_joined'); used('friend_round'); $('joinBox').close(); this.into(g);
   }
   into(g) { if (g.day === this.io.today() && !g.done) this.io.play(g.course, true); else this.io.look(g); }
 }

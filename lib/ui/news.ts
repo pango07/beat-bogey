@@ -2,6 +2,7 @@
 // a phone can have them as notifications. gg.news: { list, seen: the time of the newest one closed, off: 1 when they don't want them on Play }.
 import { $, el, btn } from './bits.ts';
 import { Push } from './push.ts';
+import { used } from './count.ts';
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'the link'; } };
 const link = (m) => m.link && el('a', { className: 'bb-btn', href: m.link, target: '_blank', rel: 'noopener', textContent: `Go to ${host(m.link)}` });
 
@@ -19,7 +20,7 @@ export class News {
       box.replaceChildren(el('p', { className: 'bb-label', textContent: 'From Beat Bogey' }), el('h2', { className: 'bb-h2', textContent: m.title }), el('p', { className: 'words', textContent: m.body }), el('div', { className: 'row' }, link(m), btn('Got it', close, 'bb-btn')), ring); if (ring) p.warm().catch(() => { /* it says so when it's tapped */ }); }
     if (!$('home').hidden && !$('tabPlay').hidden) this.io.saw(m.id);
   }
-  set(on) { return this.io.push.set(['news'], on); }
+  set(on) { return this.io.push.set(['news'], on).then((r) => { if (on) used('notifications_on'); return r; }); }
   open() { this.note = ''; this.paint(); if (!this.box.open) this.box.showModal(); this.io.push.warm().catch(() => {}); this.start().then(() => { this.paint(); for (const m of this.d.list.slice(0, 1)) this.io.saw(m.id); if (this.d.list[0]) { this.d.seen = Math.max(this.d.seen, this.d.list[0].at); this.keep(); this.paintCard(); } }); }
   paint() {
     const p = this.io.push, why = p.block, bell = el('input', { type: 'checkbox', checked: p.kinds.includes('news'), disabled: !!why, onchange: async () => { this.note = ''; try { await this.set(bell.checked); } catch (e) { this.note = e.message || 'No signal. Try again when you have one.'; } this.paint(); } }), card = el('input', { type: 'checkbox', checked: !this.d.off, onchange: () => { this.d.off = card.checked ? undefined : 1; this.keep(); this.paintCard(); } });

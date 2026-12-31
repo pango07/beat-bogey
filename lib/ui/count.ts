@@ -17,8 +17,13 @@ export const EVENTS = {
   landing_viewed: [], start_chosen: ['choice'], account_created: [], $screen: ['$screen_name'],
   guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['step'], guide_left: ['step'], beta_chosen: ['choice'], beta_step: ['step'], beta_opened: [], app_installed: [],
   course_picked: ['holes', 'kind'], course_saved: ['holes', 'kind'], play_opened: ['practice'], round_started: ['holes'], holes_scored: ['holes', 'played'], round_finished: ['holes', 'played'],
-  friends_added: [], friends_shared: [], friends_joined: [],
+  friends_added: [], friends_shared: [], friends_joined: [], feature_used: ['feature'],
 };
+/** Every feature that gets counted, by name only. docs/TRACKING.md says what counts as using each one. */
+export const FEATURES = ['record_shot', 'score_entry', 'club_pick', 'shot_details', 'view_change', 'flyover', 'aim_dot', 'call_shot', 'green_slope', 'pins', 'wind', 'tees', 'game_plan', 'tournament_mode', 'round_setup', 'practice', 'number_holes',
+  'my_shots', 'my_clubs', 'round_recap', 'hitting_stats', 'shot_spread', 'handicap', 'leaderboard', 'friend_round', 'friend_add', 'offline_course', 'course_request', 'rate_round', 'notifications_on'];
+/** Using one again within ten minutes is the same use. Without that, the count for Record shot would come close to being your score. */
+const SAME = 10 * 60e3;
 /** These happen as someone goes, so they're sent that moment instead of with the next few. */
 const GOING = ['guide_left', 'guide_moved', 'beta_step', 'beta_opened'];
 /** The four that go to Meta, with no details. */
@@ -32,7 +37,8 @@ const plain = (v) => typeof v === 'boolean' || Number.isFinite(v) || (typeof v =
 export function clean(e) {
   if (e?.event === '$snapshot') return tape && taping() ? recording(e) : null;
   if (!e || !on('analytics') || !(e.event in EVENTS || e.event === '$pageview' || e.event === '$pageleave')) return null;
-  const p = e.properties || {}, own = EVENTS[e.event] || [], late = p.late === true, out: Record<string, any> = { $current_url: location.origin + location.pathname };
+  const p = e.properties || {}; if (e.event === 'feature_used' && !FEATURES.includes(p.feature)) return null;
+  const own = EVENTS[e.event] || [], late = p.late === true, out: Record<string, any> = { $current_url: location.origin + location.pathname };
   for (const k of KEEP) if (['string', 'number', 'boolean'].includes(typeof p[k]) && !(late && /^\$(session_id|window_id|pageview_id|time)$/.test(k))) out[k] = k.startsWith('utm_') ? String(p[k]).replace(/[^\w .-]/g, '').slice(0, 80) : p[k];
   for (const k of own) if (plain(p[k])) out[k] = p[k];
   Object.assign(out, about(late)); if (late) out.late = true; if (p.$referring_domain) out.$referrer = p.$referring_domain === '$direct' ? '$direct' : `https://${p.$referring_domain}/`;
@@ -123,7 +129,9 @@ function ask() {
 
 let ids = null, hog = null, frame = null, box = null, asked = null;
 const waiting = () => { try { return JSON.parse(read(LATER)) || []; } catch { return []; } };
-const keep = (list) => { try { if (list.length) localStorage.setItem(LATER, JSON.stringify(list.slice(-50))); else localStorage.removeItem(LATER); } catch { /* private browsing */ } };
+/** The last 50, and next to them the last 150 features used, so a long round with no signal doesn't push out that it was started. */
+const room = (list) => { const used = (e) => e.name === 'feature_used', out = new Set([...list.filter(used).slice(0, -150), ...list.filter((e) => !used(e)).slice(0, -50)]); return out.size ? list.filter((e) => !out.has(e)) : list; };
+const keep = (list) => { try { if (list.length) localStorage.setItem(LATER, JSON.stringify(room(list))); else localStorage.removeItem(LATER); } catch { /* private browsing */ } };
 
 /** Rounds get finished where there's no signal, so an event waits on the device until there is one. */
 let ear = null; /** Tells ui/players.ts what happened, by name only. */ export const listen = (f) => { ear = f; };
@@ -132,12 +140,15 @@ export function count(name, details = {}) {
   if ((test && !asked) || !(name in EVENTS) || !(on('analytics') || (META[name] && on('ads')))) return;
   keep([...waiting(), { name, details, at: Date.now() }]); flush();
 }
+/** Somebody used a feature on purpose. Not for what shows or runs by itself. */
+export function used(feature) { const now = Date.now(); if (now - (last[feature] || 0) < SAME) return; last[feature] = now; count('feature_used', { feature }); }
+const last: Record<string, number> = {};
 function flush() {
   if (!ids || navigator.onLine === false) return; if (!(ids.posthog && on('analytics')) && !(ids.meta && on('ads'))) return keep([]);
   if (ids.posthog && on('analytics') && !hog) return; const list = waiting(); keep([]);
   for (const { name, details, at } of list) {
     const late = at < arrived || Date.now() - at > 60e3; // a day-old round finished isn't part of this visit
-    if (on('analytics')) hog?.capture(name, { ...details, late, at }, GOING.includes(name) ? { send_instantly: true, transport: 'sendBeacon' } : undefined); if (!late) toMeta(name, details);
+    if (on('analytics')) hog?.capture(name, { ...details, late, at }, GOING.includes(name) ? { send_instantly: true, transport: 'sendBeacon' } : late ? { skip_client_rate_limiting: true } : undefined); if (!late) toMeta(name, details);
   }
 }
 

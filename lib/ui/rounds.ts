@@ -4,7 +4,7 @@ import { tally } from '../core/rounds.ts';
 import { match, tell, mark } from '../core/bogey.ts';
 import { half, NINES, part, span } from '../core/setup.ts';
 import { due, shown } from '../core/nudge.ts';
-import { count } from './count.ts';
+import { count, used } from './count.ts';
 import { handicap, show, teeOk, counted, NEEDS, METHOD } from '../core/handicap.ts';
 
 const strokes = (r) => Object.values(r.scores).reduce((a, b) => a + b, 0);
@@ -29,7 +29,7 @@ export class Rounds {
     $('roundsNote').textContent = a.me ? a.state() : list.length ? 'Only on this device. Create an account to keep them safe.' : '';
     $('roundsList').replaceChildren(...(list.length ? list.map((r) => {
       const c = this.io.course(r.course, r), t = c ? tally(r.scores, c.pars) : null, live = this.live(r), res = h.results[r.id];
-      return el('li', {}, el('button', { onclick: () => this.open(r) }, el('b', { textContent: c?.name || this.io.gone(r.course)?.name || 'A course that left the library' }), el('small', { textContent: `${dayName(r)}. ${live && t ? `Through ${t.thru}. ` : t && part(r, c.pars.length) ? `${cap(part(r, c.pars.length))}. ` : ''}${t ? tell({ ...match(r.scores, c.pars), over: !live }) : ''}${res && h.used.has(r.id) ? '. Counts' : r.skip ? '. Not in your handicap' : ''}` }), this.io.friends().withWhom(r) && el('small', { textContent: this.io.friends().withWhom(r) }), el('span', { className: 'end num' }, String(t?.total ?? strokes(r)), t && el('small', { textContent: over(t.over) }))));
+      return el('li', {}, el('button', { onclick: () => { if (!live) used('round_recap'); this.open(r); } }, el('b', { textContent: c?.name || this.io.gone(r.course)?.name || 'A course that left the library' }), el('small', { textContent: `${dayName(r)}. ${live && t ? `Through ${t.thru}. ` : t && part(r, c.pars.length) ? `${cap(part(r, c.pars.length))}. ` : ''}${t ? tell({ ...match(r.scores, c.pars), over: !live }) : ''}${res && h.used.has(r.id) ? '. Counts' : r.skip ? '. Not in your handicap' : ''}` }), this.io.friends().withWhom(r) && el('small', { textContent: this.io.friends().withWhom(r) }), el('span', { className: 'end num' }, String(t?.total ?? strokes(r)), t && el('small', { textContent: over(t.over) }))));
     }) : [el('p', { className: 'lead', textContent: 'No rounds yet. Your scores show up here as you play.' })]));
   }
   how(h) { return `Your best ${h.best} of the last ${h.of}.`; }
