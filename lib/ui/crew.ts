@@ -4,6 +4,7 @@ import { friendCode } from '../core/friends.ts';
 import { path, qr } from '../core/qr.ts';
 import { tally } from '../core/rounds.ts';
 import { $, btn, el, over } from './bits.ts';
+import { used } from './count.ts';
 
 type Friend = { id: string; name: string };
 type Round = { id: string; user: string; name: string; pars: number[]; scores: Record<string, number>; done?: boolean; at: number };
@@ -70,7 +71,7 @@ export class Crew {
   private open() { this.note = this.said = this.typed = ''; this.paintBox(); if (!$('friendBox').open) $('friendBox').showModal(); this.load(); }
   private async add(code: string) {
     this.busy = true; this.note = this.said = ''; this.paintBox();
-    try { const { friend } = await this.io.api('/friends/add', { code }); this.said = `You and ${friend.name} are friends`; this.typed = ''; this.wait(null); await this.load(0); } catch (e) { this.note = e.status ? e.message : 'No signal. Try again when you have one.'; if (e.status && e.status !== 401) this.wait(null); }
+    try { const { friend } = await this.io.api('/friends/add', { code }); used('friend_add'); this.said = `You and ${friend.name} are friends`; this.typed = ''; this.wait(null); await this.load(0); } catch (e) { this.note = e.status ? e.message : 'No signal. Try again when you have one.'; if (e.status && e.status !== 401) this.wait(null); }
     this.busy = false; this.paintBox(); $('friendTitle').focus();
   }
   private type(text: string) { this.typed = text; const code = codeIn(text); if (code) return this.add(code); this.note = 'A friend code is 8 letters and numbers.'; this.said = ''; this.paintBox(); }

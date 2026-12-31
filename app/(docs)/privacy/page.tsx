@@ -11,7 +11,7 @@ export default function Privacy() {
   return (
     <>
       <h1>Privacy</h1>
-      <p className="fine">In effect from December 29, 2026</p>
+      <p className="fine">In effect from December 31, 2026</p>
       <p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you <a href="#choices">switch that off</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
       <p>Using the iPhone app? <a href="#iphone">Here’s what’s different</a>.</p>
       <h2>Without an account</h2>
@@ -63,7 +63,7 @@ export default function Privacy() {
       <p>We’d also hand over what the law makes us hand over.</p>
       <h2 id="iphone">The iPhone app</h2>
       <p>The iPhone app has no ads, no cookies, and nothing from Meta. It never records your screen. The parts of this page about recordings, advertising and cookies are about the website.</p>
-      <p id="iphone-count"><b>Counting, only if you say yes.</b> The app asks once if it may count how it gets used. Until you say yes it counts nothing, and it works the same if you say no. If you say yes, PostHog gets a note when someone opens the app or one of its main screens, makes an account, gets a course, starts practice, the simulator, the range or putting, starts a round, gets to 9 or 18 holes, finishes, adds a friend, or shares or joins a round’s card.</p>
+      <p id="iphone-count"><b>Counting, only if you say yes.</b> The app asks once if it may count how it gets used. Until you say yes it counts nothing, and it works the same if you say no. If you say yes, PostHog gets a note when someone opens the app or one of its screens, makes an account, gets a course, starts practice, the simulator, the range or putting, starts a round, gets to 9 or 18 holes, finishes, adds a friend, shares or joins a round’s card, or uses one of the app’s features: only which one, never how it came out.</p>
       <p>With each note go a random number for your phone, the version of the app and of iOS, and which ad or link brought you, if we know. If you open the app with the button on our website, the website’s own number and that ad or link come along, so a visit and a round count as one person. We ask PostHog not to keep your internet address or work out where you are. It never gets your name, email, scores, shots, position or which course. The number isn’t tied to your account, and none of it goes to Meta or is used to show you ads.</p>
       <p>To change your mind, open You, then Settings, and use “Count how I use the app”. Off stops it right away and throws away the number on your phone. It can’t take back what was counted before. Versions of the app before this one don’t ask, and count nothing.</p>
       <p><b>While it’s a beta,</b> it comes through TestFlight, Apple’s app. Apple tells us that someone joined, how often the app gets opened, and when it crashes. If you send feedback from TestFlight, we get what you put in it.</p>
@@ -87,6 +87,7 @@ export default function Privacy() {
         <li>gets a course, opens one, or starts practice</li>
         <li>starts a round, gets to 9 or 18 holes, or finishes</li>
         <li>adds a friend to a round, shares one or joins one</li>
+        <li>uses one of the app’s features, like Record a shot, the green slopes or the wind. Only which feature, at most once every ten minutes for each, and never how it came out</li>
         <li>sees how to put the app on their home screen, or an invite to try our iPhone app, and whether they do it, skip it or leave</li>
       </ul>
       <p>It doesn’t note which course, your scores, your shots, your GPS position, your name, your friends’ names or your email. If you have no signal, the note waits on your device and goes later.</p>

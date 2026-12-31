@@ -8,7 +8,7 @@ import { still } from '../core/library.ts';
 const HOUR = 3600e3, ODD = 'That email doesn’t look right.', MAILBOX = { type: 'email', inputMode: 'email', autocomplete: 'email', maxLength: 254, placeholder: 'name@example.com' };
 export class Requests {
   declare box: any; declare busy: any; declare d: any; declare done: any; declare full: any; declare io: any; declare made: any; declare met: any; declare note: any; declare stuck: any; declare timer: any; declare tried: any; declare v: any; declare writing: any;
-  /** io: { store, newId(), api(path, body), on(), courses(), wait(), saved(id), get(course), row(course, how), away(course), changed(), tells(): can the server send mail, email(): the account's */
+  /** io: { store, newId(), api(path, body), on(), courses(), wait(), saved(id), get(course), row(course, how), away(course), changed(), asked() one more, tells(): can the server send mail, email(): the account's */
   constructor(io) {
     this.io = io; this.d = { id: '', list: [], ...io.store.get('asks', {}) }; this.box = $('askBox'); $('askClose').onclick = () => this.box.close(); this.full = false;
     addEventListener('online', () => this.send()); document.addEventListener('visibilitychange', () => this.send());
@@ -20,7 +20,7 @@ export class Requests {
 
   add({ name, city, lat, lon }) {
     if (this.find({ name, city })) return true; this.tidy(); this.full = this.d.list.length >= MOST; if (this.full) { this.io.changed(); return false; }
-    this.d.id ||= this.io.newId(); this.d.list = [...this.d.list, { name, city, ...(Number.isFinite(lat) && { lat, lon }), at: Date.now() }]; $('askSay').textContent = `Requested ${name}`; this.changed(); return true;
+    this.d.id ||= this.io.newId(); this.d.list = [...this.d.list, { name, city, ...(Number.isFinite(lat) && { lat, lon }), at: Date.now() }]; $('askSay').textContent = `Requested ${name}`; this.io.asked?.(); this.changed(); return true;
   }
   undo(r) { const k = keyOf(r); this.d.list = this.d.list.filter((a) => keyOf(a) !== k); this.tidy(); this.full = false; $('askSay').textContent = `Took back ${r.name}`; this.changed(); }
   changed() { this.soon(); this.io.changed(); }

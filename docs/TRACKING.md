@@ -27,6 +27,7 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `friends_added` | Someone adds the first friend to a round, to keep their score on this phone. Never who, or how many | | |
 | `friends_shared` | A round gets its code, so friends can join it. Never the code | | |
 | `friends_joined` | Someone joins a friend's round | | |
+| `feature_used` | Someone uses a feature on purpose. [Which ones](#features) | `feature`: its name, and nothing else | |
 | `app_installed` | It's put on a home screen. On an iPhone, the first time it opens from there | | |
 
 PostHog's events also carry the browser, device type, screen size, the site you came from and any `utm_` tags. We add:
@@ -38,6 +39,49 @@ PostHog's events also carry the browser, device type, screen size, the site you 
 | `matched` | On the home screen only: whether it knows the browser visit it came from |
 
 Meta's carry whatever its own code adds: browser, screen size, its cookies, and the ad that was tapped.
+
+## Features
+
+`feature_used` says that somebody used a feature, by name. It's for what people do on purpose, not for what shows or runs by itself, and it never says how it came out.
+
+**Using the same one again within ten minutes is the same use**, until the app is opened anew. A hole takes longer than that, so a feature counts about once a hole. Without it, the number of `record_shot` in a round would come close to being the score, and that stays on the device.
+
+| `feature` | Counts when they |
+| --- | --- |
+| `record_shot` | Record a shot at their ball, on a hole or from Home |
+| `score_entry` | Put in or change a score, theirs or a friend's |
+| `club_pick` | Pick a club, for the shot ahead or to say which one they hit |
+| `shot_details` | Tap the yardages, to see what the hill, the wind and the hazards do |
+| `view_change` | Switch between Tabletop, Behind the ball and Yardage book, or look from above |
+| `flyover` | Fly the hole |
+| `aim_dot` | Tap or drag a spot on the hole, for the yards to it |
+| `call_shot` | Call a shot before they hit it |
+| `green_slope` | Open a green that has slopes, or move the ball on it |
+| `pins` | Drag the pin to where it is today |
+| `wind` | Open the wind |
+| `tees` | Pick their tees, or put a tee's yards right |
+| `game_plan` | Open the game plan |
+| `tournament_mode` | Turn it on |
+| `round_setup` | Change something on the setup screen: the holes, where they start, what to keep |
+| `practice` | Start a practice round |
+| `number_holes` | Tap a green to say which hole it is, on a course the map doesn't number |
+| `my_shots` | Open the shots on a hole |
+| `my_clubs` | Type in how far they hit a club |
+| `round_recap` | Open a finished round. At the end of a round it comes up by itself, and that doesn't count |
+| `hitting_stats` | Open How far you hit it |
+| `shot_spread` | Open Where your tee shots go |
+| `handicap` | Open the handicap estimate |
+| `leaderboard` | Pick a course or a list on the leaderboard, logged in |
+| `friend_round` | Add a friend to a round, share one or join one |
+| `friend_add` | Become friends with someone, with accounts |
+| `offline_course` | Get a course, to play with no signal |
+| `course_request` | Request a course |
+| `rate_round` | Answer how the app was |
+| `notifications_on` | Turn on news notifications |
+
+Going by what you really hit isn't here, because it's on from the start and works by itself.
+
+To add one, put its name in `FEATURES` in `count.ts`, call `used('name')` where it happens, and add it above. Box and button lists in `app.ts` (`OPENS`, `TAPS`) cover the ones that are only a tap. `npm test` checks that all three agree.
 
 ## One person, from the ad to the round
 
@@ -57,13 +101,13 @@ Nothing is handed over with Analytics off or outside the US.
 It sends to the same PostHog project: it reads the token from this site's `/count.json`. Every event has `place` `iphone_app`, `$app_version`, and the same `first_` details, so one funnel can go from `landing_viewed` to `round_finished`. For someone's first time in the app, use `app_opened` with `place` `iphone_app`.
 
 - **It asks first.** Nothing is counted until someone says yes, and the switch is under You, Settings. The website starts on, the app starts off.
-- **Events:** `app_installed` (the first yes), `app_opened`, `$screen`, `account_created`, `course_picked`, `course_saved`, `play_opened` (`kind`: `round`, `practice`, `simulator` or `range`), `round_started`, `holes_scored`, `round_finished`, `friend_added`, `friends_shared`, `friends_joined`.
+- **Events:** `app_installed` (the first yes), `app_opened`, `$screen`, `account_created`, `course_picked`, `course_saved`, `play_opened` (`kind`: `round`, `practice`, `simulator` or `range`), `round_started`, `holes_scored`, `round_finished`, `friend_added`, `friends_shared`, `friends_joined`. Newer versions also send `feature_used`, with the same names and the same ten minutes.
 - **Never:** Meta, recordings, or our own count of players. It tells PostHog not to keep the internet address or look up a place.
 - **Not Apple's "tracking":** it uses no advertising ID and shares nothing with an ad company. Sending any of it to Meta would change that: it needs Apple's own permission prompt and new privacy answers first.
 
 ## What never goes
 
-Your position, course names, scores, shots, clubs, names, emails, invite links, password links, and the codes and names of a round with friends. `ui/friends.ts` and `ui/crew.ts` take the code out of the address before anything is counted.
+Your position, course names, scores, shots (where from, how far, how many), clubs, names, emails, invite links, password links, and the codes and names of a round with friends. `ui/friends.ts` and `ui/crew.ts` take the code out of the address before anything is counted.
 
 - `clean()` is the last stop before PostHog. An event or detail that isn't on its lists is dropped.
 - PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record two screens](#recordings) ourselves instead.
@@ -129,6 +173,6 @@ Counting starts on. The banner at the bottom shows until someone picks OK or cha
 
 ## Adding an event
 
-Add it to `EVENTS` in `count.ts` with the details it may carry, call `count('name', { ... })`, then update this page and the privacy page, `app/(docs)/privacy/page.tsx`. Details can be numbers, yes or no, or one lowercase word. `npm test` checks the lists, and `/test-count` shows the real requests without sending them.
+Add it to `EVENTS` in `count.ts` with the details it may carry, call `count('name', { ... })`, then update this page and the privacy page, `app/(docs)/privacy/page.tsx`. Details can be numbers, yes or no, or one lowercase word. For a feature there's no new event: see [Features](#features). `npm test` checks the lists, and `/test-count` shows the real requests without sending them.
 
-If there's no signal, events wait in `gg.later` and go with the time they really happened, marked `late`. Late ones skip Meta.
+If there's no signal, events wait in `gg.later` and go with the time they really happened, marked `late`: the last 50, and next to them the last 150 features used. Late ones skip Meta.

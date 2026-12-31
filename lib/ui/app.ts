@@ -36,7 +36,7 @@ import * as move from './move.ts';
 import * as carry from './carry.ts';
 import { PhoneGuide } from './phone.ts';
 import { paintFront } from './landing.ts';
-import { count, watching, start as startCounting, ticket, adopt, onChoice } from './count.ts';
+import { count, used, watching, start as startCounting, ticket, adopt, onChoice } from './count.ts';
 import { Players } from './players.ts';
 import { Push } from './push.ts';
 import { Growth, joined } from './growth.ts';
@@ -91,7 +91,7 @@ export function start() {
   const picker = new TeePicker(store, {
     id: () => S.pack?.id, holes: () => S.pack?.holes, n: () => S.n, plain: () => !!S.pack?.open, say: (t) => say(t), shut: () => { render(); setup.paint(); }, rating: (id) => tees[id],
     setRating(id, v) { if (v) tees[id] = v; else delete tees[id]; store.set('tees', tees); const r = !S.sim && current(rounds, id, today()); if (r) { if (v) r.tee = v; else delete r.tee; changed(r); } },
-    changed(old) { if (S.sim && dist(S.sim, old) < 1) { S.sim = [...teeSpot(hole())]; track.teed(); } map.force = true; render(); },
+    changed(old) { used('tees'); if (S.sim && dist(S.sim, old) < 1) { S.sim = [...teeSpot(hole())]; track.teed(); } map.force = true; render(); },
   });
   /** How far you hit each club, from the shots kept here: hitting.ts. */
   const hitting = new Hitting({ shots: () => track.all, rounds: () => rounds, course: (id, round) => courseOf(id, rounds.find((r) => r.id === round)), typed: () => store.get('clubs', {}), on: () => opt.shots, turnOn: () => setOpt('shots', true), openRound: (r) => book.open(r, true), hit: (...a: Parameters<ShotTracker['hit']>) => track.hit(...a) });
@@ -100,7 +100,7 @@ export function start() {
   /** Shots, from the tee to your ball. Practice has its own and they go away with it. */
   const track = new ShotTracker(store, {
     on: () => opt.shots && !!S.pack, rounds: () => rounds, today, hole: (n) => S.pack.holes[n - 1], n: () => S.n, me: () => S.sim || (S.me && S.away < ON_COURSE ? S.me : null), age: () => (S.sim ? 0 : gps.age), manual: () => S.manual,
-    from: () => picker.name, steady: () => !!S.sim || (gps.fix?.acc <= 15 && gps.age <= 15), target: () => S.target, aimed: (p) => { S.target = p; S.club = null; }, flag: (n) => pins[`${S.pack.id}|${n}`] || S.pack.holes[n - 1].green.center, judge: (p, d) => judged(p, d), say: (t, ms) => say(t, ms), render: () => render(), dark: () => opt.dark, asks: () => opt.askClub, hitting, club: () => S.club, marked: () => { if (S.sim) stopWalk(); recorder.marked(); },
+    from: () => picker.name, steady: () => !!S.sim || (gps.fix?.acc <= 15 && gps.age <= 15), target: () => S.target, aimed: (p) => { S.target = p; S.club = null; }, flag: (n) => pins[`${S.pack.id}|${n}`] || S.pack.holes[n - 1].green.center, judge: (p, d) => judged(p, d), say: (t, ms) => say(t, ms), render: () => render(), dark: () => opt.dark, asks: () => opt.askClub, hitting, club: () => S.club, marked: () => { used('record_shot'); if (S.sim) stopWalk(); recorder.marked(); },
   });
   /** Record a shot, from Home: record.ts. */
   const recorder = new Recorder({
@@ -124,7 +124,7 @@ export function start() {
     if (X?.kind === 'done') return { p: X.q.to, used: X.q.k }; return (!X || X.kind === 'ready') && teeDistance(at.p, h) < 25 ? { p: at.p, used: 0 } : null;
   }
   /** You tapped or dragged a spot on the hole. Close to you with a shot on its way, it can also be where your ball is. */
-  function aimAt(p) { S.target = p; track.spotted(opt.view === 'behind' && !S.flat ? null : p); render(); }
+  function aimAt(p) { used('aim_dot'); S.target = p; track.spotted(opt.view === 'behind' && !S.flat ? null : p); render(); }
   let hand = store.get('hand', null); // wind set by hand: { speed, from, at }
   const HAND_LASTS = 4 * 3600e3;
   const hole = () => S.pack.holes[S.n - 1];
@@ -135,7 +135,12 @@ export function start() {
   /** Which screen they're on, by name only: never which course, or whose round. */
   let onScreen = ''; const TABS = { tabPlay: 'home', tabCourses: 'courses', roundsBox: 'rounds', boardBox: 'leaderboard', tabMe: 'you' }, BOXES = { courseBox: 'course', scoreBox: 'scorecard', shotBox: 'shot', trackBox: 'my_shots', planBox: 'game_plan', hitBox: 'distances', spreadBox: 'tee_shots', whichBox: 'which_club', windBox: 'wind', viewBox: 'views', holes: 'hole_list', clubsBox: 'clubs', settings: 'settings', roundBox: 'round', teesBox: 'tees', hcpBox: 'handicap', newsBox: 'news', friendsBox: 'friends', joinBox: 'join', friendBox: 'add_friend' };
   function saw(name) { if (name === onScreen) return; onScreen = name; count('$screen', { $screen_name: name }); }
-  for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.showModal; box.showModal = function () { show.call(box); saw(name); }; }
+  /** Boxes that only open when you ask for them, so opening one is using it. And buttons that get made anew all the time, so their place listens. The rest of the features say so where they happen. */
+  const OPENS = { shotBox: 'shot_details', planBox: 'game_plan', windBox: 'wind', trackBox: 'my_shots', hitBox: 'hitting_stats', spreadBox: 'shot_spread', hcpBox: 'handicap' };
+  for (const [id, name] of Object.entries(BOXES)) { const box = $(id), show = box.showModal; box.showModal = function () { show.call(box); saw(name); if (OPENS[id]) used(OPENS[id]); }; }
+  const TAPS = [['hitPick', 'button[aria-label]', 'club_pick'], ['whichList', 'button', 'club_pick'], ['setupBody', '.picks3 button, .picks2 button, .starts button, .switches input', 'round_setup']];
+  for (const [id, what, name] of TAPS) $(id).addEventListener('click', (e) => { if ((e.target as Element).closest(what)) used(name); });
+  for (const [id, type] of [['boardTabs', 'click'], ['boardCourse', 'change']]) $(id).addEventListener(type, () => { if (account.me) used('leaderboard'); });
 
   /* ---------- first screen ---------- */
   /** Installed on the home screen, it's an app: no landing page under it. */
@@ -231,9 +236,9 @@ export function start() {
     if (tab === 'tabPlay' || tab === 'tabCourses') paintHome(); else if (tab === 'roundsBox') { book.paint(); spreads.card(); } else if (tab === 'boardBox') { account.paintBoard(); crew.paint(); crew.load(); } else paintMe();
   }
   /** Courses somebody asked for that aren't in yet: requests.ts. */
-  const asks = new Requests({ store, newId, api, on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => keep([c]), row: (c, how) => courseRow(c, how), away: (c) => away(c), tells: () => account.tell !== false, email: () => account.me?.email, changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
+  const asks = new Requests({ store, newId, api, on: () => account.on !== false, courses: () => courses, wait: () => library.wait, saved: (id) => saved.has(id), get: (c) => { used('offline_course'); return keep([c]); }, row: (c, how) => courseRow(c, how), away: (c) => away(c), asked: () => used('course_request'), tells: () => account.tell !== false, email: () => account.me?.email, changed: () => { if (!$('library').hidden) paintLibrary(); leave(); } });
   /** What they think of the app, asked at the end of a round: rate.ts. An Android phone isn't asked about an iPhone app. */
-  const rate = new Ratings({ store, newId, api, on: () => account.on !== false, iphone: () => guide.p?.os !== 'android', changed: () => leave() });
+  const rate = new Ratings({ store, newId, api, on: () => account.on !== false, iphone: () => guide.p?.os !== 'android', changed: () => { used('rate_round'); leave(); } });
   /** Brings saved courses up to date when the library has a better copy. */
   function freshen() { if (navigator.onLine !== false) for (const c of courses.filter((x) => saved.old.has(x.id))) saved.save(c).then(() => { delete packs[c.id]; note([c]); }).catch(() => { /* the saved copy still works */ }); }
   let noFix = ''; // why Near me didn't work
@@ -306,7 +311,7 @@ export function start() {
   $('libBack').onclick = () => home(tab === 'tabCourses' ? tab : 'tabPlay');
   /** One course with its button: Get, or Play once it's saved. line: what to say under the name in place of the usual. */
   function courseRow(c, { line, className = '', quiet }: { line?: any[]; className?: string; quiet?: boolean } = {}) {
-    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => play(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
+    const has = saved.has(c.id), busy = saved.busy.has(c.id), b = has ? btn('Play', () => play(c.id), 'bb-btn bb-btn-primary') : btn(busy ? 'Getting it' : 'Get', () => { const kind = c.lib ? 'library' : 'built_in'; count('course_picked', { holes: c.pars.length, kind }); used('offline_course'); keep([c]).then(() => { if (saved.has(c.id)) count('course_saved', { holes: c.pars.length, kind }); }); }, 'bb-btn'); b.disabled = busy; b.setAttribute('aria-label', `${b.textContent} ${c.name}`);
     return el('li', { className }, el('div', { className: 'item' }, el('b', { textContent: c.name }), el('small', {}, ...(line || [[c.city, away(c), facts(c), !has && c.kb > 1024 && mb(c.kb)].filter(Boolean).join('. ')])), el('span', { className: 'end' }, b, quiet), ...lack(c), failed.has(c.id) && el('p', { className: 'bad', role: 'alert', textContent: 'Couldn’t get it. Check your signal and try again.' })));
   }
   /** Above the list until you search: what you asked for that's in now, then what's new. Says whether there was anything. */
@@ -419,7 +424,7 @@ export function start() {
     const r = !S.sim && current(rounds, id, today()); if (r) { r.pars = [...fixes[id]]; changed(r); } const t = map.trees; map.setPack(S.pack); map.trees = t; three.stop(); three.forget(); return was;
   }
   function numbered(n, v) {
-    const live = !!pick.io.me(), was = renumber(n, v), rest = left(S.pack).filter((m) => way().includes(m)); S.back = { id: S.pack.id, n, was }; const h = S.pack.holes[n - 1], says = `Hole ${n} is set${h.straight ? '' : `, ${Object.values(h.yards)[0]} yards`}.`;
+    used('number_holes'); const live = !!pick.io.me(), was = renumber(n, v), rest = left(S.pack).filter((m) => way().includes(m)); S.back = { id: S.pack.id, n, was }; const h = S.pack.holes[n - 1], says = `Hole ${n} is set${h.straight ? '' : `, ${Object.values(h.yards)[0]} yards`}.`;
     if (live) { S.manual = false; setHole(n, false); S.auto.choose(n, true); titleCard(); say(`${says} The next one comes up when you walk off this green.`, 5000); }
     else if (rest.length) { let m = after(n); while (!rest.includes(m)) m = after(m); setHole(m, true); say(says); } else { setHole(way()[0], true); say(`That’s ${way().length < S.pack.holes.length ? 'all nine' : 'every hole'}. They’re kept on this phone.`, 5000); }
     if (S.sim && !hole().unset) { S.sim = [...teeSpot(hole())]; track.tee(); } render();
@@ -471,7 +476,7 @@ export function start() {
 
   /* ---------- practice rounds ---------- */
   let walkTimer = null, simClock = 0;
-  function startSim() { gps.stop(); S.ask = null; S.call = null; S.simScores = {}; S.simCalls = []; S.sim = [...teeSpot(hole())]; track.start(S.pack, true); if (!hole().unset) track.tee(); S.auto.choose(S.n); if (!hole().unset) say('Drag the blue dot to your ball, or tap Walk the hole.', 5000); render(); }
+  function startSim() { used('practice'); gps.stop(); S.ask = null; S.call = null; S.simScores = {}; S.simCalls = []; S.sim = [...teeSpot(hole())]; track.start(S.pack, true); if (!hole().unset) track.tee(); S.auto.choose(S.n); if (!hole().unset) say('Drag the blue dot to your ball, or tap Walk the hole.', 5000); render(); }
   function stopWalk() { cancelAnimationFrame(walkTimer); walkTimer = null; $('walk').textContent = 'Walk the hole'; }
   function moveSim(p) { S.sim = p; simClock += 1000; track.moved(p, simClock); if (S.auto.n !== S.n) S.auto.choose(S.n); render(); }
   function walk() {
@@ -612,7 +617,7 @@ export function start() {
     if (opt.tour) rows.push(row('Tournament mode', 'Hill, wind and club picks are off', '', 'note'));
     box.replaceChildren(...rows);
     const pick = $('clubPick'), sig = [opt.tour, S.club, X.pick?.name, clubs.map((c) => c.name + c.yards)].join(); if (pick.dataset.s !== sig) {
-      pick.dataset.s = sig; const s = el('div', { id: 'clubStrip' }); if (!opt.tour) { if (!clubs.length) s.append(btn('Add your clubs', () => { $('shotBox').close(); openClubs(); })); for (const c of clubs) { const b = btn(c.name, () => { S.club = S.club === c.name ? null : c.name; render(); }); b.append(el('small', { textContent: `${c.from === 'about' ? '~' : ''}${c.yards}` })); b.setAttribute('aria-pressed', c.name === (S.club || X.pick?.name)); s.append(b); } }
+      pick.dataset.s = sig; const s = el('div', { id: 'clubStrip' }); if (!opt.tour) { if (!clubs.length) s.append(btn('Add your clubs', () => { $('shotBox').close(); openClubs(); })); for (const c of clubs) { const b = btn(c.name, () => { S.club = S.club === c.name ? null : c.name; used('club_pick'); render(); }); b.append(el('small', { textContent: `${c.from === 'about' ? '~' : ''}${c.yards}` })); b.setAttribute('aria-pressed', c.name === (S.club || X.pick?.name)); s.append(b); } }
       pick.replaceChildren(...(opt.tour ? [] : [el('h3', { textContent: 'Club' }), s])); const on = s.querySelector('[aria-pressed=true]'); if (on) s.scrollLeft = on.offsetLeft - s.clientWidth / 2 + on.offsetWidth / 2;
     }
     { const o = X.tip?.over, w = { water: 'water', stream: 'creek', bunker: 'bunker' }, real = clubs.some((c) => c.from === 'real'), t = !S.target && S.plan?.steps[0]?.club, near = t && tip(clubs, X.total)?.club, why = opt.tour ? '' : [planner.few(), near && near.name !== t.name && S.plan.steps[0].green && `The game plan takes the ${t.name} over the ${near.name}, because ${t.yards > near.yards ? 'short' : 'long'} is the worse miss here.`, o && (o.no ? `It takes ${o.yards} in the air to clear the ${w[o.kind]}, and none of your clubs does that and stays on the green. Think about stopping short.` : `It takes ${o.yards} in the air to clear the ${w[o.kind]}. Your ${o.first} would land short of that, so it’s one more club.`), real && `These are the yards you really hit, roll included.${clubs.some((c) => c.from === 'about') ? ' ~ is a number you typed, moved to match them.' : clubs.some((c) => c.from === 'typed') ? ' A club with under 5 good shots still goes by what you typed.' : ''}`].filter(Boolean).join(' '); $('clubWhy').hidden = !why; text('clubWhy', why); }
@@ -662,7 +667,7 @@ export function start() {
     view: render,
     down(p) { const h = hole(), pin = green.v.to(pins[pinKey()] || h.green.center), ball = green.v.to(S.ball[h.n] || defaultBall(h)); const dp = Math.min(Math.hypot(p[0] - pin[0], p[1] - pin[1]), Math.hypot(p[0] - pin[0] - 12, p[1] - pin[1] + 30)), db = Math.hypot(p[0] - ball[0], p[1] - ball[1]); return Math.min(dp, db) > 40 ? null : dp <= db ? grab('pin', p, pin) : grab('ball', p, ball); },
     drag(w, p) { const h = hole(), q = green.v.from(p[0], p[1]); if (!pointInPolygon(q, h.green.poly)) return; if (w === 'pin') pins[pinKey()] = q; else S.ball[h.n] = q; render(); },
-    drop() { store.set('pins', pins); },
+    drop(h, tapped?) { store.set('pins', pins); if (tapped === false) { if (h.what === 'pin') used('pins'); else readGreen(); } },
     tap() {}, swipe: go,
   });
 
@@ -673,13 +678,13 @@ export function start() {
     book: ['Yardage book', 'Flat, big and easiest to read in the sun. Lightest on the battery.', '<path d="M7 4h22v28H7zM12 27c0-9 3-9 3-14M23 27c0-9-1-9-1-14M18 15V8l5 2-5 2"/>', 'Tap to place a shot. Pinch to zoom.'],
   };
   let sayTimer; function say(t, ms = 3800) { const e = $('say'); clearTimeout(sayTimer); e.textContent = t; e.hidden = !t; if (t && ms) sayTimer = setTimeout(() => { e.hidden = true; }, ms); }
-  function pickView(v) { const moved = v !== opt.view || S.flat; opt.view = v; store.set('opt', opt); S.flat = false; three.stop(); three.reset(); three.dpr = Math.min(2, devicePixelRatio || 1); map.force = true; if (moved) say(VIEWS[v][3]); render(); }
+  function pickView(v) { const moved = v !== opt.view || S.flat; opt.view = v; store.set('opt', opt); S.flat = false; three.stop(); three.reset(); three.dpr = Math.min(2, devicePixelRatio || 1); map.force = true; if (moved) { say(VIEWS[v][3]); used('view_change'); } render(); }
   $('viewBtn').onclick = () => {
     const now = S.flat ? 'book' : opt.view; $('fly').hidden = $('over').hidden = now === 'book' || S.now?.flat; $('over').hidden ||= now !== 'tabletop';
     $('views').replaceChildren(...Object.entries(VIEWS).map(([k, [name, line, icon]]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', String(k === now)); b.innerHTML = `<svg viewBox="0 0 36 36">${icon}</svg><span>${name}<small>${line}</small></span>`; b.onclick = () => { $('viewBox').close(); pickView(k); }; return b; })); $('viewBox').showModal();
   };
   $('viewClose').onclick = () => $('viewBox').close();
-  $('fly').onclick = () => { $('viewBox').close(); say('Tap the hole to stop', 2500); three.fly(); render(); }; $('over').onclick = () => { $('viewBox').close(); three.overhead(); };
+  $('fly').onclick = () => { $('viewBox').close(); say('Tap the hole to stop', 2500); used('flyover'); three.fly(); render(); }; $('over').onclick = () => { $('viewBox').close(); used('view_change'); three.overhead(); };
 
   /* ---------- scores ---------- */
   const landing = (p, goal, c, w, hilly) => { const d = dist(p, goal) || 1, u = [(goal[0] - p[0]) / d, (goal[1] - p[1]) / d], r = reach(p, u, c.yards, (q) => S.pack.elevation.heightAt(q), w, hilly); return [p[0] + u[0] * r, p[1] + u[1] * r]; };
@@ -693,7 +698,7 @@ export function start() {
       if (g) { if (none) delete g.round; else g.round = r.id; friends.score(g, g.me, n, v); }
     }
     if (r && v && !before) { const played = Object.keys(r.scores).length, holes = S.pack.holes.length; if (played === 1) count('round_started', { holes }); if (played === 9 || played === 18) count('holes_scored', { holes, played }); }
-    if (S.ask === n && (!g || !nextUp(g, n))) S.ask = null; render(); if (!v || v === before) return;
+    if (S.ask === n && (!g || !nextUp(g, n))) S.ask = null; render(); if (!v || v === before) return; used('score_entry');
     if (other && before) return say(`${friends.who(g, who)}: ${v} on ${n}`); if (g && nextUp(g, n)) return; // the rest of the group first
     const my = other ? scores()[n] : v, won = g ? friends.won(g, n) : ''; if (!my) return say(won || `${friends.who(g, who)}: ${v} on ${n}`);
     const w = versus(my, h.par), name = called(my, h.par), full = way().every((h) => scores()[h]), pack = S.pack;
@@ -731,7 +736,7 @@ export function start() {
     e.replaceChildren(el('div', { className: 'top' }, el('p', { textContent: `What did ${p && p.id !== g.me ? p.name : 'you'} make on ${n}?` }), btn('Skip', () => { if (p) skipped.add(`${g.id}|${n}|${p.id}`); if (!p || !nextUp(g, n)) S.ask = null; render(); })), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x, p?.id))), (() => { const b = btn('…', () => openScores(n), 'stroke'); b.append(el('small', { textContent: 'Other' })); return b; })()));
   }
   const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
-  function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap Record shot.' : 'Called.', 6000); render(); }
+  function callShot() { used('call_shot'); const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap Record shot.' : 'Called.', 6000); render(); }
   /** You're at your ball. One tap measures the shot, and settles the call if you made one. */
   function judged(p, d?) {
     if (!S.call || S.sim) return; const j = judge(S.call, p); calls.push({ course: S.pack.id, hole: S.call.hole, at: Date.now(), d: Math.round(dist(S.call.from, S.call.to)), long: +j.long.toFixed(1), right: +j.right.toFixed(1), in: j.inRing }); calls = calls.slice(-500); store.set('calls', calls); S.call = null;
@@ -753,13 +758,15 @@ export function start() {
     $('act').replaceChildren(...(!on ? [] : S.sim ? [Object.assign(btn('Hit it', simHit, 'bb-btn'), { disabled: !!three.anim })] : S.call ? [...(opt.shots ? [] : [btn('Record shot', atBall, 'bb-btn')]), Object.assign(btn(opt.shots ? 'Cancel the call' : '✕', () => { S.call = null; say(''); render(); }, 'bb-btn x'), { ariaLabel: 'Cancel the call' })] : [btn('Call it', callShot, 'bb-btn')]));
   }
   function openClubs() {
-    const saved = store.get('clubs', {}), got = Object.fromEntries(bagFor(hitting.list(), saved).filter((c) => c.from === 'real').map((c) => [c.name, c.yards])), any = Object.keys(got).length > 0; $('clubsReal').hidden = !any; text('clubsReal', opt.real ? 'The green numbers are what you really hit: where the ball stops, roll included, from at least 5 good shots. The app goes by those.' : 'The green numbers are what you really hit, roll included. You’ve set the app to go by what you typed.'); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '10'; i.max = '400'; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); rebag(); S.club = null; render(); }; const r = got[c]; l.append(el('span', {}, c, r && el('small', { textContent: `Really ${r}` })), i); return l; })); $('clubsBox').showModal();
+    const saved = store.get('clubs', {}), got = Object.fromEntries(bagFor(hitting.list(), saved).filter((c) => c.from === 'real').map((c) => [c.name, c.yards])), any = Object.keys(got).length > 0; $('clubsReal').hidden = !any; text('clubsReal', opt.real ? 'The green numbers are what you really hit: where the ball stops, roll included, from at least 5 good shots. The app goes by those.' : 'The green numbers are what you really hit, roll included. You’ve set the app to go by what you typed.'); $('clubList').replaceChildren(...CLUBS.map((c) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '10'; i.max = '400'; i.value = saved[c] || ''; i.setAttribute('aria-label', `${c}, yards`); i.oninput = () => { used('my_clubs'); const v = Math.round(+i.value); if (v >= 10 && v <= 400) saved[c] = v; else delete saved[c]; store.set('clubs', saved); store.set('bagAt', Date.now()); account.soon(); rebag(); S.club = null; render(); }; const r = got[c]; l.append(el('span', {}, c, r && el('small', { textContent: `Really ${r}` })), i); return l; })); $('clubsBox').showModal();
   }
   $('clubsHit').onclick = () => { $('clubsBox').close(); hitting.open(); }; $('menuClubs').onclick = () => { $('menu').close(); openClubs(); }; $('clubsClose').onclick = () => { $('clubsBox').close(); repaint(); };
 
   /* ---------- controls ---------- */
   $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
-  $('tabGreen').onclick = () => { S.tab = S.tab === 'green' ? 'hole' : 'green'; saw(S.tab); map.force = true; render(); };
+  $('tabGreen').onclick = () => { S.tab = S.tab === 'green' ? 'hole' : 'green'; saw(S.tab); if (S.tab === 'green') readGreen(); map.force = true; render(); };
+  /** The green's slopes, where there are any to see. */
+  function readGreen() { if (!opt.tour && hole().green.grid) used('green_slope'); }
   $('auto').onclick = () => { S.manual = false; S.auto.n = null; if (S.me) autoHole(S.me, Date.now()); render(); };
   $('walk').onclick = walk;
   $('holeBtn').onclick = () => {
@@ -779,7 +786,7 @@ export function start() {
   }
   $('settingsClose').onclick = () => $('settings').close();
   for (const [id, k] of [['setHome', 'home'], ['setPlays', 'plays'], ['setWind', 'wind'], ['setTour', 'tour'], ['setDark', 'dark'], ['setAwake', 'awake'], ['setClubs', 'clubs'], ['setShots', 'shots'], ['setAskClub', 'askClub'], ['setReal', 'real'], ['setPlan', 'plan']]) $(id).onchange = (e) => setOpt(k, e.target.checked);
-  function setOpt(k, on) { opt[k] = on; store.set('opt', opt); look(); if (k === 'real') rebag(); if (k === 'home') { arrange(); if (!$('home').hidden) paintTab(); } if (k === 'awake' && S.pack) stayAwake(); render(); }
+  function setOpt(k, on) { if (k === 'tour' && on) used('tournament_mode'); opt[k] = on; store.set('opt', opt); look(); if (k === 'real') rebag(); if (k === 'home') { arrange(); if (!$('home').hidden) paintTab(); } if (k === 'awake' && S.pack) stayAwake(); render(); }
   $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); $('settings').close(); };
   if (!document.documentElement.requestFullscreen) $('full').hidden = true;
   function look() { document.documentElement.classList.toggle('dark', opt.dark); document.querySelector<HTMLMetaElement>('meta[name=theme-color]').content = '#0b1f17'; }
