@@ -121,7 +121,7 @@ export function start() {
   /** Where the next shot is from, for the plan: the tee before you've hit, or your ball once you've said you're at it. null in between, and when nobody knows how many you've had. */
   function lying(at) {
     if (opt.tour || !opt.plan || S.tab !== 'hole' || S.ask || flying() || recorder.on) return null; if (!at.live) return { p: at.p, used: 0 }; const h = hole(), X = track.now(); if (greenDistances(at.p, h.green).onGreen) return null;
-    if (X?.kind === 'done') return { p: X.q.to, used: X.q.k, asking: !!track.asking(X) }; return (!X || X.kind === 'ready') && teeDistance(at.p, h) < 25 ? { p: at.p, used: 0 } : null;
+    if (X?.kind === 'done') return { p: X.q.to, used: X.q.k }; return (!X || X.kind === 'ready') && teeDistance(at.p, h) < 25 ? { p: at.p, used: 0 } : null;
   }
   /** You tapped or dragged a spot on the hole. Close to you with a shot on its way, it can also be where your ball is. */
   function aimAt(p) { S.target = p; track.spotted(opt.view === 'behind' && !S.flat ? null : p); render(); }
@@ -427,7 +427,7 @@ export function start() {
   /** The whole course and one question, in place of the yards this hole doesn't have yet. */
   function paintPick() {
     const on = !!hole().unset; $('pickMap').hidden = $('pickPanel').hidden = !on; $('play').classList.toggle('picking', on); $('scoreBtn').classList.toggle('bb-btn-primary', !on); if (!on) { $('pickPanel').dataset.s = ''; return false; }
-    text('holeNo', S.n); text('holeInfo', 'No green\nyet'); $('three').classList.add('away'); $('map').hidden = $('greenMap').hidden = $('greenInfo').hidden = $('notice').hidden = $('auto').hidden = $('simbar').hidden = $('teeBtn').hidden = $('wind').hidden = $('shotRow').hidden = $('planRow').hidden = $('putt').hidden = true; $('prev').hidden = $('next').hidden = false; $('play').classList.remove('green', 'ongreen', 'midonly'); actSig = ''; $('act').replaceChildren();
+    text('holeNo', S.n); text('holeInfo', 'No green\nyet'); $('three').classList.add('away'); $('map').hidden = $('greenMap').hidden = $('greenInfo').hidden = $('notice').hidden = $('auto').hidden = $('simbar').hidden = $('teeBtn').hidden = $('wind').hidden = $('shotRow').hidden = $('hitAsk').hidden = $('planRow').hidden = $('putt').hidden = true; $('prev').hidden = $('next').hidden = false; $('play').classList.remove('green', 'ongreen', 'midonly'); actSig = ''; $('act').replaceChildren();
     const [t, c] = S.sim || !gps.fix ? ['', 'good'] : S.away < ON_COURSE ? gpsText() : ['', 'good']; text('gps', t); $('gps').className = c; paintNav(); paintAsk(); $('pickPanel').hidden = !!S.ask; pick.paint(); return true;
   }
   $('menuNumber').onclick = () => { $('menu').close(); const n = S.n; S.back = null; renumber(n, 0); setHole(n, true); render(); };
@@ -502,9 +502,9 @@ export function start() {
   const sideOf = (w) => Math.abs(w.push) < 3 ? '' : w.push > 0 ? 'pushes right' : 'pushes left';
   function paintWindChip(w, flat) {
     const off = !opt.wind || opt.tour || S.tab !== 'hole' || flying(); $('wind').hidden = off; if (off) return;
-    text('windMph', w ? `${Math.round(w.speed)} mph` : 'Set wind'); text('windNote', !w ? 'No forecast' : w.by === 'hand' ? 'Set by you' : w.gust >= w.speed + 3 ? `Gusts ${Math.round(w.gust)}` : 'Forecast');
+    text('windMph', w ? `${Math.round(w.speed)} mph` : 'Set wind'); text('windNote', !w ? '' : w.by === 'hand' ? 'Set by you' : w.gust >= w.speed + 3 ? `Gusts ${Math.round(w.gust)}` : '');
     const old = w && w.by === 'forecast' && Date.now() - w.at > 3 * 3600e3; $('wind').classList.toggle('old', !!old); if (old) text('windNote', `Saved ${ago(w.at)}`);
-    const svg = $('wind').querySelector('svg'); svg.style.visibility = w && Math.round(w.speed) ? '' : 'hidden';
+    const svg = $('wind').querySelector('svg'); svg.style.display = w && Math.round(w.speed) ? '' : 'none';
     if (w) svg.style.transform = `rotate(${w.from + 180 - heading(flat)}deg)`; // matches the picture as drawn
   }
   const heading = (flat) => (flat ? bearing([0, 0], map.v.up) : opt.view === 'tabletop' ? (three.orbit?.az || 0) * 180 / Math.PI : bearing(shot().from, shot().to) + three.look.yaw * 180 / Math.PI);
@@ -544,7 +544,7 @@ export function start() {
     if (gps.state === 'none') return ['No GPS here', 'bad'];
     if (!gps.fix) return ['Finding GPS', 'weak'];
     if (gps.age > 15) return [`GPS lost ${Math.round(gps.age)} s ago`, 'bad'];
-    if (S.me && S.away >= ON_COURSE) { return [`${farText()} from here. Yardages from ${picker.name}`, 'weak']; }
+    if (S.me && S.away >= ON_COURSE) { return [`${farText()} from here`, 'weak']; }
     const a = yards(gps.fix.acc); return [`GPS is good to ${a} yards`, gps.fix.acc <= 12 ? 'good' : gps.fix.acc <= 20 ? 'weak' : 'bad'];
   }
   function notice() {
@@ -557,7 +557,7 @@ export function start() {
 
   /** Works out the shot in front of you once, for every part of the screen that shows some of it. */
   function reckon() {
-    const h = hole(), at = standing(), p = at.p, d = greenDistances(p, h.green), lie = lying(at); S.plan = planner.paint(lie, lie?.asking); const pin = pins[pinKey()] || null, slopeOk = opt.plays && !opt.tour && S.pack.hills, w = opt.wind && !opt.tour ? wind() : null;
+    const h = hole(), at = standing(), p = at.p, d = greenDistances(p, h.green), lie = lying(at); S.plan = planner.paint(lie); const pin = pins[pinKey()] || null, slopeOk = opt.plays && !opt.tour && S.pack.hills, w = opt.wind && !opt.tour ? wind() : null;
     const aim = layup(p), goal = S.target || aim || pin || h.green.center, aimed = !!(S.target || aim), goalD = dist(p, goal), n = yards(goalD), rest = pin || h.green.center;
     const show = !d.onGreen || !!S.target, hill = slopeOk && show ? yards(playsLike(goalD, S.pack.elevation.heightAt(p), aimed || !h.green.grid ? S.pack.elevation.heightAt(goal) : h.green.grid.heightAt(goal)).climb) : null;
     const e = w && show ? windOnShot(p, goal, w) : null, blow = e ? yards(e.adjust) : null, total = n + (hill || 0) + (blow || 0), hazards = S.tab === 'hole' ? hazardDistances(p, h, S.hazards) : [], way = (m) => Math.round((yards(m) * total) / (n || 1));
@@ -574,7 +574,9 @@ export function start() {
     text('front', d.front === null ? '–' : yards(d.front)); text('back', d.back === null ? '–' : yards(d.back)); text('center', yards(d.center)); text('midLabel', h.green.about ? 'Middle only' : at.ball ? 'Middle, from your ball' : at.live ? 'Middle' : h.from ? `${h.from.about ? 'About' : 'Middle'}, ${picker.on} tee` : S.pack.open ? 'Middle, from the tee' : 'Middle, back tee'); $('play').classList.toggle('midonly', !!h.green.about && !d.onGreen);
     $('play').classList.toggle('ongreen', !!d.onGreen && !X.what);
     const bit = X.plays === null ? '' : `lays ${X.plays}`; text('plays', X.what ? `${X.what} ${n}${bit && `, p${bit}`}` : bit ? `P${bit}` : d.onGreen ? 'On the green' : '');
-    const club = S.tab === 'hole' && !opt.tour && !d.onGreen ? clubs.find((c) => c.name === S.club) || X.pick : null; { const c = club && !(S.plan && !$('planRow').hidden && !S.club && !S.target); $('club').hidden = !c; if (c) text('club', club.name); }
+    // One line under the yardages. A plan is the line when there is one, a spot you've aimed at has its yards on the hole already, and otherwise it's what the shot plays like.
+    const club = S.tab === 'hole' && !opt.tour && !d.onGreen ? clubs.find((c) => c.name === S.club) || X.pick : null, planned = !$('planRow').hidden && !S.target && !S.club; if (!planned) $('planRow').hidden = true; $('club').hidden = !club; if (club) text('club', club.name);
+    if (aimed) text('plays', club && bit ? `P${bit}` : ''); $('line').hidden = planned || onGreenTab || (!club && !$('plays').textContent);
 
     const list = X.hazards, onHole = at.live && locateOnLine(p, h.line).dist < 120, V = opt.view, shots = track.trail();
     const flat = !is3d() || !three.draw({ view: V, pack: S.pack, hole: h, me: p, live: at.live, ball: at.ball, shots, sim: !!S.sim, steady: !S.sim, onHole: onHole || !at.live, goal, aimed, pin, hazards: list, wind: w, tour: opt.tour, ring: ringSize(goalD), call: S.call, left: X.left, tag: aimed ? `${n}${bit ? `<small>p${bit}</small>` : ''}` : '', dark: opt.dark });
@@ -597,7 +599,7 @@ export function start() {
   function paintNav() {
     const mine = scores(), pars = S.pack.holes.map((h) => h.par), m = match(mine, pars), v = mine[S.n]; $('chip').hidden = !m.played;
     if (m.played) { const o = Object.entries(mine).reduce((t, [k, s]) => t + s - pars[+k - 1], 0); text('chipOver', over(o)); text('chipBogey', (group() && friends.brief(group())) || (m.up > 0 ? `${m.up} up on Bogey` : m.up < 0 ? `Bogey ${-m.up} up` : 'Level with Bogey')); }
-    text('scoreBtn', v ? `Hole ${S.n}: ${v}` : `Score hole ${S.n}`);
+    text('scoreA', v ? `Score ${v}` : 'Score'); text('scoreB', `hole ${S.n}`);
   }
 
   /* ---------- everything about one shot, one tap away ---------- */
@@ -637,8 +639,8 @@ export function start() {
     const f = S.pack.flight, fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), a = f.start && fmt(f.start), b = f.start && fmt(f.end), age = f.start ? Math.round((Date.now() - +new Date(f.end)) / 31557600000) : 0;
     $('flight').classList.toggle('old', age >= 8); text('flight', h.green.about ? 'The map has no outline for this green, so the circle is only a stand-in. The middle is where the map’s line for this hole ends.' : flat ? 'There’s no good height survey of this green, so it has no slopes. Trust your eyes.' : !f.start ? 'The survey doesn’t say when it was flown. Trust your eyes first.' : `Scanned ${a === b ? a : `${a.replace(/ \d+$/, '')} to ${b}`}${age >= 8 ? `, ${age} years old. Trust your eyes first.` : ''}`);
     green.draw({ top: opt.tour ? 20 : $('greenInfo').offsetHeight + 22, hole: h, id: S.pack.id, pin, ball, me: p, meNear: standing().live && distToPolygon(p, h.green.poly) < 12, dark: opt.dark, hideSlope: opt.tour || flat, bunkers: S.pack.features.bunkers });
-    const q = flat ? { length: dist(ball, pin), climb: 0, cross: 0 } : puttLine(h.green.grid, ball, pin), ft = q.length / .3048, inch = q.climb / .0254, side = Math.abs(q.cross) < .3 ? 'No side tilt' : `${Math.abs(q.cross).toFixed(1)}%`;
-    const box = $('putt'), row = opt.tour ? [[`${Math.round(ft)} ft`, 'Ball to pin'], ['–', 'Slope hidden'], ['–', 'Tournament mode']] : flat ? [[`${Math.round(ft)} ft`, 'Ball to pin'], ['–', 'No slope here']] : [[`${Math.round(ft)} ft`, 'Ball to pin'], [Math.abs(inch) < .5 ? 'Level' : `${Math.abs(inch).toFixed(0)} in`, Math.abs(inch) < .5 ? 'Up or down' : inch > 0 ? 'Uphill' : 'Downhill'], [side, Math.abs(q.cross) < .3 ? 'Across the line' : `Falls to the ${q.cross > 0 ? 'right' : 'left'}`]];
+    const q = flat ? { length: dist(ball, pin), climb: 0, cross: 0 } : puttLine(h.green.grid, ball, pin), ft = q.length / .3048, inch = q.climb / .0254, side = Math.abs(q.cross) < .3 ? 'Level' : `${Math.abs(q.cross).toFixed(1)}%`;
+    const box = $('putt'), row = opt.tour ? [[`${Math.round(ft)} ft`, 'Ball to pin'], ['–', 'Slope hidden'], ['–', 'Tournament mode']] : flat ? [[`${Math.round(ft)} ft`, 'Ball to pin'], ['–', 'No slope here']] : [[`${Math.round(ft)} ft`, 'Ball to pin'], [Math.abs(inch) < .5 ? 'Level' : `${Math.abs(inch).toFixed(0)} in`, Math.abs(inch) < .5 ? 'Up or down' : inch > 0 ? 'Uphill' : 'Downhill'], [side, Math.abs(q.cross) < .3 ? 'Side to side' : `Falls to the ${q.cross > 0 ? 'right' : 'left'}`]];
     box.textContent = ''; for (const [a, b] of row) { const e = document.createElement('div'), x = document.createElement('b'), y = document.createElement('small'); x.textContent = a; y.textContent = b; e.append(x, y); box.append(e); }
 
   }
@@ -724,7 +726,7 @@ export function start() {
   function paintAsk() {
     const g = group(), p = g && S.ask ? nextUp(g, S.ask) : null; if (g && S.ask && !p) S.ask = null; // a friend's phone got there first
     const e = $('ask'), n = S.tab === 'hole' && !recorder.on ? S.ask : null, key = n ? `${n}|${p?.id || ''}` : ''; e.hidden = !n; $('playNav').hidden = !!n; if (!n) { e.dataset.n = ''; return; } if (e.dataset.n === key) return; e.dataset.n = key; const par = S.pack.holes[n - 1].par;
-    e.replaceChildren(el('p', { textContent: `What did ${p && p.id !== g.me ? p.name : 'you'} make on ${n}?` }), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x, p?.id)))), el('div', { className: 'row' }, btn('Another score', () => openScores(n)), btn('Skip', () => { if (p) skipped.add(`${g.id}|${n}|${p.id}`); if (!p || !nextUp(g, n)) S.ask = null; render(); })));
+    e.replaceChildren(el('div', { className: 'top' }, el('p', { textContent: `What did ${p && p.id !== g.me ? p.name : 'you'} make on ${n}?` }), btn('Skip', () => { if (p) skipped.add(`${g.id}|${n}|${p.id}`); if (!p || !nextUp(g, n)) S.ask = null; render(); })), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x, p?.id))), (() => { const b = btn('…', () => openScores(n), 'stroke'); b.append(el('small', { textContent: 'Other' })); return b; })()));
   }
   const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
   function callShot() { const { from, to } = shot(); S.call = { from: [...from], to: [...to], ring: ringSize(dist(from, to)), hole: S.n }; S.target = null; track.called(from); say(opt.shots ? 'Called. When you reach your ball, tap Record shot.' : 'Called.', 6000); render(); }
