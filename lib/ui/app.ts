@@ -581,7 +581,7 @@ export function start() {
     $('line').hidden = planned || onGreenTab;
 
     const list = X.hazards, onHole = at.live && locateOnLine(p, h.line).dist < 120, V = opt.view, shots = track.trail();
-    const flat = !is3d() || !three.draw({ view: V, pack: S.pack, hole: h, me: p, live: at.live, ball: at.ball, shots, sim: !!S.sim, steady: !S.sim, onHole: onHole || !at.live, goal, aimed, pin, hazards: list, wind: w, tour: opt.tour, ring: ringSize(goalD), call: S.call, left: X.left, tag: aimed ? `${n}${bit ? `<small>p${bit}</small>` : ''}` : '', dark: opt.dark });
+    const flat = !is3d() || !three.draw({ view: V, pack: S.pack, hole: h, me: p, live: at.live, ball: at.ball, shots, sim: !!S.sim, steady: !S.sim, onHole: onHole || !at.live, goal, aimed: X.aimed, pin, hazards: list, wind: w, tour: opt.tour, ring: ringSize(goalD), call: S.call, left: X.left, tag: X.aimed ? `${n}${X.plays === null ? '' : `<small>plays ${X.plays}</small>`}` : '', dark: opt.dark });
     if (is3d() && flat && !three.slowNote) { three.slowNote = setTimeout(() => { three.slowNote = null; if (is3d() && three.building) say('Building the 3D hole', 0); }, 700); }
     $('three').classList.toggle('away', flat); $('map').hidden = S.tab !== 'hole' || !flat; $('greenMap').hidden = !onGreenTab; X.flat = flat;
     $('viewBtn').hidden = onGreenTab; text('tabGreen', onGreenTab ? 'Hole' : 'Green');
