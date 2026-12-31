@@ -1,6 +1,6 @@
 import { Icon } from './icon';
 
-/** A hole on screen: the map or the 3D, the yardages, and one button for the score. */
+/** A hole on screen: the map or the 3D, then one line about the shot, the yardages, and one row of buttons. docs/PLAY.md */
 export function Play() {
   return (
     <main id="play" className="screen" hidden>
@@ -15,24 +15,23 @@ export function Play() {
         <canvas id="pickMap" role="img" aria-label="The whole course from above. Tap a green." hidden />
         <div id="hud">
           <div id="hudRow">
-            <button id="holeBtn" aria-label="Choose a hole"><b id="holeNo" /><span id="holeInfo" /></button>
+            <div id="holePill">
+              <button id="prev" className="step" aria-label="Previous hole" hidden><Icon name="back" /></button>
+              <button id="holeBtn" aria-label="Choose a hole"><b id="holeNo" /><span id="holeInfo" /></button>
+              <button id="next" className="step" aria-label="Next hole" hidden><Icon name="forward" /></button>
+            </div>
             <button id="chip" aria-label="Scorecard"><b id="chipOver" /><small id="chipBogey" /></button>
             <button id="recClose">Close</button>
             <button id="menuBtn" className="icon" aria-label="Menu"><Icon name="menu" /></button>
           </div>
-          <button id="teeBtn" aria-haspopup="dialog" hidden />
           <div id="greenInfo" hidden><div id="legend" /><p id="flight" /></div>
-          <div id="pills">
-            <span id="gps" role="status" />
-            <div id="simbar" hidden><b>Practice</b><button id="walk">Walk the hole</button></div>
-            <button id="auto" hidden>Back to my hole</button>
-            <div id="notice" hidden />
-            <div id="say" role="status" hidden />
-          </div>
+          <div id="notice" hidden />
         </div>
-        <button id="prev" className="step" aria-label="Previous hole" hidden><Icon name="back" /></button>
-        <button id="next" className="step" aria-label="Next hole" hidden><Icon name="forward" /></button>
         <div id="base">
+          <div id="say" role="status" hidden />
+          <span id="gps" role="status" />
+          <div id="backTo" />
+          <div id="simbar" hidden><button id="walk" aria-describedby="simNote">Walk the hole</button><small id="simNote">Practice</small></div>
           <button id="wind" hidden aria-label="Wind">
             <Icon d="M12 21V4M5 11l7-7 7 7" />
             <span><b id="windMph" /><small id="windNote" /></span>
@@ -57,25 +56,32 @@ export function Play() {
           <button id="recUndo" className="bb-btn-quiet bb-btn" hidden>Undo</button>
           <p id="recGps" className="fine" />
         </div>
-        <div id="shotRow" hidden>
-          <button id="shotsBtn" aria-haspopup="dialog"><b id="shotD" /><span id="shotWhat" /></button>
-          <button id="undoBtn" hidden>Undo</button>
-          <button id="ballBtn" className="bb-btn" />
-          <div id="hitAsk" role="group" aria-labelledby="hitAskQ" hidden><p id="hitAskQ">What did you hit?</p><div id="hitPick" /></div>
-        </div>
         <button id="planRow" aria-haspopup="dialog" hidden />
         <button id="shotBtn" aria-haspopup="dialog">
+          <span id="line"><span id="plays" /><span id="club" hidden /><Icon d="M5 15l7-7 7 7" /></span>
           <span id="nums">
-            <span className="side"><i>Front</i><b id="front" /></span>
-            <span className="mid"><i id="midLabel">Middle</i><b id="center" /></span>
-            <span className="side"><i>Back</i><b id="back" /></span>
+            <span className="side"><b id="front" /><i>Front</i></span>
+            <span className="mid"><b id="center" /><i id="midLabel">Middle</i></span>
+            <span className="side"><b id="back" /><i>Back</i></span>
           </span>
-          <span id="line"><span id="plays" /><span id="club" hidden /></span>
         </button>
         <div id="putt" hidden />
         <div id="pickPanel" hidden />
         <div id="ask" hidden />
-        <nav id="playNav"><button id="tabGreen" className="bb-btn">Green</button><button id="scoreBtn" className="bb-btn bb-btn-primary" /></nav>
+        <div id="hitAsk" role="group" aria-labelledby="hitAskQ" hidden>
+          <div className="top"><p id="hitAskQ" /><button id="hitUndo">Undo</button><button id="hitSkip">Skip</button></div>
+          <div id="hitPick" />
+        </div>
+        <nav id="playNav">
+          <button id="tabGreen" className="bb-btn">Green</button>
+          <button id="teeBtn" className="bb-btn" aria-haspopup="dialog" hidden />
+          <button id="scoreBtn" className="bb-btn"><b id="scoreA" /><small id="scoreB" /></button>
+          <div id="shotRow" hidden>
+            <button id="undoBtn" hidden>Undo</button>
+            <button id="ballBtn" className="bb-btn"><b id="shotAct" /><small><span id="shotD" /> <span id="shotWhat" /></small></button>
+          </div>
+          <button id="auto" className="bb-btn bb-btn-primary" hidden><b>Go back</b><small>to my hole</small></button>
+        </nav>
       </section>
       <div id="cheer" aria-hidden="true" hidden />
     </main>

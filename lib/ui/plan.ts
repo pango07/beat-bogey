@@ -1,4 +1,4 @@
-// The game plan on the hole screen: a row over the yardages, and the sheet behind it. The sums are in core/plan.ts and docs/COACH.md.
+// The game plan on the hole screen: the line over the yardages, and the sheet behind it. The sums are in core/plan.ts and docs/COACH.md.
 // Worked out on this device each time, with nothing kept and nothing sent. In tournament mode there is none, because the Rules don't let a device pick a club or a line.
 import { $, el, btn } from './bits.ts';
 import { HoleMap } from './holemap.ts';
@@ -29,14 +29,16 @@ export class GamePlan {
   }
   forget() { this.had = this.want = null; }
 
-  /** at: { p, used } where you'd hit from now, or null for no row. asking: the club question is up, so the row keeps to one line. Returns the plan that shows. */
-  paint(at, asking) {
+  /** at: { p, used } where you'd hit from now, or null for no row. The row is only the clubs: what to keep away from is on the hole, and in the sheet. Returns the plan that shows. */
+  paint(at) {
     const row = $('planRow'), n = this.io.n(), h = this.io.hole(n); this.at = at; if (!at || !this.io.on()) { row.hidden = true; return null; }
-    if (!this.enough) { row.hidden = at.used > 0; const e = even(h.par, lineLength(h.line)); this.put(`e${n}|${h.par}|${e.yards}`, 'few', [el('b', { textContent: e.yards ? `${e.shots} shots of ${e.yards} get you on` : 'On in 2 still makes bogey' })], 'Add your clubs for a game plan.'); return null; }
-    const q = this.from(at.p, at.used); if (at.used && (!q || q.steps.length < 2)) { row.hidden = true; return null; } row.hidden = false; if (!q) { this.put(`w${n}`, 'wait', [el('b', { textContent: 'Game plan' })], ''); return null; }
-    const say = asking ? '' : heed(q.steps[0], this.ahead(n, q.steps[0].from)) || sums(q), names = q.steps.map((s) => (s.chip ? 'Chip' : label(s.name))); this.put(`${names}|${say}`, names.length > 3 ? 'many' : '', names.map((t, i) => el('b', { textContent: t, className: i ? '' : 'now' })), say); row.setAttribute('aria-label', `Game plan: ${names.join(', then ')}. ${say}`); return q;
+    if (!this.enough) { row.hidden = true; return null; }
+    const q = this.from(at.p, at.used); if (at.used && (!q || q.steps.length < 2)) { row.hidden = true; return null; } row.hidden = false; if (!q) { this.put(`w${n}`, 'wait', [el('b', { textContent: 'Game plan' })]); return null; }
+    const say = heed(q.steps[0], this.ahead(n, q.steps[0].from)) || sums(q), names = q.steps.map((s) => (s.chip ? 'Chip' : label(s.name))); this.put(`${names}|${say}`, names.length > 3 ? 'many' : '', names.map((t, i) => el('b', { textContent: t, className: i ? '' : 'now' }))); row.setAttribute('aria-label', `Game plan: ${names.join(', then ')}. ${say}`); return q;
   }
-  put(sig, cls, cells, say) { const row = $('planRow'); if (row.dataset.s === sig) return; row.dataset.s = sig; row.className = cls; row.removeAttribute('aria-label'); row.replaceChildren(el('span', { className: 'cells' }, ...cells), say && el('small', { textContent: say })); if (!say) row.lastChild.remove(); }
+  /** Without enough clubs there's no plan, only how it adds up: in the sheet about the shot. */
+  few() { if (this.enough || !this.io.on() || this.at?.used !== 0) return ''; const h = this.io.hole(this.io.n()), e = even(h.par, lineLength(h.line)); return `${e.yards ? `${e.shots} shots of ${e.yards} get you on.` : 'On in 2 still makes bogey.'} Add your clubs for a game plan.`; }
+  put(sig, cls, cells) { const row = $('planRow'); if (row.dataset.s === sig) return; row.dataset.s = sig; row.className = cls; row.removeAttribute('aria-label'); row.replaceChildren(...cells); }
   ahead(n, p) { const h = this.io.hole(n), P = this.io.pack(); this.hz ||= new WeakMap(); if (!this.hz.has(h)) this.hz.set(h, hazardsForHole(h, P.features, P.holes)); return hazardDistances(p, h, this.hz.get(h)); }
 
   /* ---------- the sheet ---------- */

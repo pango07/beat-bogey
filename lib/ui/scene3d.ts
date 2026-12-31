@@ -132,7 +132,7 @@ export class Scene3D {
 
   /* ---- labels ---- */
   /** Where the buttons are, so no yardage hides under one. */
-  buttons() { const o = this.gl.getBoundingClientRect(); return [...document.querySelectorAll('#hud button, #hud #gps, #hud #say, #base button, .step, #mini')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - o.left, r.top - o.top, r.width, r.height]); }
+  buttons() { const o = this.gl.getBoundingClientRect(); return [...document.querySelectorAll('#hud button, #gps, #base button, #say, #mini')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - o.left, r.top - o.top, r.width, r.height]); }
   around(p, r) { return [p.x - r, p.y - r, 2 * r, 2 * r]; }
   tag(id, p, html, cls = '', dy = 0, optional = false) {
     let t = this.tags.querySelector('#t-' + id); if (!p || !p.seen) { if (t) t.hidden = true; return; }

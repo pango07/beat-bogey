@@ -6,11 +6,11 @@ Rounds has a card that opens **How far you hit it**: your usual drive, and a num
 
 ## The Record shot button
 
-One button, in the same place over the yardages from the tee until your ball is on the green. `ui/shots.ts` draws it and `core/shots.ts` decides.
+One button, in the same place under the yardages from the tee until your ball is on the green, with how far the shot has gone under its name. `ui/shots.ts` draws it and `core/shots.ts` decides.
 
 | Where you are | The row says | A tap |
 | --- | --- | --- |
-| On the tee, or within 14 metres (15 yards) of your last ball | "Hit it, then tap this at your ball.", or the shot you just recorded with **Undo** | Records nothing. It takes the spot as where you hit from, unless it knows that already, and says so |
+| On the tee, or within 14 metres (15 yards) of your last ball | "at your ball", or the shot you just recorded with **Undo** | Records nothing. It takes the spot as where you hit from, unless it knows that already, and says so |
 | Farther away | The yards from there, live. The button is orange now, and the score button isn't | Records the shot, then asks for the club |
 | You tapped a spot near you on the map | The same, with **Record it there** | Records the shot to that spot |
 | GPS isn't steady | **Hold on…** | Waits up to 20 seconds and records as soon as it is |
@@ -23,7 +23,7 @@ One button, in the same place over the yardages from the tee until your ball is 
 
 ## Saying which club
 
-GPS knows where you hit from and where your ball was. It can't see the club, so the app asks, right after **Record shot**: the phone is already in your hand and the shot is fresh. **What did you hit?** has three guesses and **Other**. Leave it and it goes away with your next shot.
+GPS knows where you hit from and where your ball was. It can't see the club, so the app asks, right after **Record shot**: the phone is already in your hand and the shot is fresh. **227 yards. Which club?** has three guesses and **Other**, in the buttons' place. Skip it, or leave it and it goes away with your next shot.
 
 - **The guesses** come from two distances: how far the ball went, and how far you had left. A 7 iron that came up 40 short was still a 7 iron. On the tee of a par 4 or 5 the driver is always one of the three. Your measured numbers count first, then what you typed under My clubs, then a plain set scaled to your drives. A guess is never saved by itself.
 - **Later is fine too.** The end of a round, and any round on the Rounds tab, lists every shot as a button. So does **Shots on this hole** during play.
