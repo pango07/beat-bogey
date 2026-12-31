@@ -22,6 +22,9 @@ export const codeOf = (s) => { const c = String(s ?? '').toUpperCase().replace(/
 export const spaced = (c) => `${c.slice(0, 3)} ${c.slice(3)}`;
 export const makeCode = (random) => Array.from({ length: LONG }, () => LETTERS[random(LETTERS.length)]).join('');
 
+/** A putting game, not a round: the putts go where the strokes would. Only the iPhone app plays those, and what the game is goes in its id. */
+export const isPutts = (g) => /^putt-/.test(g.id);
+
 /** The same thing always gives the same text, whatever order its parts are in. */
 export const flat = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? `[${v.map(flat)}]` : `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${k}:${flat(v[k])}`)}}`) : JSON.stringify(v));
 

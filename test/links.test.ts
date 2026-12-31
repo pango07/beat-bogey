@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { friendCode } from '../lib/core/friends.ts';
 
-test('only a friend’s link opens the app, and only with the settings', async () => {
+test('only a friend’s link or putting game opens the app, and only with the settings', async () => {
   const ask = async (team: string, app: string) => { Object.assign(process.env, { APPLE_TEAM_ID: team, APPLE_APP_ID: app }); const r = (await import(`../app/.well-known/apple-app-site-association/route.ts?${team}${app}`)).GET(); assert.match(r.headers.get('content-type')!, /^application\/json/); return (await r.json()).applinks.details; };
   assert.deepEqual(await ask('', ''), []); assert.deepEqual(await ask('MADEUPTEAM', ''), []);
-  const [d, ...more] = await ask(' MADEUPTEAM ', 'com.example.golf'); assert.deepEqual(more, []); assert.deepEqual(d.appIDs, ['MADEUPTEAM.com.example.golf']); assert.equal(d.components.length, 1); assert.equal(d.components[0]['/'], '/'); assert.deepEqual(d.components[0]['?'], { friend: '?*' });
+  const [d, ...more] = await ask(' MADEUPTEAM ', 'com.example.golf'); assert.deepEqual(more, []); assert.deepEqual(d.appIDs, ['MADEUPTEAM.com.example.golf']); assert.equal(d.components.length, 2); assert.equal(d.components[0]['/'], '/'); assert.deepEqual(d.components[0]['?'], { friend: '?*' }); assert.equal(d.components[1]['/'], '/'); assert.deepEqual(d.components[1]['?'], { putt: '?*' });
 });
 
 test('a code is found in whatever got pasted', async () => {

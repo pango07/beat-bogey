@@ -145,6 +145,7 @@ export function start() {
   const players = new Players({ store, today, newId, app, api, get ready() { return brought; } });
   /** Friends on the same card: friends.ts. */
   const friends = new Friends(store, {
+    iphone: () => !app && has('open') && invited(guide.p), getApp: () => guide.invite(playNow),
     app, today, newId, api, me: () => account.me?.name, current: (id) => current(rounds, id, today()), fixed: (id) => fixes[id], pars: (g) => g.pars?.v || courseOf(g.course)?.pars || [],
     async course(id) { await load(); for (let i = 0; i < 60 && !courses.some((c) => c.id === id) && !['fresh', 'missing'].includes(library.state); i++) await new Promise((ok) => { setTimeout(ok, 300); }); return courses.find((c) => c.id === id); },
     async get(c) { await keep([c]); return saved.has(c.id); }, play: (id, joined) => { started(); (joined ? open : play)(id); }, async look(g) { started(); await home('roundsBox'); const r = rounds.find((x) => x.id === g.round); if (r) book.open(r); },
