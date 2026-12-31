@@ -4,7 +4,8 @@
   "outputDirectory": ".next",
   "git": {
     "deploymentEnabled": {
-      "friend-link": false
+      "friend-link": false,
+      "putting-games": false
     }
   }
 }
