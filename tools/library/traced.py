@@ -16,15 +16,17 @@ SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('202
   'oasis-country-club-golf-course-ca':('CA_SaltonSea_EarthMRI_2021_D21',11,[(56,374)],('2021/11/02','2023/08/04')),
   'falling-river-country-club-va':('VA_ChesapeakeBaySouth_2015',17,[(68,414)],('2015/11/15','2016/03/30')),
   'riverside-golf-course-san-antonio-tx':None,
-  'oak-wings-golf-club-la':('LA_Sabine_River_Lidar_2018_D18',15,[(54,347)],('2018/01/14','2018/12/10'))}
+  'oak-wings-golf-club-la':('LA_Sabine_River_Lidar_2018_D18',15,[(54,347)],('2018/01/14','2018/12/10')),
+  'coeur-dalene-golf-club-id':('ID_NorthernID_2019_D19',11,[(51,529)],('2019/11/09','2020/10/02'))}
 CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
   'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'}),
   'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'}),
   'oasis-country-club-golf-course-ca':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['5 and 9 share one long green. The map gives each hole its own half.'],**{'from':'traced'}),
   'falling-river-country-club-va':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
   'riverside-golf-course-san-antonio-tx':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['It was rebuilt in 2023 and drawn from a photo taken after that. The height survey is older, so there are no green slopes or hills.','The photo doesn’t show where the fairways end, so their edges are approximate.','On 18, the farthest tee on the photo is about 358 yards out. The card says 431 from Black.'],**{'from':'traced'}),
-  'oak-wings-golf-club-la':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The club spells its name OakWing.','On 12 and 14 the drawing comes out 7 to 16 yards shorter than the card.'],**{'from':'traced'})}
-MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand','riverside-golf-course-san-antonio-tx':'most of the ponds and paths','oak-wings-golf-club-la':'some of the water'}   # what OpenStreetMap already had
+  'oak-wings-golf-club-la':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The club spells its name OakWing.','On 12 and 14 the drawing comes out 7 to 16 yards shorter than the card.'],**{'from':'traced'}),
+  'coeur-dalene-golf-club-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['Trees shade part of the greens on 4, 8, 9, 10 and 12 in the newest photo, so their edges there are approximate.'],**{'from':'traced'})}
+MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand','riverside-golf-course-san-antonio-tx':'most of the ponds and paths','oak-wings-golf-club-la':'some of the water','coeur-dalene-golf-club-id':'paths'}   # what OpenStreetMap already had
 MORE={'river-birch-golf-course-id':['The 15th green: contains modified Copernicus Sentinel data 2019 to 2026']}
 OLD={'VA_ChesapeakeBaySouth_2015'}   # projects whose tiles have the older file name, with no zone in it
 class Tiles:
