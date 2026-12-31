@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadPack } from '../lib/core/pack.ts';
 import { project, dist, lineLength, pointAlong, YARD, pointInPolygon } from '../lib/core/geo.ts';
-import { greenDistances, hazardsForHole, hazardDistances, playsLike } from '../lib/core/yardage.ts';
+import { greenDistances, hazardsForHole, hazardDistances, playsLike, shotLine } from '../lib/core/yardage.ts';
 import { slopeAt, puttLine } from '../lib/core/slope.ts';
 import { AutoHole, asksFor, nearestHole } from '../lib/core/autohole.ts';
 import { windOnShot, windAt, hourly, bearing, compassName } from '../lib/core/wind.ts';
@@ -116,4 +116,12 @@ test('zoom keeps the spot under your finger, pans, and returns to the whole hole
   const w = v.from(300, 200); v.zoomAt(3, 300, 200); let s = v.to(w); assert.ok(Math.hypot(s[0] - 300, s[1] - 200) < 1e-6); assert.ok(Math.abs(v.k / k - 3) < 1e-9);
   v.pan(25, -10); s = v.to(w); assert.ok(Math.hypot(s[0] - 325, s[1] - 190) < 1e-6);
   v.zoomAt(100, 300, 200); assert.equal(v.k, v.maxK); v.zoomAt(1e-3, 0, 0); assert.equal(v.user, null); assert.deepEqual(v.to([0, 0]), p0);
+});
+
+test('what a shot plays like says where to, unless it is the middle of the green', () => {
+  assert.equal(shotLine('', 193, 221), 'Plays 221');
+  for (const what of ['Aim', 'Target', 'Pin']) { assert.equal(shotLine(what, 227, 243), `${what} 227, plays 243`); assert.equal(shotLine(what, 227, null), `${what} 227`); }
+  assert.equal(shotLine('', 193, null), '');
+  const app = readFileSync(new URL('../lib/ui/app.ts', import.meta.url), 'utf8');
+  assert.equal(app.match(/text\('plays',/g)?.length, 1); // one place writes it
 });

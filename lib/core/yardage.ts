@@ -131,3 +131,6 @@ export function hazardDistances(p, hole, hazards) {
 
 export const yards = (m) => Math.round(m / YARD);
 export { distToPolygon };
+
+/** The line over the yardages. It sits right on top of the middle of the green, so a shot that goes anywhere else says where: "Aim 227, plays 243". */
+export const shotLine = (what: string, n: number, plays: number | null) => (what ? `${what} ${n}${plays === null ? '' : `, plays ${plays}`}` : plays === null ? '' : `Plays ${plays}`);

@@ -1,7 +1,7 @@
 import { loadPack, missing } from '../core/pack.ts';
 import { project, dist, locateOnLine, pointAlong, pointInPolygon, distToPolygon } from '../core/geo.ts';
 import { range } from './view.ts';
-import { greenDistances, hazardsForHole, hazardDistances, playsLike, yards } from '../core/yardage.ts';
+import { greenDistances, hazardsForHole, hazardDistances, playsLike, shotLine, yards } from '../core/yardage.ts';
 import { puttLine } from '../core/slope.ts';
 import { AutoHole, asksFor } from '../core/autohole.ts';
 import { HoleMap } from './holemap.ts';
@@ -569,16 +569,16 @@ export function start() {
   }
   function paint() {
     if (!S.pack || setup.draft) return; if (recorder.on && hole().unset) recorder.shut(); $('play').classList.toggle('rec', recorder.on); if (paintPick()) return;
-    const X: any = (S.now = reckon()), { h, at, p, d, pin, slopeOk, w, aim, goal, aimed, goalD, n } = X, onGreenTab = S.tab === 'green';
+    const X: any = (S.now = reckon()), { h, at, p, d, pin, slopeOk, w, aim, goal, goalD, n } = X, onGreenTab = S.tab === 'green';
     $('play').classList.toggle('green', onGreenTab); text('holeNo', h.n); text('holeInfo', `Par ${h.par}${h.parGuess === h.par ? '?' : ''}\n${h.from ? `${h.from.about ? '~' : ''}${h.from.yards}` : `${h.straight ? '~' : ''}${Object.values(h.yards)[0]}`} yd`);
     const msg = S.tab === 'hole' ? notice() : null, [gt, gc] = msg ? ['', 'good'] : gpsText(); text('gps', gt); $('gps').className = gc; $('simbar').hidden = !S.sim || onGreenTab;
 
     text('front', d.front === null ? '–' : yards(d.front)); text('back', d.back === null ? '–' : yards(d.back)); text('center', yards(d.center)); text('midLabel', h.green.about ? 'Middle only' : at.ball ? 'Middle, from your ball' : at.live ? 'Middle' : h.from ? `${h.from.about ? 'About' : 'Middle'}, ${picker.on} tee` : S.pack.open ? 'Middle, from the tee' : 'Middle, back tee'); $('play').classList.toggle('midonly', !!h.green.about && !d.onGreen);
     $('play').classList.toggle('ongreen', !!d.onGreen && !X.what);
-    const bit = X.plays === null ? '' : `lays ${X.plays}`; text('plays', X.what ? `${X.what} ${n}${bit && `, p${bit}`}` : bit ? `P${bit}` : d.onGreen ? 'On the green' : '');
-    // One line under the yardages. A plan is the line when there is one, a spot you've aimed at has its yards on the hole already, and otherwise it's what the shot plays like.
+    text('plays', shotLine(X.what, n, X.plays) || (d.onGreen ? 'On the green' : ''));
+    // One line under the yardages. A plan is the line when there is one, and otherwise it's what the shot plays like, and to where.
     const club = S.tab === 'hole' && !opt.tour && !d.onGreen ? clubs.find((c) => c.name === S.club) || X.pick : null, planned = !$('planRow').hidden && !S.target && !S.club; if (!planned) $('planRow').hidden = true; $('club').hidden = !club; if (club) text('club', club.name);
-    if (aimed) text('plays', bit ? `P${bit}` : ''); $('line').hidden = planned || onGreenTab;
+    $('line').hidden = planned || onGreenTab;
 
     const list = X.hazards, onHole = at.live && locateOnLine(p, h.line).dist < 120, V = opt.view, shots = track.trail();
     const flat = !is3d() || !three.draw({ view: V, pack: S.pack, hole: h, me: p, live: at.live, ball: at.ball, shots, sim: !!S.sim, steady: !S.sim, onHole: onHole || !at.live, goal, aimed, pin, hazards: list, wind: w, tour: opt.tour, ring: ringSize(goalD), call: S.call, left: X.left, tag: aimed ? `${n}${bit ? `<small>p${bit}</small>` : ''}` : '', dark: opt.dark });

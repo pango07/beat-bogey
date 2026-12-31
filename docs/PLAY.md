@@ -8,7 +8,7 @@ The hole is what people look at, so it gets the room. Everything else has one pl
 | Top right | Your score, and the menu | The score from your first one on |
 | Bottom left | The wind. Over it, one small thing that needs saying: how far away you are, or that GPS is weak | Never across the hole |
 | Bottom right | The view, and Clear or Reset over it | |
-| The line on the card | The game plan if there is one, or **Plays 253** and the club | Tap it, or the yards, for everything about the shot |
+| The line on the card | The game plan if there is one, or **Plays 253** and the club. Aimed anywhere but the middle of the green it says where: **Aim 227, plays 243** | Tap it, or the yards, for everything about the shot |
 | Front, middle, back | The three yardages, the middle one biggest | Always |
 | One row of buttons | Green, Score, and a third that fits the moment | Below |
 
@@ -19,7 +19,7 @@ The third button is **Record shot** on the course, with how far the shot has gon
 ## Rules worth keeping
 
 - **Nothing over the middle of the hole.** The flag, the green and the line to it stay clear. Messages that go away by themselves come up at the bottom.
-- **Say a number once.** The yards to a spot you've aimed at are on the hole, so they aren't in the line too.
+- **Plays alone means the green.** It sits right over the middle yardage, so a shot to anywhere else names its target, even though those yards are on the hole too. Read the wrong way, it costs somebody a club.
 - **One orange button at a time, and only when it's the thing to do next.** On the tee there is none.
 - The middle yardage is the biggest thing on the screen, about 84 points on most phones and never under 66. People read it at arm's length, in the sun.
 - The card is the same height all the way down a hole, so the picture doesn't jump. A question makes it one line taller.
