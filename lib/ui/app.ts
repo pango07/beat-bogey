@@ -585,7 +585,7 @@ export function start() {
     if (is3d() && flat && !three.slowNote) { three.slowNote = setTimeout(() => { three.slowNote = null; if (is3d() && three.building) say('Building the 3D hole', 0); }, 700); }
     $('three').classList.toggle('away', flat); $('map').hidden = S.tab !== 'hole' || !flat; $('greenMap').hidden = !onGreenTab; X.flat = flat;
     $('viewBtn').hidden = onGreenTab; text('tabGreen', onGreenTab ? 'Hole' : 'Green');
-    $('auto').hidden = !(S.manual && at.live && !S.sim && S.tab === 'hole'); $('prev').hidden = $('next').hidden = (at.live && !S.sim) || flying() || !!walkTimer || !!msg;
+    $('auto').hidden = !(S.manual && at.live && !S.sim && S.tab === 'hole'); $('prev').hidden = $('next').hidden = (at.live && !S.sim) || flying() || !!walkTimer;
     const nb = $('notice'); if ((msg || '') !== nb.dataset.m) { nb.dataset.m = msg || ''; nb.replaceChildren(msg || ''); if (msg) nb.append(btn('Practice here instead', () => startSim(), 'bb-btn')); } nb.hidden = !msg;
 
     if (S.tab === 'hole' && flat) map.draw({ shots, ball: at.ball, club: club && !recorder.on && { name: club.name, at: landing(p, goal, club, w, slopeOk) }, strip: false, plain: opt.tour, hole: h, me: p, live: at.live, onHole, acc: at.live && gps.fix ? gps.fix.acc : 0, hazards: recorder.on ? [] : list, target: S.target || aim, pin, dark: opt.dark, sim: !!S.sim });
