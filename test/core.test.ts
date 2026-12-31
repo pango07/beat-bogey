@@ -5,7 +5,7 @@ import { loadPack } from '../lib/core/pack.ts';
 import { project, dist, lineLength, pointAlong, YARD, pointInPolygon } from '../lib/core/geo.ts';
 import { greenDistances, hazardsForHole, hazardDistances, playsLike } from '../lib/core/yardage.ts';
 import { slopeAt, puttLine } from '../lib/core/slope.ts';
-import { AutoHole, nearestHole } from '../lib/core/autohole.ts';
+import { AutoHole, asksFor, nearestHole } from '../lib/core/autohole.ts';
 import { windOnShot, windAt, hourly, bearing, compassName } from '../lib/core/wind.ts';
 import { View } from '../lib/ui/view.ts';
 
@@ -79,6 +79,20 @@ test('auto hole follows a full walked round on every course', () => {
   assert.deepEqual(miss, []);
 });
 test('swipe override holds', () => { const p = packs['oak-creek'], a = new AutoHole(p.holes); a.update(p.holes[0].line[0], 0); a.choose(5); assert.equal(a.update(p.holes[4].line[0], 1000), 5); assert.equal(nearestHole(p.holes[8].line[0], p.holes), 9); });
+test('looking at another hole from where you stand never counts as playing it', () => {
+  const p = packs['oak-creek'], tee = (n) => p.holes[n - 1].line[0], stand = (a, at, from) => { const seen = []; for (let k = 0; k < 120; k++) { a.update(at, from + k * 1000); if (a.left) seen.push(a.left); } return seen; };
+  for (const [here, look] of [[1, 18], [6, 5], [2, 1]]) { const a = new AutoHole(p.holes); a.update(tee(here), 0); a.choose(look); assert.deepEqual(stand(a, tee(here), 1000), [], `on ${here}, looked at ${look}`); assert.equal(a.n, here, 'and it comes back to your hole'); }
+});
+test('walking off a green asks for that hole once, also when you’d picked the hole yourself', () => {
+  const p = packs['oak-creek'], h = p.holes[4], tee = p.holes[5].line[0];
+  for (const picked of [false, true]) { const a = new AutoHole(p.holes); let t = 0; if (picked) a.choose(5); else a.update(h.line[0], t); a.update(h.green.center, (t += 6e4)); const left = []; for (let k = 0; k < 60; k++) { a.update(tee, (t += 1000)); if (a.left) left.push(a.left); } assert.deepEqual(left, [5]); assert.equal(a.n, 6); }
+});
+test('the score question is about the hole you left, on that hole or the next, and waits on any other', () => {
+  assert.equal(asksFor(5, 6, 6), 5); assert.equal(asksFor(5, 6, 5), 5); assert.equal(asksFor(5, 6, 13), null); assert.equal(asksFor(null, 6, 6), null); assert.equal(asksFor(18, undefined, 18), 18, 'practice asks on the hole itself');
+});
+test('the end of a round’s green card is styled there only, not on a shot you’ve just recorded', () => {
+  assert.ok(!/\.front \.done/.test(readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8')));
+});
 test('wind: into, behind, across, and split by angle', () => {
   const up = [0, 0], n = [0, 150 * YARD], y = (m) => m / YARD, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);
   near(y(windOnShot(up, n, { speed: 10, from: 0 }).adjust), 15);     // north wind, hitting north: into it, 1% per mph

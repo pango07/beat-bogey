@@ -76,7 +76,7 @@ export class ShotTracker {
     const v = t.now(n), L = t.live(n, me), s = t.spots(n), stale = this.io.age() > 15, act = this.want ? 'Hold on…' : 'Record shot';
     if (v.again) return { kind: 'again', big: '', note: 'Back on the tee?', act: 'Tee off again' };
     if (L && !(L.guess && this.io.manual())) return { kind: 'live', big: stale ? '–' : `${L.about ? '~' : ''}${yards(L.d)}`, note: stale ? 'Waiting for GPS' : `from ${L.guess ? this.io.from() : L.k === 1 ? 'the tee' : 'your last shot'}`, act: !this.want && this.there && this.io.target() ? 'Record it there' : act };
-    if (s.length > 1 && !v.gone) { const q = t.list(n).at(-1); return { kind: 'done', big: `${q.about ? '~' : ''}${yards(q.d)}`, note: q.club ? `${name(q.k).toLowerCase()}, ${nameOf(q.club)}` : name(q.k).toLowerCase(), act: t.log[n].done ? '' : act, undo: t.past.at(-1)?.n === n, q }; }
+    if (s.length > 1 && !v.gone) { const q = t.list(n).at(-1); return { kind: 'done', big: `${q.about ? '~' : ''}${yards(q.d)}`, note: q.club ? label(nameOf(q.club)) : name(q.k).toLowerCase(), act: t.log[n].done ? '' : act, undo: t.past.at(-1)?.n === n, q }; }
     if (t.log[n]?.done || v.gone || !t.near(n, me)) return null; return { kind: 'ready', big: '', note: stale ? 'Waiting for GPS' : 'at your ball', act };
   }
   tap(again?) {
@@ -114,8 +114,9 @@ export class ShotTracker {
   }
   /** One button, with how far the shot has gone under its name. Nothing at all while there's nothing to follow. */
   paint(show) {
-    const X = show ? this.now() : null, go = X?.kind === 'live'; $('shotRow').hidden = !X; this.paintAsk(X); $('ballBtn').classList.toggle('bb-btn-primary', go); $('scoreBtn').classList.toggle('bb-btn-primary', X ? !X.act : !!this.io.me() && !this.io.manual()); /* one orange button at a time: this one with a shot on its way, the score once there's nothing left to record, and neither on the tee or on a hole you're only looking at */ if (!X) return; text('shotD', X.big); text('shotWhat', X.note);
-    $('shotRow').className = X.kind; $('undoBtn').hidden = !X.undo; $('ballBtn').hidden = !X.act; text('shotAct', X.act);
+    const X = show ? this.now() : null, go = X?.kind === 'live'; $('shotRow').hidden = !X; this.paintAsk(X); $('ballBtn').classList.toggle('bb-btn-primary', go); $('scoreBtn').classList.toggle('bb-btn-primary', X ? !X.act : !!this.io.me() && !this.io.manual()); /* one orange button at a time: this one with a shot on its way, the score once there's nothing left to record, and neither on the tee or on a hole you're only looking at */ if (!X) return; text('shotD', X.kind === 'done' ? `${X.big},` : X.big); text('shotWhat', X.note);
+   
+     $('undoBtn').hidden = !X.undo; $('ballBtn').hidden = !X.act; text('shotAct', X.act);
   }
   /** For the pictures: the spots you hit from, and whether one is on its way. */
   trail() { if (!this.t || !this.io.on()) return null; const n = this.io.n(), me = this.io.me(), l = me && this.t.live(n, me); return this.t.spots(n).length || l ? { pts: this.t.spots(n).map((s) => s.p), list: this.t.list(n, this.io.flag(n)), live: l ? { from: l.from, to: me } : null } : null; }
