@@ -3,7 +3,7 @@ import { project, dist, locateOnLine, pointAlong, pointInPolygon, distToPolygon 
 import { range } from './view.ts';
 import { greenDistances, hazardsForHole, hazardDistances, playsLike, yards } from '../core/yardage.ts';
 import { puttLine } from '../core/slope.ts';
-import { AutoHole } from '../core/autohole.ts';
+import { AutoHole, asksFor } from '../core/autohole.ts';
 import { HoleMap } from './holemap.ts';
 import { GreenMap, COLORS, bandLabels } from './greenmap.ts';
 import { Gps } from './gps.ts';
@@ -120,7 +120,7 @@ export function start() {
   });
   /** Where the next shot is from, for the plan: the tee before you've hit, or your ball once you've said you're at it. null in between, and when nobody knows how many you've had. */
   function lying(at) {
-    if (opt.tour || !opt.plan || S.tab !== 'hole' || S.ask || flying() || recorder.on) return null; if (!at.live) return { p: at.p, used: 0 }; const h = hole(), X = track.now(); if (greenDistances(at.p, h.green).onGreen) return null;
+    if (opt.tour || !opt.plan || S.tab !== 'hole' || asked() || flying() || recorder.on) return null; if (!at.live) return { p: at.p, used: 0 }; const h = hole(), X = track.now(); if (greenDistances(at.p, h.green).onGreen) return null;
     if (X?.kind === 'done') return { p: X.q.to, used: X.q.k, asking: !!track.asking(X) }; return (!X || X.kind === 'ready') && teeDistance(at.p, h) < 25 ? { p: at.p, used: 0 } : null;
   }
   /** You tapped or dragged a spot on the hole. Close to you with a shot on its way, it can also be where your ball is. */
@@ -399,7 +399,7 @@ export function start() {
     S.auto = new AutoHole(S.pack.holes, after, way); S.n = 1; S.me = null; S.manual = false; S.tab = 'hole'; S.ball = {}; S.out = null;
     S.call = null; S.ask = null; S.simScores = {}; S.simCalls = []; S.flat = false; three.stop(); track.start(S.pack, sim); map.setPack(S.pack); trees(S.pack); screen('play');
     const next = sim ? 1 : upNext(); setHole(resume?.n || next, false);
-    if (resume?.n) S.auto.choose(resume.n); else if (hole().unset || (!sim && way()[0] > 1 && next === way()[0])) S.auto.choose(S.n); // you said where you start, so GPS doesn't go looking pick.fresh(true); S.back = null;
+    if (resume?.n) S.auto.choose(resume.n, true); else if (hole().unset || (!sim && way()[0] > 1 && next === way()[0])) S.auto.choose(S.n); // you said where you start, so GPS doesn't go looking pick.fresh(true); S.back = null;
     if (sim) startSim(); else gps.start();
     stayAwake(); render(); titleCard(); if (!resume) count('play_opened', { practice: !!sim });
   }
@@ -420,7 +420,7 @@ export function start() {
   }
   function numbered(n, v) {
     const live = !!pick.io.me(), was = renumber(n, v), rest = left(S.pack).filter((m) => way().includes(m)); S.back = { id: S.pack.id, n, was }; const h = S.pack.holes[n - 1], says = `Hole ${n} is set${h.straight ? '' : `, ${Object.values(h.yards)[0]} yards`}.`;
-    if (live) { S.manual = false; setHole(n, false); S.auto.choose(n); titleCard(); say(`${says} The next one comes up when you walk off this green.`, 5000); }
+    if (live) { S.manual = false; setHole(n, false); S.auto.choose(n, true); titleCard(); say(`${says} The next one comes up when you walk off this green.`, 5000); }
     else if (rest.length) { let m = after(n); while (!rest.includes(m)) m = after(m); setHole(m, true); say(says); } else { setHole(way()[0], true); say(`That’s ${way().length < S.pack.holes.length ? 'all nine' : 'every hole'}. They’re kept on this phone.`, 5000); }
     if (S.sim && !hole().unset) { S.sim = [...teeSpot(hole())]; track.tee(); } render();
   }
@@ -428,7 +428,7 @@ export function start() {
   function paintPick() {
     const on = !!hole().unset; $('pickMap').hidden = $('pickPanel').hidden = !on; $('play').classList.toggle('picking', on); $('scoreBtn').classList.toggle('bb-btn-primary', !on); if (!on) { $('pickPanel').dataset.s = ''; return false; }
     text('holeNo', S.n); text('holeInfo', 'No green\nyet'); $('three').classList.add('away'); $('map').hidden = $('greenMap').hidden = $('greenInfo').hidden = $('notice').hidden = $('auto').hidden = $('simbar').hidden = $('teeBtn').hidden = $('wind').hidden = $('shotRow').hidden = $('planRow').hidden = $('putt').hidden = true; $('prev').hidden = $('next').hidden = false; $('play').classList.remove('green', 'ongreen', 'midonly'); actSig = ''; $('act').replaceChildren();
-    const [t, c] = S.sim || !gps.fix ? ['', 'good'] : S.away < ON_COURSE ? gpsText() : ['', 'good']; text('gps', t); $('gps').className = c; paintNav(); paintAsk(); $('pickPanel').hidden = !!S.ask; pick.paint(); return true;
+    const [t, c] = S.sim || !gps.fix ? ['', 'good'] : S.away < ON_COURSE ? gpsText() : ['', 'good']; text('gps', t); $('gps').className = c; paintNav(); paintAsk(); $('pickPanel').hidden = !!asked(); pick.paint(); return true;
   }
   $('menuNumber').onclick = () => { $('menu').close(); const n = S.n; S.back = null; renumber(n, 0); setHole(n, true); render(); };
 
@@ -442,12 +442,14 @@ export function start() {
     }
     track.tick(); render();
   }
+  /** The hole whose score it's asking for right now: the one you've just walked off. It waits while you look at another. */
+  const asked = () => asksFor(S.ask, S.askOn, S.n);
   function autoHole(p, t) {
     if (hole().unset) return; // you're telling it which hole this is, so it doesn't guess
-    const nx = S.pack.holes[after(S.n) - 1]; if (nx.unset && S.auto.finished && S.auto.n === S.n && !S.manual && distToPolygon(p, hole().green.poly) > 25) { const was = S.n; if (needs(was)) S.ask = was; S.auto.choose(nx.n); setHole(nx.n, false); return; }
+    const nx = S.pack.holes[after(S.n) - 1]; if (nx.unset && S.auto.finished && S.auto.n === S.n && !S.manual && distToPolygon(p, hole().green.poly) > 25) { const was = S.n; if (needs(was)) [S.ask, S.askOn] = [was, nx.n]; S.auto.choose(nx.n, true); setHole(nx.n, false); return; }
     if (S.auto.n === null && S.manual) S.auto.choose(S.n);
     S.auto.busy = track.busy(); const was = S.auto.n, n = S.auto.update(p, t);
-    if (n !== was && was !== null) { S.manual = false; if (!S.sim && (n === after(was) || n === (was % S.pack.holes.length) + 1) && needs(was)) S.ask = was; }
+    if (n !== was && was !== null) { S.manual = false; const left = S.auto.left; if (!S.sim && left && needs(left)) [S.ask, S.askOn] = [left, n]; }
     if (n !== S.n && !S.manual) setHole(n, false);
   }
   /** Where distances are measured from: you, or your tee when you aren't on the course. */
@@ -586,11 +588,11 @@ export function start() {
 
     if (S.tab === 'hole' && flat) map.draw({ shots, ball: at.ball, club: club && !recorder.on && { name: club.name, at: landing(p, goal, club, w, slopeOk) }, strip: false, plain: opt.tour, hole: h, me: p, live: at.live, onHole, acc: at.live && gps.fix ? gps.fix.acc : 0, hazards: recorder.on ? [] : list, target: S.target || aim, pin, dark: opt.dark, sim: !!S.sim });
     $('greenInfo').hidden = !onGreenTab || opt.tour; if (onGreenTab) paintGreen(h, p, pin);
-    paintTeeBtn(at); paintWindChip(w, flat); paintZoom(); paintAct(at); paintNav(); paintAsk(); track.paint(S.tab === 'hole' && !S.ask && !three.anim && !msg && !recorder.on); if (recorder.on) recorder.paint(); $('putt').hidden = !onGreenTab; if ($('shotBox').open) paintShot();
+    paintTeeBtn(at); paintWindChip(w, flat); paintZoom(); paintAct(at); paintNav(); paintAsk(); track.paint(S.tab === 'hole' && !asked() && !three.anim && !msg && !recorder.on); if (recorder.on) recorder.paint(); $('putt').hidden = !onGreenTab; if ($('shotBox').open) paintShot();
   }
   /** Off the course it says whose yardages these are. On it, it's only there to ask, until the round is under way. */
   function paintTeeBtn(at) {
-    const c = picker.on, on = !S.pack.open && S.tab === 'hole' && !flying() && !S.ask && (!at.live || !!S.sim || (!c && !Object.keys(scores()).length)), b = $('teeBtn'); b.hidden = !on; if (!on) return;
+    const c = picker.on, on = !S.pack.open && S.tab === 'hole' && !flying() && !asked() && (!at.live || !!S.sim || (!c && !Object.keys(scores()).length)), b = $('teeBtn'); b.hidden = !on; if (!on) return;
     const sig = c || '-'; if (b.dataset.c !== sig) { b.dataset.c = sig; b.className = c ? '' : 'new'; b.replaceChildren(...(c ? [picker.dot()] : []), c ? `${c} tees` : 'Pick your tees'); }
   }
   $('teeBtn').onclick = () => picker.open(); $('menuTees').onclick = () => { $('menu').close(); picker.open(); };
@@ -719,11 +721,11 @@ export function start() {
   }
   function openScores(n) { scoring = n; scorer = null; allScores = false; paintScores(); $('scoreBox').showModal(); $('scoreBox').scrollTop = 0; friends.catchUp(true); }
   $('scoreFriends').onclick = $('menuFriends').onclick = () => { $('scoreBox').close(); $('menu').close(); friends.open(S.pack.id, true); };
-  $('scoreBtn').onclick = () => openScores(S.ask || S.n); $('chip').onclick = () => openScores(S.n); $('scoreClose').onclick = () => $('scoreBox').close();
+  $('scoreBtn').onclick = () => openScores(asked() || S.n); $('chip').onclick = () => openScores(S.n); $('scoreClose').onclick = () => $('scoreBox').close();
   /** After you walk off a green, one tap saves the score for it. It takes the buttons' place, so it covers nothing. */
   function paintAsk() {
     const g = group(), p = g && S.ask ? nextUp(g, S.ask) : null; if (g && S.ask && !p) S.ask = null; // a friend's phone got there first
-    const e = $('ask'), n = S.tab === 'hole' && !recorder.on ? S.ask : null, key = n ? `${n}|${p?.id || ''}` : ''; e.hidden = !n; $('playNav').hidden = !!n; if (!n) { e.dataset.n = ''; return; } if (e.dataset.n === key) return; e.dataset.n = key; const par = S.pack.holes[n - 1].par;
+    const e = $('ask'), n = S.tab === 'hole' && !recorder.on ? asked() : null, key = n ? `${n}|${p?.id || ''}` : ''; e.hidden = !n; $('playNav').hidden = !!n; if (!n) { e.dataset.n = ''; return; } if (e.dataset.n === key) return; e.dataset.n = key; const par = S.pack.holes[n - 1].par;
     e.replaceChildren(el('p', { textContent: `What did ${p && p.id !== g.me ? p.name : 'you'} make on ${n}?` }), el('div', { className: 'pick' }, ...[par - 1, par, par + 1, par + 2, par + 3].map((v) => stroke(v, par, 0, (x) => saveScore(n, x, p?.id)))), el('div', { className: 'row' }, btn('Another score', () => openScores(n)), btn('Skip', () => { if (p) skipped.add(`${g.id}|${n}|${p.id}`); if (!p || !nextUp(g, n)) S.ask = null; render(); })));
   }
   const missText = (j) => { const a = yards(Math.abs(j.long)), b = yards(Math.abs(j.right)); return [a ? `${a} ${j.long > 0 ? 'long' : 'short'}` : '', b ? `${b} ${j.right > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(', ') || 'dead on'; };
