@@ -234,3 +234,23 @@ The yards, pars and stroke indexes to check against are on the scorecard on the 
 - **1, 2, 3, 5, 6, 7, 9, 11 to 16 and 18 bend**, and their lengths follow the fairway.
 - **The bunkers were rebuilt** after a 2022 tender: many are smaller than on the 2019 photo, and some are grass now. The 2023 ones are drawn.
 - **26 trees** in the canopy map aren't on the photo any more, and are tagged `was=tree`.
+
+**Coeur d'Alene Golf Club** in Coeur d'Alene, Idaho, the public club on West Fairway Drive and not the resort course, had an outline and its cart paths in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), June 2 2021, 0.6 m a pixel with infrared, from the National Map's image service | Greens, sand, fairways, mown tees, and which trees are gone |
+| USDA aerial photos (NAIP), August 2019 and August 2017, as printed in the 2024 and 2020 USGS topo maps of Coeur d'Alene, about 1.5 m a pixel | The parts of greens that trees shade in the 2021 photo |
+| USGS 1 m terrain, flown between November 2019 and October 2020 | Tee boxes, which stand out as raised pads, bunkers under trees, and the slopes |
+
+The yards, pars and stroke indexes to check against are on the scorecard on the club's own site, dated March 2023: 6,276 from the black tees, par 72. From the tees that can be seen, the black, grey and gold yards are 1.4 to 1.7 off the card on average, and 5 at most. The card also gives the yards to the bend on 7, 10, 16 and 17, and those are where the lines turn. The club's own site has 415 for 17 on its video page, but the card's 315 is what fits.
+
+The hole numbers come from fitting the card to the tee pads and greens, and from the walk between them. No numbered map was found.
+
+- **The greens on 4, 8, 9, 10 and 12** are partly in the shade in 2021. Their shaded edges come from the older photos and the terrain, so they're approximate. 9 is the loosest.
+- **3, 5, 7, 10, 16, 17 and 18 bend** a little or a lot, and their lengths follow the fairway. 18 bows left round the trees it shares with 9.
+- **The fairways on 3 and 12** are mostly in the shade, and are bands 28 m wide along the hole.
+- **The card's grey and orange tees** are drawn with no color, because the app has no such colors. A player can type the card's total to use them.
+- **These tees can't be seen** and are put on the line of play at the card's yards: gold on 7 and 10, and orange on every hole but 6 and 7.
+- **The cart paths** on 1, 2, 3, 7, 8, 9 and 18 were laid again in concrete in fall 2026, after the map's.
+- **11 trees** in the canopy map aren't on the photo any more, and are tagged `was=tree`.
