@@ -18,18 +18,18 @@ function screen({ sim = false, n = 1, saved = {} } = {}) {
   const store = { get: (k, d) => structuredClone(S.kept[k] ?? d), set: (k, v) => { S.kept[k] = structuredClone(v); } };
   const T = (S.T = new ShotTracker(store, { on: () => S.on, rounds: () => [], today: () => '2026-12-28', hole: (k) => H[k - 1], n: () => S.n, me: () => S.me, age: () => 0, manual: () => S.manual, from: () => 'the back tee', steady: () => S.acc, target: () => S.target, aimed: (p) => { S.target = p; }, flag: (k) => H[k - 1].green.center, judge() {}, say: (t) => S.said.push(t), render: () => T.paint(true), dark: () => false, asks: () => S.asks, hitting: { guess: () => ['Driver', '7 iron', '9 iron'], ask() {} }, club: () => null, marked: () => { S.paused++; } }));
   T.start(pack, sim); if (sim) T.tee(); T.paint(true);
-  S.row = () => (T.paint(true), page.shotRow.hidden ? null : { big: page.shotD.textContent, says: page.shotWhat.textContent, button: page.ballBtn.hidden ? '' : page.ballBtn.textContent, undo: !page.undoBtn.hidden, orange: page.ballBtn.classList.contains('bb-btn-primary'), score: page.scoreBtn.classList.contains('bb-btn-primary'), club: !page.hitAsk.hidden });
+  S.row = () => (T.paint(true), page.shotRow.hidden ? null : { big: page.shotD.textContent.replace(',', ''), says: page.shotWhat.textContent, button: page.ballBtn.hidden ? '' : page.shotAct.textContent, undo: !page.undoBtn.hidden, orange: page.ballBtn.classList.contains('bb-btn-primary'), score: page.scoreBtn.classList.contains('bb-btn-primary'), club: !page.hitAsk.hidden });
   S.go = (p) => { S.me = [...p]; T.moved(S.me, (S.clock += 1000)); T.paint(true); return S.row(); }; S.tap = () => { page.ballBtn.onclick(); return S.row(); }; S.undo = () => { page.undoBtn.onclick(); return S.row(); };
   S.ride = (r) => { for (const f of r.fixes) { S.me = f.g; T.moved(f.g, (S.clock = f.t)); if (f.do) page.ballBtn.onclick(); } return S.row(); }; S.pick = (i) => { page.hitPick.kids[i].onclick(); return S.row(); }; return S;
 }
-const HINT = 'Hit it, then tap this at your ball.', h = H[0];
+const HINT = 'at your ball', h = H[0];
 
 test('practice: the button is there from the tee to the green, and it asks for the club', () => {
-  const S = screen({ sim: true }); assert.deepEqual(S.row(), { big: '', says: HINT, button: 'Record shot', undo: false, orange: false, score: true, club: false });
+  const S = screen({ sim: true }); assert.deepEqual(S.row(), { big: '', says: HINT, button: 'Record shot', undo: false, orange: false, score: false, club: false }, 'nothing is orange on the tee');
   let r = S.tap(); assert.equal(r.says, HINT); assert.match(S.said.at(-1), /^Got it\. Walk to your ball/); assert.equal(S.T.t.list(1).length, 0, 'nothing is recorded on the tee');
   r = S.go(spot(h, 200)); assert.equal(+r.big, yd(dist(h.line[0], spot(h, 200)))); assert.ok(r.orange && !r.score && r.button === 'Record shot', 'one orange button, and it’s this one');
-  r = S.tap(); assert.ok(r.club && r.undo && r.score && !r.orange); assert.equal(r.button, 'Record shot'); assert.equal(S.paused, 1, 'the walk waits for the answer');
-  r = S.pick(1); assert.ok(!r.club); assert.equal(r.says, 'tee shot, 7 iron'); r = S.tap(); assert.equal(S.T.t.list(1).length, 1, 'a second tap in the same place adds nothing'); assert.equal(+r.big, yd(S.T.t.list(1)[0].d));
+  r = S.tap(); assert.ok(r.club && r.undo && !r.score && !r.orange); assert.equal(r.button, 'Record shot'); assert.equal(S.paused, 1, 'the walk waits for the answer');
+  r = S.pick(1); assert.ok(!r.club); assert.equal(r.says, '7 iron'); r = S.tap(); assert.equal(S.T.t.list(1).length, 1, 'a second tap in the same place adds nothing'); assert.equal(+r.big, yd(S.T.t.list(1)[0].d));
   S.go(spot(h, 320)); S.tap(); r = S.go(h.green.center); assert.equal(r.button, 'Record shot'); r = S.tap(); assert.equal(r.button, '', 'on the green there’s nothing left to record'); assert.ok(r.undo && r.club); assert.equal(S.T.t.list(1).length, 3);
   assert.deepEqual(S.kept, {}, 'practice keeps nothing'); assert.deepEqual(hits(S.T.all, () => null), []);
 });

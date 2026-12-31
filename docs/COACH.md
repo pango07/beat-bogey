@@ -12,7 +12,7 @@ Three things that help somebody beat bogey. All of them are worked out on the ph
 
 ## Game plan
 
-A row over the yardages, on the tee: **Driver, 7 iron, chip**, and one line about the first shot, like "Water right, 190 to 240. Favor the left." Tap it for the whole hole with each shot drawn in, and for the other holes. It's there from home too, to look a course over the night before.
+A line over the yardages, on the tee: **Driver, 7 iron, chip**. Tap it for the whole hole with each shot drawn in, what to keep away from, like "Water right, 190 to 240. Favor the left.", and the other holes. It's there from home too, to look a course over the night before.
 
 Most golf apps point at par. Bogey leaves you one shot more, so the question here is another one: **which clubs make bogey or better come out most often?**
 
@@ -25,7 +25,7 @@ Most golf apps point at par. Bogey leaves you one shot more, so the question her
 - It stays put while you move about within 12 metres, so it doesn't change its mind while you tee up. After **Record shot** it plans again from your ball, if there are two or more to go.
 - Behind the ball aims at the plan's first spot, and so do the other views.
 
-**When it knows little, it says so.** With under 4 clubs there's no plan, only the hole split into even shots: "3 shots of 130 get you on". A guessed par, a course with no water or sand on its map, and yards that were typed are each named on the sheet. It never knows about trees or out of bounds, and the sheet says that too.
+**When it knows little, it says so.** With under 4 clubs there's no plan, only the hole split into even shots, on the sheet about the shot: "3 shots of 130 get you on". A guessed par, a course with no water or sand on its map, and yards that were typed are each named on the sheet. It never knows about trees or out of bounds, and the sheet says that too.
 
 ## Real distances
 
