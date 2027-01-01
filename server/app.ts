@@ -72,8 +72,8 @@ const routes = {
   'GET /growth': owner(async (u, { url }) => { const day = url.searchParams.get('day') || ''; return isDay(day) ? json(await Promise.all([growth(u, day), requests.wanted(lists()), ratings(), due(lists())]).then(([g, wanted, ratings, tell]) => ({ ...g, wanted, ratings, tell }))) : fail(400, 'Which day?'); }),
   'POST /growth/seen': owner(async (u, { body }) => { await looked(u, body.at); return json({ ok: true }); }),
 
-  // Messages to everyone: news.ts. Anyone may read them, so they can come from the nearest copy for a minute.
-  'GET /news': async () => Response.json({ news: await news() }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=60' } }),
+  // Messages to everyone: news.ts. Anyone may read them, so they can come from the nearest copy for a minute. ?app=1 is the iPhone app.
+  'GET /news': async (u, { url }) => Response.json({ news: await news(url.searchParams.get('app') === '1') }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=60' } }),
   'GET /news/sent': owner(async () => json(await sent())),
   'POST /news/test': owner(async (u, { body }) => { const m = check(body); return m.wrong ? fail(400, m.wrong) : json(await trial(u, m)); }),
   'POST /news': owner(async (u, { body }) => { const m = check(body), r = !m.wrong && await publish(String(body.id), m); return r ? json(r) : fail(400, m.wrong || 'That didn’t work. Try again.'); }),

@@ -48,6 +48,7 @@ create table if not exists told (round text primary key references round(id) on 
 create table if not exists news (
   id text primary key, title text not null, body text not null, link text, at timestamptz not null default now(),
   phones int not null default 0, took int not null default 0, gone boolean not null default false);
+alter table news add column if not exists screen text, add column if not exists app_only boolean not null default false; -- what a tap opens in the iPhone app, and whether only the app gets it
 create table if not exists news_seen (
   news text not null references news(id) on delete cascade, player text not null references player(id) on delete cascade, primary key (news, player));
 -- A round friends share, for a week. Names and scores as they typed them, and no accounts. See party.ts.

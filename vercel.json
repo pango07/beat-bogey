@@ -5,6 +5,7 @@
   "git": {
     "deploymentEnabled": {
       "friend-link": false,
+      "message-opens": false,
       "putting-games": false
     }
   }

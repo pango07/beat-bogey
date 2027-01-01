@@ -59,7 +59,7 @@ It's one short call for each player who answers, and about 100 bytes. Without a 
 
 ## Messages to players
 
-**Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. `server/news.ts`.
+**Message players**, also under You for the owner, writes to everyone who plays, with or without an account. It shows on the Play screen the next time they open the app, and as a notification on the phones that turned those on under You, News. The owner can try it on their own phone first. Nothing is ever sent by itself, a message can't go out twice, and it can be taken down from the app, but not off a phone that already got it. It can open a screen of the iPhone app, and it can be for the iPhone app only, which keeps it off the web app and its notifications. The app asks with `GET /api/news?app=1`. `server/news.ts`.
 
 Notifications go through the push service of whoever made the browser (Apple, Google, Mozilla or Microsoft), scrambled so only that phone can read them. `server/webpush.ts` does it, and only ever sends to those four.
 
