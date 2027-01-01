@@ -283,3 +283,20 @@ The yards, pars and stroke indexes to check against are on a published scorecard
 - **The pond edges** are where the reeds start.
 
 No numbered map was found for any of the three. The hole numbers come from fitting the card to the tees and greens, and from the walk between them.
+
+**Lake of the Pines Golf Course** in Auburn, California, a loop of 18 holes around a lake, had holes 1, 2 and 3, the lake and the creek on 8 in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), July 9 2022, 0.6 m a pixel, from the National Map's image service | Greens, mown tees, fairways, sand, small creeks, cart paths, and trees that have gone |
+| USGS 1 m terrain, flown between November 2021 and September 2022 | Tee boxes, which stand out as raised pads, and the slopes |
+
+The yards, pars and stroke indexes to check against are on the current scorecard: 6,085 from the blue tees, par 71. An older card says 6,140. From the tees that can be seen, the yards are 2 to 4 off the card on average.
+
+- **17's white and red tees** come out 15 and 19 yards shorter than the card. Its blue, green and gold tees are within 2.
+- **These tees can't be seen**, so their places are approximate: blue on 6, and green and gold on 8.
+- **8's green** is partly under a tree in the photo. That edge is approximate.
+- **The spare greens** are the one the club calls Alternate 9, north of 9's tees, and one beside 17.
+- **Stroke indexes differ** between the cards going round. These are from the card with the current yards.
+
+The hole numbers come from fitting the card to the tees and greens, which go round the lake in order.
