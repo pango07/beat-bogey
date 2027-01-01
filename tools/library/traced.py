@@ -20,7 +20,8 @@ SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('202
   'coeur-dalene-golf-club-id':('ID_NorthernID_2019_D19',11,[(51,529)],('2019/11/09','2020/10/02')),
   'hail-ridge-golf-course-mo':('MO_FEMANRCS_2020_D20',15,[(52,431),(52,432)],('2020/04/08','2020/12/05')),
   'chesley-oaks-golf-course-al':('AL_11County_B23',16,[(52,379),(52,380),(53,379),(53,380)],('2024/02/05','2024/03/27')),
-  'scotland-yards-golf-club-fl':('FL_2018PascoCounty_C22',17,[(38,313),(38,314)],('2018/01/14','2018/01/25'))}
+  'scotland-yards-golf-club-fl':('FL_2018PascoCounty_C22',17,[(38,313),(38,314)],('2018/01/14','2018/01/25')),
+  'lake-of-the-pines-golf-course-ca':('CA_SierraNevada_B22',10,[(66,433)],('2021/11/03','2022/09/23'))}
 CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
   'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'}),
   'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'}),
@@ -31,8 +32,9 @@ CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],
   'coeur-dalene-golf-club-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['Trees shade part of the greens on 4, 8, 9, 10 and 12 in the newest photo, so their edges there are approximate.'],**{'from':'traced'}),
   'hail-ridge-golf-course-mo':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The drawing comes out about 10 yards a hole shorter than the card from the back tees.'],**{'from':'traced'}),
   'chesley-oaks-golf-course-al':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The photo doesn’t show clearly where the fairways end, so their edges are approximate.','The red tee on 3 and the white and red tees on 8 don’t show on the photo, so they’re placed from the card.'],**{'from':'traced'}),
-  'scotland-yards-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'})}
-MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand','riverside-golf-course-san-antonio-tx':'most of the ponds and paths','oak-wings-golf-club-la':'some of the water','coeur-dalene-golf-club-id':'paths','hail-ridge-golf-course-mo':'greens, tees, fairways, ponds and paths','chesley-oaks-golf-course-al':'the big ponds','scotland-yards-golf-club-fl':'greens, tees, fairways, ponds and sand'}   # what OpenStreetMap already had
+  'scotland-yards-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
+  'lake-of-the-pines-golf-course-ca':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['A tree covers part of the 8th green in the photo, so its edge there is approximate.','The blue tee on 6 and the green and gold tees on 8 don’t show on the photo, so their places are approximate.','The card has 17 as 15 yards longer from the white tee and 19 from the red than the drawing does.'],**{'from':'traced'})}
+MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand','riverside-golf-course-san-antonio-tx':'most of the ponds and paths','oak-wings-golf-club-la':'some of the water','coeur-dalene-golf-club-id':'paths','hail-ridge-golf-course-mo':'greens, tees, fairways, ponds and paths','chesley-oaks-golf-course-al':'the big ponds','scotland-yards-golf-club-fl':'greens, tees, fairways, ponds and sand','lake-of-the-pines-golf-course-ca':'the lake, the creek on 8, and the greens, fairways and sand on 1, 2 and 3'}   # what OpenStreetMap already had
 MORE={'river-birch-golf-course-id':['The 15th green: contains modified Copernicus Sentinel data 2019 to 2026']}
 OLD={'VA_ChesapeakeBaySouth_2015'}   # projects whose tiles have the older file name, with no zone in it
 class Tiles:
