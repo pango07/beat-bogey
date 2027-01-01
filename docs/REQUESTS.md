@@ -49,6 +49,7 @@ A course somebody asked for shows under their requests, not here as well.
 | No signal? | The request waits on the phone and goes out later. The phone sends its whole list each time, so a lost or repeated call does no harm, and Undo is just a shorter list |
 | Spam? | Ten new phones an hour from one internet address, 30 open requests a phone, and names with a link, an email or a phone number are refused |
 | Spelling? | "The Pelican Hill Golf Club" and "pelcan hill" are one course when the state fits and only one matches. North and South stay two. This happens when the list is read, not when it's saved, so it can get smarter later without losing anything |
+| Only a town? | "Ellijay" with nothing else is the course in Ellijay, when our lists have just one there and no course elsewhere has the word in its name |
 | Already playable? | It drops off the list by itself |
 
 ## What people type isn't safe

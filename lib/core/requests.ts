@@ -50,20 +50,25 @@ export function alike(a, b) { if (a === b || a.replace(/ /g, '') === b.replace(/
 
 /** The lists, ready for looking things up. wait and ready are { name, city, lat, lon } rows. */
 export class Known {
-  declare cores: any; declare exact: any; declare states: any;
+  declare cores: any; declare exact: any; declare states: any; declare towns: any;
   constructor(ready, wait) {
-    this.exact = new Map(); this.cores = new Map(); this.states = new Map(); const byName = new Map(); for (const c of ready) byName.set(c.name, [...(byName.get(c.name) || []), c]);
+    this.exact = new Map(); this.cores = new Map(); this.states = new Map(); this.towns = new Map(); const byName = new Map(); for (const c of ready) byName.set(c.name, [...(byName.get(c.name) || []), c]);
     const drawn = (w) => (byName.get(w.name) || []).some((c) => miles(c, w) < 2); // in the app since the waiting list was made, like still() in library.ts
     for (const [list, open] of [[wait.filter((w) => !drawn(w)), false], [ready, true]]) for (const c of list) {
       const k = keyOf(c), e = { ...c, open, key: k, core: core(c.name), at: place(c.city) }, had = this.exact.get(k); if (!had || (had.open && !open)) this.exact.set(k, e);
-      for (const [map, by] of [[this.cores, e.core.replace(/ /g, '')], [this.states, e.at.state]]) if (map.has(by)) map.get(by).push(e); else map.set(by, [e]);
+      for (const [map, by] of [[this.cores, e.core.replace(/ /g, '')], [this.states, e.at.state], [this.towns, e.at.town]]) if (map.has(by)) map.get(by).push(e); else map.set(by, [e]);
     }
   }
   /** Which listed course somebody means, or null. Only when there's no doubt: the right name in the right state, and just one of them. */
   match(r) {
     const hit = this.exact.get(keyOf(r)); if (hit) return hit; const at = place(r.city || ''), c = core(r.name), fits = (list) => { const l = list.filter((e) => !at.state || e.at.state === at.state), near = at.town ? l.filter((e) => e.at.town === at.town) : []; const pick = near.length ? near : l; return new Set(pick.map((e) => e.key)).size === 1 ? pick[0] : null; };
-    const same = this.cores.get(c.replace(/ /g, '')); if (same) return fits(same); if (!at.state) return null; // too many courses in the country to guess from a typo alone
+    const same = this.cores.get(c.replace(/ /g, '')); if (same) return fits(same); if (!at.state) return at.town ? null : this.town(r.name, c); // too many courses in the country to guess from a typo alone
     return fits((this.states.get(at.state) || []).filter((e) => alike(c, e.core)));
+  }
+  /** Somebody typed only a town, like "Ellijay", where the course goes by another name. Only when that town has one course on our lists, and no course anywhere else has the word in its name. */
+  town(name, c) {
+    const t = plain(name), l = this.towns.get(t) || this.towns.get(c) || [], w = c.replace(/ /g, ''); if (w.length < 5 || new Set(l.map((e) => e.key)).size !== 1) return null;
+    for (const [k, es] of this.cores) if (k.includes(w) && es.some((e) => e.key !== l[0].key)) return null; return l[0];
   }
 }
 
