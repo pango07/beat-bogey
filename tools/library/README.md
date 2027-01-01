@@ -254,3 +254,32 @@ The hole numbers come from fitting the card to the tee pads and greens, and from
 - **These tees can't be seen** and are put on the line of play at the card's yards: gold on 7 and 10, and orange on every hole but 6 and 7.
 - **The cart paths** on 1, 2, 3, 7, 8, 9 and 18 were laid again in concrete in fall 2026, after the map's.
 - **11 trees** in the canopy map aren't on the photo any more, and are tagged `was=tree`.
+
+**Hail Ridge Golf Course** in Boonville, Missouri, was all in OpenStreetMap but for its hole numbers: greens, tees, fairways, ponds and paths. Each shape was held against the USDA aerial photo of June 20 2022 (0.6 m a pixel, from the National Map's image service) and the 1 m terrain flown between April and December 2020. The lines of play are ours.
+
+The yards, pars and stroke indexes to check against are on the scorecard golf booking sites show: 6,516 from the black tees, par 71. The drawing comes out shorter than that card from every tee, 10 yards a hole from the black, 9 from the white and 6 from the red, and 18 at most. The tees and greens are plain to see, so the drawing keeps what the photo shows, and the app's notes say so.
+
+- **3, 16 and 18** are the furthest off the card.
+- **The card's Middies and Charger tees** are white and red in the app.
+
+**Chesley Oaks Golf Course** in Fairview, Alabama, had only three big ponds in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), June 7 2023, 0.6 m a pixel, from the National Map's image service | Greens, mown tees, sand, small ponds and cart paths |
+| USGS 1 m terrain, flown in February and March 2024 | Tee boxes, which stand out as raised pads, green edges, and the slopes |
+
+The yards, pars and stroke indexes to check against are on the scorecard two golf sites show: 6,738 from the gold tees, which the card calls yellow, par 71. From the tees that can be seen, the yards are 3 to 4 off the card on average, and 14 at most.
+
+- **The fairway edges are approximate.** Fairway and rough were the same color that day, so each fairway is a band 26 to 36 m wide along the hole.
+- **These tees can't be seen** and are put at the card's yards: red on 3, and white and red on 8.
+- **10 and 11 turn sharply.** On 10 the card is about 10 yards longer than the way round drawn here. 11's second shot crosses a small pond, which is what the card's yards fit.
+
+**Scotland Yards Golf Club** in Dade City, Florida, had its greens, fairways, sand and most of its tees in OpenStreetMap. Each was held against the USDA aerial photo of January 6 2023 (0.3 m a pixel, from the National Map's image service) and the 1 m terrain flown in January 2018. Ours are the lines of play, the ponds, the cart paths, and the tees on 3, 10, 14 and 16 that weren't there.
+
+The yards, pars and stroke indexes to check against are on a published scorecard: 6,460 from the blue tees, par 72. From the drawn tees, the yards are 1 to 2 off the card on average, and 8 at most. Another card going round says 6,660, and doesn't fit the ground.
+
+- **10's blue tee** is in a damaged corner of the photo, and comes from the terrain.
+- **The pond edges** are where the reeds start.
+
+No numbered map was found for any of the three. The hole numbers come from fitting the card to the tees and greens, and from the walk between them.
