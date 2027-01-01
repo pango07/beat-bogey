@@ -18,8 +18,8 @@ export function pass({ key, id, team }, now = Date.now()) {
   had = { text: `${body}.${b64(sign('sha256', Buffer.from(body), { key: createPrivateKey(key), dsaEncoding: 'ieee-p1363' }))}`, until: now + 40 * 60e3, id: id + team }; return had.text;
 }
 
-/** What the phone gets. `open` and `id` say what a tap opens. */
-export const letter = ({ title, body, tag, open, id }: any) => JSON.stringify({ aps: { alert: { title, body }, sound: 'default', ...(tag && { 'thread-id': tag }) }, open, ...(id && { id }) });
+/** What the phone gets. `open` and `id` say what a tap opens, and `screen` which screen of the app, for a message that has one. */
+export const letter = ({ title, body, tag, open, id, screen }: any) => JSON.stringify({ aps: { alert: { title, body }, sound: 'default', ...(tag && { 'thread-id': tag }) }, open, ...(id && { id }), ...(screen && { screen }) });
 
 /** The phone won't take any more: the app is gone, or that was never its name. */
 const GONE = ['Unregistered', 'BadDeviceToken', 'DeviceTokenNotForTopic', 'ExpiredToken'];
