@@ -5,7 +5,7 @@ import { phone } from '../core/phone.ts';
 import { NEEDS } from '../core/beta.ts';
 
 /** An iPad gets what a computer gets, a code for the phone: the app isn't made for it. */
-export const deviceOf = (p: ReturnType<typeof phone>) => (p?.os === 'android' ? 'android' : p && !p.pad ? 'iphone' : 'desktop');
+export const deviceOf = (p: any) => (p?.os === 'android' ? 'android' : p && !p.pad ? 'iphone' : 'desktop');
 /** The link's own tags and nothing else, to go along to the website. An ad's click number stays here. */
 export const tags = (search: string) => { const all = [...new URLSearchParams(search)].filter(([k]) => /^utm_(source|medium|campaign|content|term)$/.test(k)); return all.length ? `?${new URLSearchParams(all)}` : ''; };
 
