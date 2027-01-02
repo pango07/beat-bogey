@@ -81,6 +81,7 @@ An app can’t use the browser’s kind, so these go straight to Apple. `server/
 ## Before other people use it
 
 - Give it your own name and logo. The MIT license doesn't cover ours.
+- Rewrite the page about putting at home (`components/putting.tsx`), or take it out. It's for our iPhone app.
 - Rewrite the help page, the privacy page and the terms, in `app/(docs)/`. They describe beatbogey.com, not your site, and send people to our mailbox. So does `CONTACT` in `server/courseMail.ts`. If you turn on PostHog or the Meta Pixel, yours has to say so, with a way to turn it off.
 - Keep the map credits on the start screen and in About. The [course data's license](../DATA-LICENSE.md) needs them.
 - The handicap estimate is our own math, not the official formula. `METHOD` in `lib/core/handicap.ts` can switch to the common one, `usual`. The USGA holds rights over its handicap system and has gone to court over it, so read up before you do.
@@ -88,7 +89,7 @@ An app can’t use the browser’s kind, so these go straight to Apple. `server/
 
 ## What shows up in a search
 
-The first screen, the help page, the privacy page and the terms. `next.config.ts` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?friend=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
+The first screen, [the page about putting at home](PUTTING.md), the help page, the privacy page and the terms. `next.config.ts` sends `X-Robots-Tag: noindex` with everything else, so a new page stays out until you add it there and to `public/sitemap.xml`. It also goes with links that carry something private: `?join=`, `?friend=`, `?invite=`, `?reset=` and `?phone=`. If you add a link like that, add it to the list. Don't block any of these in `robots.txt`, because then a search engine can't read that it should leave them out.
 
 Pages used to end in `.html`. `next.config.ts` forwards those addresses, and `lib/sw.ts` does it when there's no signal. Keep both: they're in people's links and in the App Store.
 

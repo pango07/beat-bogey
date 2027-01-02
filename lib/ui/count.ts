@@ -18,6 +18,7 @@ export const EVENTS = {
   guide_shown: ['kind', 'first'], guide_steps: ['kind'], guide_moved: [], guide_answered: ['yes'], guide_skipped: ['step'], guide_left: ['step'], beta_chosen: ['choice'], beta_step: ['step'], beta_opened: [], app_installed: [],
   course_picked: ['holes', 'kind'], course_saved: ['holes', 'kind'], play_opened: ['practice'], round_started: ['holes'], holes_scored: ['holes', 'played'], round_finished: ['holes', 'played'],
   friends_added: [], friends_shared: [], friends_joined: [], feature_used: ['feature'],
+  putting_landing_viewed: ['device', 'fbclid'], testflight_clicked: ['placement', 'device'], directions_viewed: [], faq_opened: ['question'], web_app_clicked: ['placement'], qr_shown: [],
 };
 /** Every feature that gets counted, by name only. docs/TRACKING.md says what counts as using each one. */
 export const FEATURES = ['record_shot', 'score_entry', 'club_pick', 'shot_details', 'view_change', 'flyover', 'aim_dot', 'call_shot', 'green_slope', 'pins', 'wind', 'tees', 'game_plan', 'tournament_mode', 'round_setup', 'practice', 'number_holes',
@@ -25,9 +26,10 @@ export const FEATURES = ['record_shot', 'score_entry', 'club_pick', 'shot_detail
 /** Using one again within ten minutes is the same use. Without that, the count for Record shot would come close to being your score. */
 const SAME = 10 * 60e3;
 /** These happen as someone goes, so they're sent that moment instead of with the next few. */
-const GOING = ['guide_left', 'guide_moved', 'beta_step', 'beta_opened'];
-/** The four that go to Meta, with no details. */
-const META = { landing_viewed: ['track', 'PageView'], account_created: ['track', 'CompleteRegistration'], round_started: ['trackCustom', 'RoundStarted'], start_chosen: (d) => d.choice === 'play' && ['trackCustom', 'StartPlaying'] };
+const GOING = ['guide_left', 'guide_moved', 'beta_step', 'beta_opened', 'testflight_clicked', 'web_app_clicked'];
+/** The ones that go to Meta, with no details of theirs. The page for a putting ad says which page it is, so Meta can tell it from the first screen. */
+const META = { landing_viewed: [['track', 'PageView']], account_created: [['track', 'CompleteRegistration']], round_started: [['trackCustom', 'RoundStarted']], start_chosen: (d) => d.choice === 'play' && [['trackCustom', 'StartPlaying']],
+  putting_landing_viewed: [['track', 'PageView'], ['track', 'ViewContent', { content_name: 'putting_landing' }]], testflight_clicked: [['trackCustom', 'TestFlightClick']] };
 /** What PostHog's own code may add: which browser and screen, which visit, and which link or ad brought you. */
 const KEEP = ['token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$insert_id', '$time', '$lib', '$lib_version', '$is_identified', '$process_person_profile', '$browser', '$browser_version', '$os', '$os_version', '$device', '$device_type', '$browser_language',
   '$screen_height', '$screen_width', '$viewport_height', '$viewport_width', '$host', '$pathname', '$referring_domain', '$prev_pageview_id', '$pageview_id', '$prev_pageview_pathname', '$prev_pageview_duration', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
@@ -120,7 +122,7 @@ function stopAds() { box?.remove(); box = frame = null; forget('_fbp', '_fbc'); 
 /** The banner, until they've picked, and the settings it opens. It tells --ask how tall it is, so app.css can move things out from under it. */
 function ask() {
   const $ = (id: string): any => document.getElementById(id), b = typeof document === 'object' && document.getElementById && $('cookies'); if (!b) return; const have = kinds(), box = $('cookieBox'), sw = { analytics: $('cookieAnalytics'), ads: $('cookieAds') };
-  b.hidden = !have.length || !allowed() || picked() !== null; $('cookieTape').hidden = !mayTape(); $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
+  b.hidden = !have.length || !allowed() || picked() !== null; if ($('cookieTape')) $('cookieTape').hidden = !mayTape(); $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
   const save = () => { const a = sw.analytics.checked; choose({ analytics: a, ads: have.includes('ads') ? sw.ads.checked : a }); }; // no ads switch showing: a no to analytics is a no to both
   for (const k of ['analytics', 'ads']) { sw[k].checked = left(k); sw[k].onchange = save; $(k === 'ads' ? 'cookieAdsRow' : 'cookieAnalyticsRow').hidden = !have.includes(k); }
   $('cookieOk').onclick = () => { choose({ analytics: true, ads: true }); }; $('cookieMore').onclick = () => { box.showModal(); }; $('cookieDone').onclick = () => { save(); box.close(); };
@@ -159,7 +161,7 @@ function toMeta(name, details) {
     const f = box = document.createElement('iframe'), ad = new URLSearchParams(location.search).get('fbclid'); f.hidden = true; f.title = 'Ad measurement'; f.referrerPolicy = 'no-referrer'; f.src = `meta${/^[\w-]{1,500}$/.test(ad || '') ? `?fbclid=${ad}` : ''}`;
     f.onload = () => { const fbq = f.contentWindow?.fbq; if (!fbq) return; fbq('set', 'autoConfig', false, ids.meta); fbq('init', ids.meta); ready(fbq); }; document.body.append(f);
   });
-  const mine = frame; frame.then((fbq) => { if (on('ads') && mine === frame) fbq(...say); });
+  const mine = frame; frame.then((fbq) => { if (on('ads') && mine === frame) for (const one of say) fbq(...one); });
 }
 
 /* ---------- recordings of the first screen and the home screen guide: ui/replay.ts ---------- */

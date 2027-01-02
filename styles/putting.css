@@ -1,0 +1,59 @@
+/* The page for a putting ad, app/(putting). It stands alone, so an ad's visitor doesn't wait for the app's own styles. Colors and type come from tokens.css. */
+:root{--soft:var(--bb-text-soft);--line:var(--bb-line);--h:800 1em/.98 "Barlow Condensed","Arial Narrow",sans-serif;--pad:20px;--gap:52px;--night:var(--bb-ink);color-scheme:light;scroll-behavior:smooth;scroll-padding-bottom:calc(var(--ask,0px) + 96px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bb-bg);color:var(--bb-text);font:500 18px/1.45 var(--bb-font-text);-webkit-text-size-adjust:100%;padding-bottom:var(--ask,0px)}
+[hidden]{display:none!important}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}p{text-wrap:pretty}img{display:block;height:auto}a{color:inherit}
+h1,h2{font:var(--h);letter-spacing:-.005em;text-wrap:balance}h2{font-size:42px}h3{font:700 21px/1.25 var(--bb-font-text)}
+:is(a,button,summary,input):focus-visible{outline:4px solid var(--bb-focus);outline-offset:3px}
+.cta{display:flex;align-items:center;justify-content:center;min-height:58px;padding:6px 20px;border-radius:12px;background:var(--bb-orange);color:var(--bb-ink);font:700 20px/1.2 var(--bb-font-text);text-align:center;text-decoration:none}.cta:active{transform:scale(.98)}
+.small{font-size:15px;line-height:1.35}.small a{display:inline-block;padding:14px 0;margin:-14px 0}
+
+/* who sees what: the first line of the page says which phone this is */
+.android,.scan{display:none}[data-device=android] .android{display:grid;gap:12px}[data-device=android] #top .join{display:none}[data-device=desktop] .scan{display:flex}
+
+body>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(10px,env(safe-area-inset-top)) var(--pad) 10px;background:var(--night);color:#fff}
+body>header img{width:132px}body>header p{padding:5px 10px 6px;border-radius:99px;background:var(--bb-pin);color:var(--bb-ink);font-size:13px;font-weight:700;line-height:1.15;white-space:nowrap}
+
+#top{display:grid;gap:22px;padding:8px var(--pad) var(--gap);background:linear-gradient(var(--night),#17342a);color:#fff}
+#top .brow{color:var(--bb-orange);font-size:14px;font-weight:700;line-height:1.2;letter-spacing:.06em;text-transform:uppercase}
+#top h1{margin-top:4px;font-size:clamp(33px,10.4vw,60px)}#top .sub{margin:8px 0 14px;font-size:17px;line-height:1.35;color:#dbe6df}#top .small{margin-top:8px;color:#c3d2c9}#top .old{color:var(--bb-pin);font-weight:600}
+#top figure{width:min(100%,290px);margin:auto}#top figure img{width:100%;border:5px solid #05100b;border-radius:36px;background:#05100b;box-shadow:0 0 0 1.5px #4a675b}#top figcaption{margin-top:14px;font-size:16px;line-height:1.35;text-align:center;color:#c3d2c9}
+
+#how{padding:var(--gap) var(--pad)}#how ol{display:grid;gap:26px;margin-top:24px}#how li{display:grid;grid-template-columns:44px 1fr;gap:14px}
+#how b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--bb-orange);color:var(--bb-ink);font:800 28px/1 var(--bb-font-number)}#how li p{margin-top:4px;color:var(--soft)}
+
+#what{display:grid;gap:44px;padding:var(--gap) var(--pad);background:var(--bb-ink);color:#fff;--line:#2f4a3d}
+#what ul{margin-top:18px}#what li{padding:12px 0;border-top:1px solid var(--line)}.ticks li{display:flex;gap:12px;align-items:baseline}.ticks li::before{content:"";flex:none;width:8px;height:14px;margin:0 4px;border:solid var(--bb-orange);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.modes li{color:#c9d6ce}.modes b{display:block;font-size:20px;line-height:1.3;color:#fff}
+
+#plain{display:grid;gap:18px;padding:36px var(--pad);background:var(--bb-pin);color:var(--bb-ink);font-size:19px}
+
+#get{display:grid;gap:26px;padding:var(--gap) var(--pad)}#get ol{counter-reset:n;margin-top:18px}#get li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;padding:12px 0;border-top:1px solid var(--line)}#get li::before{content:counter(n);color:var(--bb-orange-deep);font:800 26px/1 var(--bb-font-number)}
+#get .join{display:grid;gap:14px;align-content:start}#get .small{color:var(--soft)}.private{padding:12px 14px;border:2px dashed var(--bb-orange-deep);border-radius:12px;font-size:16px}
+.scan{align-items:center;gap:18px;font-weight:600;font-size:20px;line-height:1.3}.scan svg{flex:none;width:168px;height:168px;border:1.5px solid var(--line);border-radius:12px;background:#fff;fill:#0b1f17}
+
+#faq{padding:var(--gap) var(--pad);background:var(--bb-surface)}#faq h2{margin-bottom:16px}#faq details{border-top:1px solid var(--line)}#faq details:last-child{border-bottom:1px solid var(--line)}
+#faq summary{position:relative;display:block;padding:15px 36px 15px 0;font-size:19px;font-weight:700;line-height:1.3;cursor:pointer;list-style:none}#faq summary::-webkit-details-marker{display:none}#faq summary::after{content:"";position:absolute;right:8px;top:50%;width:10px;height:10px;margin-top:-9px;border:solid var(--bb-orange-deep);border-width:0 3px 3px 0;transform:rotate(45deg)}#faq [open] summary::after{margin-top:-3px;transform:rotate(225deg)}#faq details p{padding:0 0 18px;color:var(--soft)}
+
+body>footer{display:grid;gap:12px;padding:36px var(--pad) max(36px,env(safe-area-inset-bottom));background:var(--night);color:#dbe6df}body>footer img{width:168px;margin-bottom:4px}body>footer a{display:inline-block;padding:11px 0;color:#fff;font-weight:600}.links a{margin-right:20px}
+
+/* the button that follows along, over the cookie banner when that's up. The end of the page keeps room for it, so it never sits on the last links. */
+#stick{position:fixed;inset:auto 0 var(--ask,0px);z-index:6;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--night);box-shadow:0 -1px 0 #35544a;animation:up .2s ease-out}@keyframes up{from{transform:translateY(100%)}}
+[data-device=iphone] body{padding-bottom:calc(var(--ask,0px) + 78px)}[data-device=iphone] body,[data-device=iphone]{background:var(--night)}[data-device=iphone] :is(#how,#get){background:var(--bb-bg)}
+
+/* the cookie banner and its settings, as in app.css */
+#cookies{position:fixed;inset:auto 0 0;z-index:7;background:var(--bb-bg);border-top:var(--bb-stroke) solid var(--bb-outline);padding:12px 16px max(10px,env(safe-area-inset-bottom))}#cookies p{max-width:640px;margin:0 auto 10px;font-size:15px;line-height:1.35}#cookies a,#cookieBox a{color:var(--bb-link)}
+#cookies div{max-width:640px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}#cookies .bb-btn{min-height:48px;padding:0 8px;font-size:19px}@media (orientation:landscape) and (max-height:480px){#cookies{display:flex;align-items:center;gap:16px;padding-block:8px}#cookies p{margin:0;flex:1;max-width:none;font-size:14px}#cookies div{flex:none;margin:0}}
+dialog{border:var(--bb-stroke) solid var(--bb-outline);border-radius:var(--bb-r-l);background:var(--bb-bg);color:var(--bb-text);padding:20px;width:min(480px,100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#0b1f17b3}dialog .bb-h2{margin-bottom:12px}
+dialog label{display:flex;gap:14px;padding:13px 0;border-top:1.5px solid var(--line);align-items:flex-start}dialog small{display:block;color:var(--soft);font-size:15px;line-height:1.35}dialog input{flex:none;width:28px;height:28px;margin:0;accent-color:var(--bb-orange-deep)}dialog .fine{font-size:15px;line-height:1.4;color:var(--soft)}dialog .wide{width:100%;margin-top:16px}
+
+@media (min-width:600px){:root{--pad:36px}body>header img{width:180px}body>header p{font-size:16px}}
+@media (min-width:900px){
+  :root{--pad:max(40px,(100vw - 1120px)/2);--gap:88px}body{font-size:19px}h2{font-size:64px}h3{font-size:24px}body>header{padding-block:20px}body>header img{width:232px}
+  #top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:64px;align-items:center;padding-block:20px 72px}#top .brow{font-size:17px}#top h1{max-width:8.4em;margin-top:10px;font-size:clamp(64px,7.2vw,96px)}#top .sub{max-width:29em;margin:20px 0 28px;font-size:22px;line-height:1.4}#top .cta{max-width:380px;min-height:64px;font-size:22px}#top .small{max-width:420px;font-size:16px}
+  #how ol{grid-template-columns:repeat(3,1fr);gap:48px;margin-top:40px}#how li{grid-template-columns:1fr;align-content:start}
+  #what{grid-template-columns:1fr 1.3fr;gap:88px}#plain{grid-template-columns:1fr 1fr;gap:64px;padding-block:52px;font-size:21px}
+  #get{grid-template-columns:1.25fr 1fr;gap:88px;align-items:center}#faq{display:grid;grid-template-columns:1fr 1.6fr;gap:64px}
+}
+@media (prefers-reduced-motion:reduce){:root{scroll-behavior:auto}#stick{animation:none}}

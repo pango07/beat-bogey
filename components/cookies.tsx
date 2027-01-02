@@ -1,9 +1,10 @@
-/** The banner and its settings. The banner shows until they pick, when PostHog or the Meta Pixel is on. lib/ui/count.ts runs both. */
-export function Cookies() {
+/** The banner and its settings. The banner shows until they pick, when PostHog or the Meta Pixel is on. lib/ui/count.ts runs both.
+    taped: this page may be recorded (lib/ui/replay.ts), and the banner has to say so. */
+export function Cookies({ taped = true }: { taped?: boolean }) {
   return (
     <>
       <section id="cookies" aria-label="Cookies" hidden>
-        <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. <span id="cookieTape" hidden>We may record this screen and the next one. </span><a href="privacy#count">What they get</a></p>
+        <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. {taped && <span id="cookieTape" hidden>We may record this screen and the next one. </span>}<a href="privacy#count">What they get</a></p>
         <div><button id="cookieMore" className="bb-btn">Change settings</button><button id="cookieOk" className="bb-btn">OK</button></div>
       </section>
       <dialog id="cookieBox" aria-labelledby="cookieTitle">
