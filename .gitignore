@@ -4,6 +4,7 @@ public/count.json
 public/vendor/posthog.js
 public/vendor/recorder.js
 public/vendor/player.js
+public/vendor/words.json
 .env*
 !.env.example
 .vercel/
@@ -17,4 +18,5 @@ next-env.d.ts
 *.tsbuildinfo
 public/sw.js
 public/app.css
+public/putting.css
 public/brand/*.css

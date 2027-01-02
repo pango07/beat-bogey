@@ -12,13 +12,13 @@
   "type": "module",
   "scripts": {
     "dev": "npm run ready && next dev -p 4173",
-    "build": "node tools/courses.ts && node tools/count.ts --build && node tools/stamp.ts && next build && node server/migrate.ts && node server/check.ts",
+    "build": "node tools/courses.ts && node tools/count.ts --build && node tools/stamp.ts && node tools/words.ts && next build && node server/migrate.ts && node server/check.ts",
     "start": "next start -p 4173",
     "test": "npm run ready && next build && node --test --test-force-exit test/*.test.ts",
     "types": "next typegen && tsc",
     "courses": "node tools/courses.ts",
     "db": "node --env-file-if-exists=.env server/migrate.ts",
-    "ready": "node tools/courses.ts --quiet && node tools/count.ts && node tools/stamp.ts"
+    "ready": "node tools/courses.ts --quiet && node tools/count.ts && node tools/stamp.ts && node tools/words.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.32",

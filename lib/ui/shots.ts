@@ -1,6 +1,6 @@
 // The shot row on the hole screen, and the sheet where you look at a hole's shots and put them right.
 // Where you hit from stays on this device. It is never part of what accounts send.
-import { $, el, btn } from './bits.ts';
+import { $, el, btn, text } from './bits.ts';
 import { HoleMap } from './holemap.ts';
 import { pointers, grab } from './pointers.ts';
 import { Shots, freeze, mend, thaw } from '../core/shots.ts';
@@ -14,7 +14,6 @@ const KEEP = 150; // rounds of shots kept on the device
 const NEAR = 60;  // metres: a spot you tap this close to you can be your ball. Farther off, you're aiming.
 const APART = 14; // metres: hitting from farther than this from the last spot, so your ball was here
 const name = (k) => (k === 1 ? 'Tee shot' : `Shot ${k}`);
-const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
 
 export class ShotTracker {
   declare all: any; declare asked: any; declare at: any; declare away: any; declare io: any; declare last: any; declare lost: any; declare meant: any; declare pack: any; declare passed: any; declare pick: any; declare seen: any; declare sheet: any; declare sig: any; declare sim: any; declare store: any; declare t: any; declare there: any; declare view: any; declare want: any; declare wired: any;

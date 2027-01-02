@@ -53,7 +53,7 @@ test('scores fit in the cookies, and old shots are the first to go', async () =>
 });
 
 test('the small cookie says only how many pieces there are and the cookie choice', () => {
-  assert.deepEqual(left('a=1; bb_go=2.ads; b=2'), { pieces: 2, choice: 'ads' }); assert.deepEqual(left('bb_go=0.'), { pieces: 0, choice: null }); for (const bad of ['', 'bb_go=9x', 'bb_go=2.anything', 'xbb_go=1.0']) assert.equal(left(bad), null, bad);
+  assert.deepEqual(left('a=1; bb_go=2.ads; b=2'), { pieces: 2, choice: 'ads' }); assert.deepEqual(left('bb_go=2.0.2'), { pieces: 2, choice: '0', told: '2' }); assert.deepEqual(left('bb_go=0.'), { pieces: 0, choice: null }); for (const bad of ['', 'bb_go=9x', 'bb_go=2.anything', 'xbb_go=1.0']) assert.equal(left(bad), null, bad);
 });
 
 test('scores only ever sit in cookies for /carry, and that page comes from the phone', async () => {

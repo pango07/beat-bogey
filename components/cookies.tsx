@@ -1,10 +1,10 @@
 /** The banner and its settings. The banner shows until they pick, when PostHog or the Meta Pixel is on. lib/ui/count.ts runs both.
-    taped: this page may be recorded (lib/ui/replay.ts), and the banner has to say so. */
-export function Cookies({ taped = true }: { taped?: boolean }) {
+    When it says more than what somebody picked under, WORDING there goes up, and it asks them again. */
+export function Cookies() {
   return (
     <>
       <section id="cookies" aria-label="Cookies" hidden>
-        <p>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. {taped && <span id="cookieTape" hidden>We may record this screen and the next one. </span>}<a href="privacy#count">What they get</a></p>
+        <p><b id="cookieNew" hidden>We’ve changed what we record. </b>We use cookies and similar tools to <span id="cookieUse">see how the app gets used</span>. They never get your GPS position. <span id="cookieTape" hidden>We may record how you use the app. Courses, yardages, scores, names and what you type are hidden. </span><a href="privacy#count">What they get</a></p>
         <div><button id="cookieMore" className="bb-btn">Change settings</button><button id="cookieOk" className="bb-btn">OK</button></div>
       </section>
       <dialog id="cookieBox" aria-labelledby="cookieTitle">
@@ -17,7 +17,7 @@ export function Cookies({ taped = true }: { taped?: boolean }) {
           <input type="checkbox" id="cookieAnalytics" />
           <span>
             <b>Analytics</b>
-            <small>Shows us how the app gets used, like how many rounds get finished. It can record the first screens, never your yardages or scores.</small>
+            <small>Shows us how the app gets used, like how many rounds get finished. It can record the screen as you use it. Courses, yardages, scores, names and what you type are hidden.</small>
           </span>
         </label>
         <label id="cookieAdsRow">

@@ -10,7 +10,7 @@ if (real) {
 }
 // The app's own count of who plays (server/players.ts), for the owner's growth page. A preview copy counts too, in its own test tables.
 if (build && (E.DATABASE_URL || E.POSTGRES_URL) && E.BETTER_AUTH_SECRET && (ids.posthog || E.COUNT_PLAYERS === '1' || E.VERCEL_ENV === 'preview')) ids.players = true;
-// Recording the first screens needs the database, which counts them so they stay within PostHog's free ones.
+// Recording needs the database, which counts them so they stay within PostHog's free ones.
 if (ids.posthog && (E.DATABASE_URL || E.POSTGRES_URL) && E.BETTER_AUTH_SECRET && E.REPLAYS_PER_DAY !== '0') ids.replay = true;
 if (existsSync(from)) for (const [name, to] of [['module.slim.no-external', 'posthog'], ['recorder', 'recorder'], ...(E.VERCEL_ENV === 'production' ? [] : [['rrweb', 'player']])]) copyFileSync(new URL(`${name}.js`, from), new URL(`vendor/${to}.js`, pub)); // nothing loads them unless there's an ID, or on test-count, which plays recordings back
 writeFileSync(new URL('count.json', pub), JSON.stringify(ids) + '\n');

@@ -5,7 +5,7 @@ import * as carry from './carry.ts';
 import { INSIDE } from '../core/phone.ts';
 /** Loads one of PostHog's own files as it is. They're only there when the build was given IDs, so they stay out of the app's bundle and its offline copy. */
 const outside = (file: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ file);
-const OFF = 'gg.nocount', FIRST = 'gg.first', LATER = 'gg.later', TAPED = 'gg.taped', arrived = Date.now(), test = /\/test-/.test(location.pathname);
+const OFF = 'gg.nocount', TOLD = 'gg.told', WORDING = '2', FIRST = 'gg.first', LATER = 'gg.later', TAPED = 'gg.taped', arrived = Date.now(), test = /\/test-/.test(location.pathname);
 /** An invite, a password link, or someone's rounds from the old address. A visit that starts with one isn't counted at all. */
 const secret = /[?&](invite|reset)=/.test(location.search) || /^#bring=/.test(location.hash);
 /** Outside the US, the Meta Pixel and our own count stay off, and PostHog keeps nothing on the device. The courses are all in the US. */
@@ -47,7 +47,7 @@ export function clean(e) {
   return { uuid: e.uuid, event: e.event, timestamp: Number.isFinite(p.at) ? new Date(p.at) : e.timestamp, properties: out }; // set here, because telling PostHog's code an old time makes it start a new visit
 }
 
-/** A piece of a recording, from ui/replay.ts, which already left out everything but two screens. */
+/** A piece of a recording, from ui/replay.ts, which already took out what's private. */
 const recording = (e) => ({ uuid: e.uuid, event: e.event, timestamp: e.timestamp, properties: Object.fromEntries(['token', 'distinct_id', '$session_id', '$window_id', '$snapshot_data', '$snapshot_bytes', '$lib', '$lib_version'].filter((k) => k in e.properties).map((k) => [k, e.properties[k]])) });
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -105,11 +105,13 @@ const kinds = () => [(ids?.posthog || (ids?.players && inUS())) && 'analytics', 
 /** The switches, here and on the privacy page. False means the browser wouldn't save it. */
 export function choose({ analytics, ads }) {
   const was = left('analytics'), v = analytics ? (ads ? '0' : 'ads') : ads ? 'analytics' : '1'; let kept = true;
-  try { localStorage.setItem(OFF, v); unsaved = null; } catch { unsaved = v; kept = false; }
-  if (carry.left()) (again || (() => carry.pack(null, v)))(); // what's waiting for the home screen app has the old answer in it
-  follow(); if (analytics && !was) { hog?.reset({ resetDeviceID: true, bootstrap: {} }); hog?.set_config({ disable_persistence: false }); if (asked) begin(); } return kept;
+  try { localStorage.setItem(OFF, v); localStorage.setItem(TOLD, WORDING); unsaved = null; } catch { unsaved = v; kept = false; } recent = true;
+  if (carry.left()) (again || (() => carry.pack(null, v, WORDING)))(); // what's waiting for the home screen app has the old answer in it
+  follow(); globalThis.dispatchEvent?.(new Event('bb:choice')); if (analytics && !was) { hog?.reset({ resetDeviceID: true, bootstrap: {} }); hog?.set_config({ disable_persistence: false }); if (asked) begin(); } else roll(); return kept;
 }
 let again = null; /** How the app writes that copy again. */ export const onChoice = (f) => { again = f; };
+/** Recordings used to stop after the first screens, and the banner said so. WORDING goes up when it says more than what somebody picked under, and then it asks them once more. Until they answer, they get what they said yes to. */
+let recent = false; const agreed = () => picked() === null || recent || read(TOLD) === WORDING, stale = () => !agreed() && left('analytics') && canTape();
 /** Does what they picked: a kind that's off stops at once, and what it kept here goes. */
 function follow() { if (!left('analytics')) stopAnalytics(); if (!left('ads')) stopAds(); ask(); }
 const forget = (...cookies) => { for (const c of cookies) for (const d of ['', location.hostname, location.hostname.replace(/^www\./, '')]) document.cookie = `${c}=; path=/; max-age=0${d && `; domain=${d}`}`; };
@@ -122,7 +124,7 @@ function stopAds() { box?.remove(); box = frame = null; forget('_fbp', '_fbc'); 
 /** The banner, until they've picked, and the settings it opens. It tells --ask how tall it is, so app.css can move things out from under it. */
 function ask() {
   const $ = (id: string): any => document.getElementById(id), b = typeof document === 'object' && document.getElementById && $('cookies'); if (!b) return; const have = kinds(), box = $('cookieBox'), sw = { analytics: $('cookieAnalytics'), ads: $('cookieAds') };
-  b.hidden = !have.length || !allowed() || picked() !== null; if ($('cookieTape')) $('cookieTape').hidden = !mayTape(); $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
+  b.hidden = !have.length || !allowed() || (picked() !== null && !stale()); $('cookieTape').hidden = !canTape(); $('cookieNew').hidden = !stale(); $('cookieUse').textContent = have.map((k) => ({ analytics: 'see how the app gets used', ads: 'check if our ads work' })[k]).join(' and ');
   const save = () => { const a = sw.analytics.checked; choose({ analytics: a, ads: have.includes('ads') ? sw.ads.checked : a }); }; // no ads switch showing: a no to analytics is a no to both
   for (const k of ['analytics', 'ads']) { sw[k].checked = left(k); sw[k].onchange = save; $(k === 'ads' ? 'cookieAdsRow' : 'cookieAnalyticsRow').hidden = !have.includes(k); }
   $('cookieOk').onclick = () => { choose({ analytics: true, ads: true }); }; $('cookieMore').onclick = () => { box.showModal(); }; $('cookieDone').onclick = () => { save(); box.close(); };
@@ -164,29 +166,34 @@ function toMeta(name, details) {
   const mine = frame; frame.then((fbq) => { if (on('ads') && mine === frame) for (const one of say) fbq(...one); });
 }
 
-/* ---------- recordings of the first screen and the home screen guide: ui/replay.ts ---------- */
-const SCREENS = ['start', 'phone']; let tape = null, rolling = false, at = '';
-/** In a US browser, with Analytics on, in a build that has a database to keep the day's count. */
-const mayTape = () => !!(ids?.posthog && ids.replay) && !home && inUS(), taping = () => mayTape() && on('analytics');
-/** Which screen just came up. A recording ends for good at the first one that isn't one of the two. */
-export function watching(id) { at = id; if (SCREENS.includes(id)) roll(); else { tape?.stop(); rolling = true; } }
+/* ---------- recordings: ui/replay.ts ---------- */
+/** What everybody sees before they play. They have a share of the day's recordings of their own, or an ad would use up the ones of people playing: server/players.ts. */
+const BEFORE = ['start', 'phone', 'putting', 'page']; let tape = null, busy = false, full = false, at = ''; const no = new Set<string>();
+/** In a US browser, in a build that has a database to keep the day's count. Not for someone saving data. */
+const canTape = () => !!(ids?.posthog && ids.replay) && inUS() && !(navigator as any).connection?.saveData, taping = () => canTape() && on('analytics') && !!at && (agreed() || at === 'start' || at === 'phone');
+const share = () => (BEFORE.includes(at) ? 'first' : 'app');
+/** Which screen just came up. */
+export function watching(id) { at = id; if (!taping()) { tape?.stop(); tape = null; } else if (tape) tape.screen(id); else roll(); }
 async function roll() {
-  if (rolling || !hog || !taping()) return; rolling = true; const still = () => SCREENS.includes(at) && taping() && hog.get_session_id() === visit, visit = hog.get_session_id();
+  if (tape || busy || full || !hog || !taping() || navigator.onLine === false) return; const visit = hog.get_session_id(), which = share(), still = () => taping() && hog.get_session_id() === visit; if (no.has(visit + which)) return; busy = true;
   try {
     if (document.readyState !== 'complete') await new Promise((ok) => { addEventListener('load', ok, { once: true }); }); // the page first
     if (!test && sessionStorage.getItem(TAPED) !== visit) { // the server only lets so many through a day, so it stays free: server/players.ts
-      const r = await fetch('api/replay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); if (!r.ok || !(await r.json()).on) return; sessionStorage.setItem(TAPED, visit);
+      const r = await fetch('/api/replay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ share: which }) }); if (!r.ok) return; if (!(await r.json()).on) { no.add(visit + which); return; } sessionStorage.setItem(TAPED, visit);
     }
-    if (!still()) return; const [{ Tape }] = await Promise.all([import('./replay.ts'), outside('/vendor/recorder.js')]), record = globalThis.__PosthogExtensions__?.rrweb?.record; if (!record || !still()) return;
+    if (!still()) return; const [{ Tape, know }, list] = await Promise.all([import('./replay.ts'), fetch('/vendor/words.json').then((r) => r.json()), outside('/vendor/recorder.js')]), record = globalThis.__PosthogExtensions__?.rrweb?.record; if (!record || !still()) return; know(list);
     const where = hog.requestRouter.endpointFor('api', '/s/'), { windowId } = hog.sessionManager.checkAndGetSessionAndWindowId(true);
-    tape = new Tape(record, (data, bytes, going) => hog.capture('$snapshot', { $snapshot_data: data, $snapshot_bytes: bytes, $session_id: visit, $window_id: windowId, $lib: 'web', $lib_version: hog.version }, { _url: where, _noTruncate: true, _batchKey: 'recordings', skip_client_rate_limiting: true, ...(going && { send_instantly: true, transport: 'sendBeacon' }) }));
-  } catch { /* no signal, or a blocker */ }
+    tape = new Tape(record, (data, bytes, going) => {
+      hog.capture('$snapshot', { $snapshot_data: data, $snapshot_bytes: bytes, $session_id: visit, $window_id: windowId, $lib: 'web', $lib_version: hog.version }, { _url: where, _noTruncate: true, _batchKey: 'recordings', skip_client_rate_limiting: true, ...(going && { send_instantly: true, transport: 'sendBeacon' }) });
+      if (tape && hog.get_session_id() !== visit) { const old = tape; tape = null; old.stop(); roll(); } // back after half an hour: PostHog calls that a new visit, so it's a recording of its own
+    }, (why) => { tape = null; full ||= why === 'full'; });
+  } catch { /* no signal, or a blocker */ } finally { busy = false; if (!tape && share() !== which) roll(); } // they moved on while it asked
 }
 
 /** Called once as the app opens. `testing` is only for test-count. */
 export function start(testing?) {
   if (test && !testing) return asked; return asked ||= (async () => {
-    addEventListener('online', () => { begin(testing); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e: any) => { if (e.key ? e.key !== OFF : !e.persisted) return; if (e.key) unsaved = null; follow(); begin(testing); }); // they picked on the privacy page, or in another tab
+    addEventListener('online', () => { tape?.flush(); begin(testing); }); for (const t of ['pageshow', 'storage']) addEventListener(t, (e: any) => { if (e.key ? ![OFF, TOLD].includes(e.key) : !e.persisted) return; if (e.key) unsaved = null; follow(); begin(testing); }); // they picked on the privacy page, or in another tab
     await begin(testing);
   })();
 }
@@ -202,8 +209,8 @@ async function begin(testing?) {
         autocapture: false, capture_pageview: false, capture_pageleave: true, // its click tracking would send what's written on the buttons, like courses near you
         ...(id && { bootstrap: { distinctID: id } }), disable_session_recording: true, disable_surveys: true, capture_heatmaps: false, capture_dead_clicks: false, capture_exceptions: false, capture_performance: false, rageclick: false, advanced_disable_flags: true, disable_external_dependency_loading: true,
       });
-      hog = posthog; hog.capture('$pageview'); if (SCREENS.includes(at)) roll();
+      hog = posthog; hog.capture('$pageview'); roll();
     }
   } catch { /* no signal, or a blocker: the app doesn't need this */ }
-  flush();
+  flush(); roll();
 }

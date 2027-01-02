@@ -39,6 +39,7 @@ Every key starts with `gg.` and holds JSON, except the `ph_` ones, which are Pos
 | `gg.phone` | The home screen guide: `asked` once they've seen it, `hide` once they've hidden its card. [HOME_SCREEN.md](HOME_SCREEN.md) | `"asked"` |
 | `gg.installed` | It has been opened from the home screen, so that's only counted once | `1` |
 | `gg.nocount` | What they picked in the cookie settings: `0` is everything on, `1` is only necessary, `analytics` or `ads` is just that one off. Never clear it | `1` |
+| `gg.told` | Which wording of the banner they picked under (`WORDING` in `lib/ui/count.ts`). Without the newest one, people who have Analytics on get asked once more | `2` |
 | `gg.player`, `gg.began` | [Our own count](TRACKING.md#our-own-count): this browser's random number and days not sent yet, and the day they started. Gone when Analytics is switched off | `{ id, from, days: { "2026-12-26": [1, 0] }, sent }`, `"2026-12-26"` |
 | `gg.push` | Notifications switched on for this phone | `{ kinds: ["news"], endpoint, at }` |
 | `gg.news` | Messages from the owner, when the newest one closed was sent, and `off` when they don't want them on the Play screen | `{ list, seen, off? }` |

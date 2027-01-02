@@ -1,3 +1,4 @@
+import { Watched } from '../../../components/watched';
 import { docMetadata } from '../metadata';
 import { PrivacyChoices } from './privacy-choices';
 
@@ -11,7 +12,7 @@ export default function Privacy() {
   return (
     <>
       <h1>Privacy</h1>
-      <p className="fine">In effect from January 1, 2027</p>
+      <p className="fine">In effect from January 2, 2027</p>
       <p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you <a href="#choices">switch that off</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
       <p>Using the iPhone app? <a href="#iphone">Here’s what’s different</a>.</p>
       <h2>Without an account</h2>
@@ -92,7 +93,9 @@ export default function Privacy() {
         <li>opens our page about putting at home: on an iPhone, an Android phone or something else, whether an ad on Facebook or Instagram brought them, which question they open, whether they get to the steps, and whether they tap through to TestFlight or to the website</li>
       </ul>
       <p>It doesn’t note which course, your scores, your shots, your GPS position, your name, your friends’ names or your email. If you have no signal, the note waits on your device and goes later.</p>
-      <p><b>We may record the first screen and the steps for your home screen.</b> PostHog can play that back to us, so we see where people get stuck. The recording shows those two screens and the cookie banner: what was on them, where you tapped and how you scrolled. It ends when you go on to pick a course. If you open the sign-up or login form from there, the recording leaves it out. We can’t see what you type, and neither can PostHog, because your device leaves it out before anything is sent. Your courses, yardages, scores and position are never in it. We don’t record the app once it’s on your home screen, or anyone outside the US. PostHog deletes a recording after 30 days. To stop it, switch off Analytics <a href="#choices">below</a>.</p>
+      <p id="recordings"><b>We may record how you use Beat Bogey on the web.</b> PostHog can play a visit back to us, so we see where people get stuck. That goes for every page and screen, with or without an account, and for the app once it’s on your home screen. We record some visits, not all of them.</p>
+      <p>The recording shows which screens you open, our own words and buttons, where you tap and how you scroll. Your device takes the rest out before anything is sent: the courses, the yardages, your scores and stats, your clubs and tees, your name, your friends’ names, your email, and everything you type. In the recording they’re stars or blank. The map and the 3D hole are an empty space. When you pick a course, tees, a score, a club or stars for the app, it doesn’t show which one. Your GPS position is never in it.</p>
+      <p>It goes with the same random number as the rest of what we count, not with your account. With no signal it waits while the app is open, and it’s gone if you close it. We don’t record anyone outside the US, or visits that start from an invite or a password link. PostHog deletes a recording after 30 days. To stop it, switch off Analytics <a href="#choices">below</a>. If you picked your settings when we only recorded the first screens, we ask you again before we record more.</p>
       <ul>
         <li><b>PostHog</b> gets all of those, to show us how the app is used. It also gets the kind of browser, device and screen, the site or ad that sent you here, your internet address, whether you’re in a browser, on your home screen or inside another app, and a random number that stands for your browser. That number isn’t tied to your account. We remember which site or ad first brought you, so a round next week still counts for it. The number and that note come along when you put the app on your home screen, go from Facebook’s or Instagram’s browser to Safari or Chrome, or open the iPhone app with our button. The iPhone app only uses them if you <a href="#iphone-count">say yes there</a>.</li>
         <li><b>Meta</b>, the company behind Facebook and Instagram, gets six of them, to show us if our ads work: you saw the first screen, picked “Use it in your browser”, made an account, started a round, saw our page about putting at home, or tapped its button for the iPhone beta. It also gets your internet address, your kind of browser and screen, and the ad you tapped. Meta can match that to your Facebook or Instagram account and use it for ads, as its <a href="https://www.facebook.com/privacy/policy/" rel="noopener">own policy</a> says. California law calls that “sharing”.</li>
@@ -119,6 +122,7 @@ export default function Privacy() {
       <p>If this page changes, the date at the top changes with it.</p>
       <h2>Questions</h2>
       <p>Write to <a href="mailto:hello@beatbogey.com">hello@beatbogey.com</a>.</p>
+      <Watched />
     </>
   );
 }

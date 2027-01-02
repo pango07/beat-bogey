@@ -29,7 +29,8 @@ export function PrivacyChoices() {
     const again = () => look(); // they picked in the app, or in another tab
     addEventListener('pageshow', again);
     addEventListener('storage', again);
-    return () => { gone = true; removeEventListener('pageshow', again); removeEventListener('storage', again); };
+    addEventListener('bb:choice', again); // or in the banner on this page
+    return () => { gone = true; removeEventListener('pageshow', again); removeEventListener('storage', again); removeEventListener('bb:choice', again); };
   }, []);
 
   const pick = (next: Choice) => {
@@ -53,7 +54,7 @@ export function PrivacyChoices() {
         </label>
         <label>
           <input type="checkbox" id="choiceAnalytics" checked={choice.analytics} onChange={(e) => pick({ ...choice, analytics: e.target.checked })} />
-          <span><b>Analytics</b><small>PostHog and our own count, to show us how the app gets used, and recordings of the first screens.</small></span>
+          <span><b>Analytics</b><small>PostHog and our own count, to show us how the app gets used, and recordings of how you use it, with your golf and your name hidden.</small></span>
         </label>
         <label>
           <input type="checkbox" id="choiceAds" checked={choice.ads} onChange={(e) => pick({ ...choice, ads: e.target.checked })} />

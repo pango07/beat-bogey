@@ -140,7 +140,7 @@ export function PuttingPage() {
         <p className="links"><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="mailto:hello@beatbogey.com">hello@beatbogey.com</a></p>
       </footer>
       {LINK && <div id="stick" hidden><Get at="sticky" /></div>}
-      <Cookies taped={false} />
+      <Cookies />
     </>
   );
 }

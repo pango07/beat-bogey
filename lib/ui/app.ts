@@ -31,7 +31,7 @@ import { teeSpot } from '../core/tees.ts';
 import { Saved, readPart, keptPars } from './saved.ts';
 import { Library, find, order, miles as milesTo, area, still, forecasts, recent, addedOn } from '../core/library.ts';
 import { windOnShot, windAt, bearing, compassName } from '../core/wind.ts';
-import { $, el, btn, over, scoreMark, thumb, cheer } from './bits.ts';
+import { $, el, btn, over, scoreMark, thumb, cheer, text } from './bits.ts';
 import * as move from './move.ts';
 import * as carry from './carry.ts';
 import { PhoneGuide } from './phone.ts';
@@ -188,10 +188,10 @@ export function start() {
   function leave() {
     if (app || !guide.p?.carries) return; const known = store.get('known', {}), ids = [...mineIds()];
     const d = { rounds, clubs: store.get('clubs', {}), bagAt: store.get('bagAt', 0), tees, pars: fixes, nums, opt, setup: setup.now, shots: track.all, teebox: picker.all, saved: [...saved.ids], player: players.card(), visit: ticket(), friends: friends.bag(), asks: asks.bag(), rate: rate.bag(), nudge: store.get('nudge'), beta: store.get('beta'), known: Object.fromEntries(ids.filter((id) => known[id]).map((id) => [id, known[id]])) };
-    carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit || d.asks ? d : null, localStorage.getItem('gg.nocount')).catch(() => { /* they still have it here */ });
+    carry.pack(ids.length || Object.keys(d.clubs).length || d.player || d.visit || d.asks ? d : null, localStorage.getItem('gg.nocount'), localStorage.getItem('gg.told')).catch(() => { /* they still have it here */ });
   }
   onChoice(leave); const came = app ? carry.left() : null; // in the home screen app, the first time
-  if (came) { if (came.choice && localStorage.getItem('gg.nocount') === null) localStorage.setItem('gg.nocount', came.choice); started(); if (!came.pieces) carry.clear(); }
+  if (came) { if (came.choice && localStorage.getItem('gg.nocount') === null) { localStorage.setItem('gg.nocount', came.choice); if (came.told) localStorage.setItem('gg.told', came.told); } started(); if (!came.pieces) carry.clear(); }
   async function bring() {
     if (!came?.pieces) return true; const d = await carry.unpack(came.pieces).catch(() => null); adopt(d?.visit); if (!d) return false; players.adopt(d.player); await load(); // no luck yet: it's there for the next time it opens
     const have = new Set(rounds.map((r) => r.id)), fresh = (d.rounds || []).filter((r) => !have.has(r.id)); rounds = [...rounds, ...fresh].sort((a, b) => a.at - b.at); keepRounds();
@@ -541,7 +541,6 @@ export function start() {
   /* ---------- drawing ---------- */
   let queued = false;
   function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
-  const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
   const flying = () => !!three.anim?.fly;
 
   /** Shown only when there's something to say: a good fix shows nothing. */
