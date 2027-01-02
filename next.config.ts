@@ -5,7 +5,7 @@ import { offline } from './tools/offline.ts';
 
 type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number];
 const NOINDEX = [{ key: 'X-Robots-Tag', value: 'noindex' }];
-const ANYONE = [{ key: 'Access-Control-Allow-Origin', value: '*' }]; // so a recording of the first screen can be played back with its fonts and pictures: docs/TRACKING.md
+const ANYONE = [{ key: 'Access-Control-Allow-Origin', value: '*' }]; // so a recording can be played back with its fonts and pictures: docs/TRACKING.md
 /** Links that belong to one person. */
 const PRIVATE = ['join', 'friend', 'invite', 'reset', 'phone'];
 
@@ -16,7 +16,7 @@ const BETA = { BETA_LINK: (process.env.TESTFLIGHT_LINK || '').trim(), BETA_HAS: 
 export const headers = (): Header[] => [
   { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
   { source: '/(fonts|brand|icons|shots|_next/static)/(.*)', headers: ANYONE },
-  { source: '/app.css', headers: ANYONE },
+  { source: '/(app|putting).css', headers: ANYONE },
   // Search engines get five pages at one address, and nothing else: docs/DEPLOY.md
   { source: '/(.*)', missing: [{ type: 'host', value: 'www.beatbogey.com' }], headers: NOINDEX },
   { source: '/((?!$|(?:help|privacy|terms)(?:\\.html)?$|putting$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|(?:brand|icons|shots)/).*)', headers: NOINDEX },

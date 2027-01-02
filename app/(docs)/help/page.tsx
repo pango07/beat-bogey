@@ -1,3 +1,4 @@
+import { Watched } from '../../../components/watched';
 import { docMetadata } from '../metadata';
 
 export const metadata = docMetadata({
@@ -24,6 +25,7 @@ export default function Help() {
       <p>Send us the name and the course, and we’ll look at it.</p>
       <h2>You want your account gone</h2>
       <p>Open You, tap your name, then Delete my account.</p>
+      <Watched />
     </>
   );
 }

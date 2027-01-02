@@ -65,7 +65,7 @@ const routes = {
 
   // Counting players and sending notifications: players.ts
   'POST /hello': async (u, { body, request }) => { const r = await hello(u, body, request); if (r?.ok && Array.isArray(body.seen)) await seen(body.id, body.seen.filter((x) => typeof x === 'string').slice(0, 10)); return r ? json(r) : fail(400, 'Not counted.'); },
-  'POST /replay': async (u, { request }) => json(u ? { on: false } : await replay(request)),
+  'POST /replay': async (u, { body, request }) => json(await replay(u, body, request)),
   'GET /push': async () => json({ key: await pushKey() }),
   'POST /push': async (u, { body, request }) => { const r = await setPush(u, body, request); return r ? json(r) : fail(400, 'This browser’s notifications don’t work here.'); },
   'POST /push/phone': async (u, { body, request }) => { const r = await setPhone(u, body, request); return r ? json(r) : fail(400, 'That didn’t work. Try again.'); }, // the iPhone app

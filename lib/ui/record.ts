@@ -1,11 +1,10 @@
 // Record a shot, from Home: one number, one button. It's the hole screen with everything else put away, so the shot lands in the same place
 // as one recorded during a round. The measuring is ui/shots.ts. Where you hit from is taken the moment GPS is steady.
-import { $, el } from './bits.ts';
+import { $, el, text } from './bits.ts';
 import { label, nameOf } from '../core/clubs.ts';
 import { dist } from '../core/geo.ts';
 import { yards } from '../core/yardage.ts';
 
-const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
 
 export class Recorder {
   declare club: any; declare io: any; declare on: any; declare start: any;

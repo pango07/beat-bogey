@@ -1,10 +1,8 @@
 // Home: the course you're most likely at, how far the green is, the wind, and two buttons. It fits on one screen, and that's the point of it.
 // What the numbers are comes from core/ahead.ts. The old Home is still here for anyone who switches this one off in Settings: paintHome() in app.ts.
-import { $, el } from './bits.ts';
+import { $, el, text as say } from './bits.ts';
 import { ahead, showing, windOn } from '../core/ahead.ts';
 import { project } from '../core/geo.ts';
-
-const say = (id, v) => { const e = $(id), t = String(v ?? ''); if (e.textContent !== t) e.textContent = t; };
 
 export class Front {
   declare c: any; declare io: any; declare pack: any; declare r: any; declare turn: any;

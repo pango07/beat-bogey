@@ -12,8 +12,8 @@ for (const c of courses) {
 }
 writeFileSync(index, '[\n' + courses.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
 
-// Next serves the styles under a name that changes with them. Recordings of the first screen need them at addresses that stay (docs/TRACKING.md):
-// all of them at app.css, and for recordings from before Next, the other two on their own as well.
-const styles = Object.fromEntries(['tokens', 'components', 'app'].map((name) => [name, readFileSync(new URL(`../styles/${name}.css`, import.meta.url), 'utf8')]));
-writeFileSync(new URL('app.css', root), styles.tokens + styles.components + styles.app);
+// Next serves the styles under a name that changes with them. Recordings need them at addresses that stay (docs/TRACKING.md):
+// all of the app's at app.css, the putting page's at putting.css, and for recordings from before Next, the other two on their own as well.
+const styles = Object.fromEntries(['tokens', 'components', 'app', 'putting'].map((name) => [name, readFileSync(new URL(`../styles/${name}.css`, import.meta.url), 'utf8')]));
+writeFileSync(new URL('app.css', root), styles.tokens + styles.components + styles.app); writeFileSync(new URL('putting.css', root), styles.tokens + styles.components + styles.putting);
 for (const name of ['tokens', 'components']) writeFileSync(new URL(`brand/${name}.css`, root), styles[name]);

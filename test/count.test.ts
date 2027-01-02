@@ -61,6 +61,11 @@ test('the cookie banner shows until they pick, and only when something is on', a
   const ok = await show(on); ok.el.cookieOk.onclick(); assert.equal(ok.el.cookies.hidden, true); assert.equal(ok.b.kept['gg.nocount'], '0');
   const done = await show(on); done.el.cookieBox.close = () => {}; done.el.cookieDone.onclick(); assert.equal(done.b.kept['gg.nocount'], '0', 'Done with nothing changed is an OK');
   zone('Europe/Paris'); const far = await show(on); assert.equal(far.el.cookieAdsRow.hidden, true, 'no advertising there'); assert.doesNotMatch(far.el.cookieUse.textContent, /ads/); far.el.cookieAnalytics.checked = false; far.el.cookieAnalytics.onchange(); assert.equal(far.b.kept['gg.nocount'], '1', 'so a no is a no to both');
+  const taped = { ...on, replay: true }, old = { kept: { 'gg.nocount': '0' } }; zone('America/Los_Angeles');
+  const first = await show(taped); assert.equal(first.el.cookieTape.hidden, false); assert.equal(first.el.cookieNew.hidden, true); first.el.cookieOk.onclick(); assert.equal(first.b.kept['gg.told'], '2'); assert.equal(first.el.cookies.hidden, true);
+  const again = await show(taped, old); assert.equal(again.el.cookies.hidden, false, 'they said OK when only the first screens were recorded, so it asks once more'); assert.equal(again.el.cookieNew.hidden, false); again.el.cookieOk.onclick(); assert.equal(again.el.cookies.hidden, true);
+  for (const [why, more] of [['they’ve answered this one', { kept: { 'gg.nocount': '0', 'gg.told': '2' } }], ['Analytics is off', { kept: { 'gg.nocount': '1' } }], ['only ads are on', { kept: { 'gg.nocount': 'analytics' } }], ['nothing is recorded for someone saving data', { ...old, nav: { connection: { saveData: true } } }]] as const) assert.equal((await show(taped, more)).el.cookies.hidden, true, why);
+  zone('Europe/Paris'); assert.equal((await show(taped, old)).el.cookies.hidden, true, 'nor outside the US');
   } finally { Intl.DateTimeFormat.prototype.resolvedOptions = real; }
   for (const [why, given, more] of [['no IDs', {}], ['said OK', on, { kept: { 'gg.nocount': '0' } }], ['said no', on, { kept: { 'gg.nocount': '1' } }], ['turned one off', on, { kept: { 'gg.nocount': 'ads' } }], ['the browser says no', on, { nav: { globalPrivacyControl: true } }]]) assert.notEqual((await show(given, more)).el.cookies?.hidden, false, why);
 });

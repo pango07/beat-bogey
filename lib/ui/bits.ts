@@ -2,6 +2,8 @@
 export const $ = (id: string): any => document.getElementById(id);
 export const el = (tag: string, props: Record<string, any> = {}, ...kids: any[]): any => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false)); return e; };
 export const btn = (textContent: string | number, onclick: (e?: any) => any, className = ''): any => el('button', { type: 'button', textContent, onclick, className });
+/** Puts a text on the screen, if it isn't there already. It changes the words in place, which is less work than new ones each time you take a step, and keeps recordings small (replay.ts). */
+export const text = (id: string, v: any) => { const e = $(id), t = String(v ?? ''), n = e.firstChild; if (e.textContent === t) return; if (n?.nodeType === 3 && n === e.lastChild && t) n.data = t; else e.textContent = t; };
 export const over = (n) => (n === 0 ? 'E' : n > 0 ? `+${n}` : `−${-n}`);
 export const dayName = (r) => { const [y, m, d] = r.day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y !== new Date().getFullYear() && { year: 'numeric' }) }); };
 /** A score with golf's own mark round it. mark comes from core/bogey.ts. */

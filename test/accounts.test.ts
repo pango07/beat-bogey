@@ -106,6 +106,14 @@ test('accounts', { skip: !DB && 'no TEST_DATABASE_URL' }, async (t) => {
     const got = []; for (let i = 0; i < 12; i++) got.push((await rate(100 + i, 1, 'app', '9.9.9.9')).status); assert.deepEqual(got.slice(-3), [200, 429, 429], 'one connection can’t make up a crowd'); assert.equal((await rate(100, 3, 'app', '9.9.9.9')).status, 200, 'but anyone can change their mind');
     await pool.query(`update rating set at = now() - interval '2 years'`); await rate(1, 5, 'app'); assert.deepEqual(await R(), { stars: [0, 0, 0, 0, 1], app: 1, same: 0 }, 'gone after a year'); assert.deepEqual((await pool.query(`select column_name as c from information_schema.columns where table_name = 'rating' and table_schema = current_schema() order by 1`)).rows.map((r) => r.c), ['at', 'stars', 'want', 'who'], 'and nothing else is kept');
   });
+  await t.test('who gets recorded', async () => {
+    await pool.query('truncate tries'); const ask = (c, share, ip = '1.2.3.4') => c('POST', '/replay', { share }, { 'x-real-ip': ip }); process.env.REPLAYS_PER_DAY = '5'; process.env.REPLAYS_IPHONE_PER_DAY = '1';
+    try {
+      const many = async (share, n) => { let yes = 0; for (let i = 0; i < n; i++) if ((await ask(no, share, `7.7.${share?.length || 0}.${i}`)).on) yes++; return yes; };
+      assert.equal(await many('first', 6), 3); assert.equal(await many('app', 6), 2, 'people playing have a share of their own'); assert.equal(await many('iphone', 3), 1); assert.equal(await many('anything', 2), 0, 'an unknown one is a first screen');
+      await pool.query('truncate tries'); assert.equal((await ask(jo, 'app')).on, false, 'the owner’s screens have other people in them'); process.env.REPLAYS_PER_DAY = '0'; assert.equal((await ask(no, 'app')).on, false);
+    } finally { delete process.env.REPLAYS_PER_DAY; delete process.env.REPLAYS_IPHONE_PER_DAY; }
+  });
   await t.test('counting players', async () => {
     const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), today = day(0), id = (x) => `made-up-player-number-${x}`, hi = (c, x, from, days, more) => c('POST', '/hello', { id: id(x), days, ...(from && { from }), ...more }, more?.ip && { 'x-real-ip': more.ip });
     await pool.query('truncate player, tries cascade'); assert.equal((await hi(no, 1, today, { [today]: [1, 0] })).status, 200); await hi(no, 1, today, { [today]: [2, 1] }, { app: true }); await hi(no, 1, today, { [today]: [1, 0] }); // an older one that arrives late changes nothing

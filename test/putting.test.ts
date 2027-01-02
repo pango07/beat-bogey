@@ -33,7 +33,7 @@ test('the words keep to what’s true', () => {
   for (const no of [/—/, /free forever/i, /free (in|during|for everybody)/i, /cost extra/i, /download on the app store/i, /waist high/i]) assert.doesNotMatch(w, no);
 });
 
-test('it brings its own small styles, and the cookie banner doesn’t say this page is recorded', () => {
-  assert.doesNotMatch(read('app/(putting)/layout.tsx'), /app\.css/); assert.match(all(), /id="cookies"/); assert.doesNotMatch(all(), /cookieTape/);
+test('it brings its own small styles, and the cookie banner says this page may be recorded', () => {
+  assert.doesNotMatch(read('app/(putting)/layout.tsx'), /app\.css/); assert.match(all(), /id="cookies"/); assert.match(all(), /cookieTape/);
   const ids = [...all().matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]); assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
 });

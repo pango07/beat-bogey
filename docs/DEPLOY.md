@@ -15,7 +15,8 @@ Set these in your Vercel project under Settings, Environment Variables, then dep
 | `RESEND_API_KEY`, `MAIL_FROM` | Lets people reset their own password by email, and hear by email when a course they requested is in, through [Resend](https://resend.com). |
 | `POSTHOG_TOKEN`, `POSTHOG_HOST` | Counts how the app gets used, in your own [PostHog](https://posthog.com) project. The token starts with `phc_`, and the address is like `https://us.i.posthog.com`. |
 | `META_PIXEL_ID` | Counts visits from your own Facebook and Instagram ads. [What both of them get](TRACKING.md). |
-| `REPLAYS_PER_DAY` | How many visits to the first screens PostHog may [record](TRACKING.md#recordings) in a day. 90 without it, and `0` for none. |
+| `REPLAYS_PER_DAY` | How many visits to the website PostHog may [record](TRACKING.md#recordings) in a day. 90 without it, and `0` for none. |
+| `REPLAYS_IPHONE_PER_DAY` | The same for the iPhone app, which has free recordings of its own. 60 without it. |
 | `COUNT_PLAYERS` | `1` counts players for the owner's [growth page](#growth-and-alerts) without PostHog. With PostHog it's already on. |
 | `TESTFLIGHT_LINK`, `TESTFLIGHT_HAS` | The public link to an iPhone app's beta, and what its testers' build has. Without the link there's no word of an app. [What to put in them](BETA.md). |
 | `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_TEAM_ID`, `APPLE_APP_ID` | Notifications to an iPhone app: the text of the `.p8` key from the Apple developer account, the key’s ID, the team’s ID and the app’s bundle ID. Keep the key secret. All four or nothing is sent. The last two also let a friend’s link open the app ([how](FRIENDS.md#friends-with-accounts)). [How it works](#notifications-to-an-iphone-app). |

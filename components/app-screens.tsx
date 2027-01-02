@@ -11,7 +11,7 @@ import { Setup } from './setup';
 /**
  * Every screen and pop-up in the app, all hidden until lib/ui/app.ts shows one.
  * They're made ahead of time and sent as they are, so nothing here costs the phone any JavaScript.
- * Each has to sit right under the body: the recordings of the first screen (lib/ui/replay.ts) leave out whatever isn't on their list there.
+ * Each has to sit right under the body: that's where pop-ups and the recordings (lib/ui/replay.ts) expect them.
  */
 export function AppScreens() {
   return (

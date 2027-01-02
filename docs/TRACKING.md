@@ -116,7 +116,7 @@ It sends to the same PostHog project: it reads the token from this site's `/coun
 Your position, course names, scores, shots (where from, how far, how many), clubs, names, emails, invite links, password links, and the codes and names of a round with friends. `ui/friends.ts` and `ui/crew.ts` take the code out of the address before anything is counted.
 
 - `clean()` is the last stop before PostHog. An event or detail that isn't on its lists is dropped.
-- PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record two screens](#recordings) ourselves instead.
+- PostHog's click tracking and its own session recording are off, because buttons and screens here show nearby courses and people's names. So are its remote settings, so nobody can turn them on from PostHog's side. We [record visits](#recordings) ourselves instead.
 - Meta's code runs in `/meta`, an empty page kept out of sight. It has no forms or text to read. Its automatic events are off.
 - A visit that starts from an invite, a password link or a link carrying rounds isn't counted at all.
 
@@ -124,16 +124,21 @@ Your position, course names, scores, shots (where from, how far, how many), club
 
 ## Recordings
 
-`lib/ui/replay.ts` records the landing page and the home screen guide, because that's where people leave. PostHog plays them back under Session replay, and next to the person in a funnel.
+`lib/ui/replay.ts` records a visit on every screen, in the browser and on the home screen, and on the putting, help, privacy and terms pages. PostHog plays them back under Session replay, and next to the person in a funnel.
 
-- **What's in it:** those two screens and the cookie banner, taps, and scrolling. Every other part of the page is left out, the sign-up and login forms included: you see the tap on Create an account and then the first screen again. PostHog lists the visit's events beside the recording, and `$screen` there says which form was open. The rule is a list of what may show, so a new screen or box is hidden until someone adds it. Nothing typed is ever recorded.
-- **Hidden on those screens too:** the two lines that can say how many rounds someone has, where links go, and everything after a `?` in an address.
-- **When it ends:** at the first other screen, and not again until the app opens anew. So it never runs during a round. Also after ten minutes, or 2 MB.
-- **Where it never runs:** with Analytics off (switching it off partway throws away what hadn't gone yet), after Global Privacy Control or Do Not Track, from an invite or password link, on the home screen, or outside the US.
-- **How many:** `POST /api/replay` lets the first 90 visits a day through, so it stays inside PostHog's 5,000 free a month with room for other projects. `REPLAYS_PER_DAY` changes that, and `0` turns it off. Without a database there are none, because nothing keeps the count.
-- **What it weighs:** about 51 KB, fetched once the page has loaded, and only for a visit that gets recorded. It isn't part of the app that's stored on the phone.
+- **What's in it:** which screens open, our own words and buttons, taps, and scrolling.
+- **What's hidden:** everything that isn't our own. `tools/words.ts` lists every text in the app's code before a build, in `/vendor/words.json`. A text or a label that isn't on that list comes out as five stars, so courses, names, yardages, scores and emails are hidden without anyone having to think of them, and so is whatever gets added later. Clubs, tee colors and the names of scores are in the code too, so the list leaves them out by hand. A few boxes have words of ours that say how a round went, like "You beat Bogey". `QUIET` in `replay.ts` names them, and only their buttons keep their words.
+- **What's an empty box:** the pickers for scores, clubs, pars and stars, the map where you number the holes, the map and the 3D hole, charts, square codes, and the owner's pages. `BLOCK` names them. A tap in one of the pickers isn't in the recording either, because where you tap says what you picked.
+- **Never in it:** anything typed, where links go, and everything after a `?` in an address.
+- **Adding something:** you only have to think about recordings when your own words, or the place somebody taps, give away how they played. Then it goes in `QUIET` or `BLOCK`. `node --test test/replay.test.ts` checks that no club, state or course got on the list.
+- **Where it never runs:** with Analytics off (switching it off partway throws away what hadn't gone yet), after Global Privacy Control or Do Not Track, from an invite or password link, in the owner's own account, for someone who's saving data, or outside the US. `/email` isn't recorded either, because its address belongs to one person.
+- **People who picked before this:** the banner they said OK to was about the first screens. It asks them once more, and until they answer, only the first screens are recorded. Raise `WORDING` in `count.ts` whenever the banner starts to cover more.
+- **When it ends:** when the app closes, or at 6 MB before packing. After half an hour away PostHog calls it a new visit, and so it's a new recording.
+- **No signal:** it waits in memory, up to 1.5 MB, and never in the phone's storage. Past that, or when the app closes, it's gone. An app that opens with no signal gets recorded from when it has one.
+- **How many:** `POST /api/replay` lets 90 visits a day through, so it stays inside PostHog's 5,000 free a month with room for other projects: 50 that start on a page you see before you play, and 40 that start past it, so a good day for an ad doesn't use up the ones of people playing. `REPLAYS_PER_DAY` changes that, and `0` turns it off. Without a database there are none, because nothing keeps the count. The iPhone app asks the same way, with `{ "share": "iphone" }`, and has 60 a day of its own (`REPLAYS_IPHONE_PER_DAY`), because PostHog's 2,500 free ones for phone apps are counted apart.
+- **What it weighs:** the recorder and the list are about 70 KB, fetched once the page has loaded, and only for a visit that gets recorded. They aren't part of the app that's stored on the phone. The first look at the page is about 12 KB, and walking a hole adds a few KB a minute, because stars that stay stars aren't sent again. On a computer pretending to be a phone, the 3D hole kept its 60 frames a second, with one pause of about a tenth of a second when it starts. Not measured on a real phone.
 
-The styles, fonts and pictures aren't in the recording. PostHog's player gets them from the site, so `next.config.ts` lets other sites load those files, and `tools/stamp.ts` keeps a copy of the styles at `/app.css`, an address that never changes. After a redesign, old recordings show the new styles.
+The styles, fonts and pictures aren't in the recording. PostHog's player gets them from the site, so `next.config.ts` lets other sites load those files, and `tools/stamp.ts` keeps a copy of the styles at `/app.css` and `/putting.css`, addresses that never change. After a redesign, old recordings show the new styles.
 
 It uses the recorder that comes with `posthog-js` directly, because PostHog's own way of starting it needs the remote settings. The recordings go through `posthog.capture('$snapshot')` like PostHog's do. That isn't in their docs, so try `/test-count?replay=1` before moving to a newer version: it shows each piece and plays the recording back. "Record user sessions" has to be on in the PostHog project, or PostHog drops them.
 
@@ -173,7 +178,7 @@ It's on when a build has a database and PostHog's IDs, or `COUNT_PLAYERS=1`. A p
 
 ## The cookie banner
 
-Counting starts on. The banner at the bottom shows until someone picks OK or changes a switch, and never over the yardages or the home screen guide. On an iPhone, what they picked comes along to the home screen. Change settings opens a switch for each kind: Necessary (always on), Analytics and Advertising. A switch works the moment it's tapped. Outside the US there's no Advertising switch, because there's no advertising there. The privacy page has the same switches, and that's where the companies are named. The banner only shows when a build has an ID and the browser hasn't already said no.
+Counting starts on. The banner at the bottom shows until someone picks OK or changes a switch, and never over the yardages or the home screen guide. It comes back once when it covers more than what they picked under ([recordings](#recordings)). On an iPhone, what they picked comes along to the home screen. Change settings opens a switch for each kind: Necessary (always on), Analytics and Advertising. A switch works the moment it's tapped. Outside the US there's no Advertising switch, because there's no advertising there. The privacy page has the same switches, and that's where the companies are named. The banner only shows when a build has an ID and the browser hasn't already said no.
 
 `posthog-js` is pinned to one version, because `stopAnalytics()` in `count.ts` empties two of its own queues, and [recordings](#recordings) lean on parts that aren't in its docs. Check that still works before moving to a newer one.
 

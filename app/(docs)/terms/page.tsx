@@ -1,3 +1,4 @@
+import { Watched } from '../../../components/watched';
 import { docMetadata } from '../metadata';
 
 export const metadata = docMetadata({
@@ -29,6 +30,7 @@ export default function Terms() {
       <p>If these terms change, the date at the top changes with them.</p>
       <h2>Questions</h2>
       <p>Write to <a href="mailto:hello@beatbogey.com">hello@beatbogey.com</a>.</p>
+      <Watched />
     </>
   );
 }

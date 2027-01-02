@@ -1,6 +1,6 @@
 // The page a putting ad opens (components/putting.tsx). The words are all there without this. It fits them to the phone, keeps the button
 // in reach, and counts what people do. What's counted: docs/TRACKING.md.
-import { count, start as startCounting } from './count.ts';
+import { count, start as startCounting, watching } from './count.ts';
 import { phone } from '../core/phone.ts';
 import { NEEDS } from '../core/beta.ts';
 
@@ -14,7 +14,7 @@ export function start() {
   root.dataset.device = device; // the page's own first line did this already, before anything was drawn. This one also knows a Mac from an iPad
   if (device === 'iphone' && p!.version && p!.version < NEEDS) for (const e of all('.old')) e.hidden = false;
 
-  startCounting();
+  startCounting(); watching('putting');
   count('putting_landing_viewed', { device, fbclid: new URLSearchParams(location.search).has('fbclid') });
   if (device === 'desktop') count('qr_shown');
   for (const a of all('[data-get]')) a.addEventListener('click', () => count('testflight_clicked', { placement: a.dataset.get, device }));

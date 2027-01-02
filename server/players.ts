@@ -19,11 +19,12 @@ export async function allow(request, what, most, seconds = 3600) {
   await q('delete from tries where until < now()'); return (await q(`insert into tries values ($1, 1, now() + make_interval(secs => $2)) on conflict (who) do update set n = tries.n + 1 returning n`, [tried(request, what), seconds]))[0].n <= most;
 }
 
-/** How many visits to the first screens get recorded in a day, so PostHog's free ones last the month. REPLAYS_PER_DAY changes it, and 0 is none. */
-export const replays = () => { const n = parseInt(process.env.REPLAYS_PER_DAY || '90', 10); return n > 0 ? n : 0; };
-export async function replay(request) {
-  if (!replays() || !(await allow(request, 'replay', 20))) return { on: false };
-  return { on: (await q(`insert into tries values ('replays', 1, now() + interval '1 day') on conflict (who) do update set n = tries.n + 1 returning n`))[0].n <= replays() };
+/** How many visits get recorded in a day, so PostHog's free ones last the month: 5,000 from browsers and 2,500 from phone apps. REPLAYS_PER_DAY and REPLAYS_IPHONE_PER_DAY change it, and 0 is none.
+    Four in nine of the website's are kept for people past the first screens, because an ad brings more visitors than there are recordings. */
+export const replays = () => { const most = (v, n) => { const k = parseInt(v || String(n), 10); return k > 0 ? k : 0; }, web = most(process.env.REPLAYS_PER_DAY, 90), app = Math.floor(web * 4 / 9); return { first: web - app, app, iphone: most(process.env.REPLAYS_IPHONE_PER_DAY, 60) }; };
+export async function replay(u, body, request) {
+  const share = ['app', 'iphone'].includes(body.share) ? body.share : 'first', most = replays()[share]; if (!most || u?.role === 'owner' || !(await allow(request, 'replay', 20))) return { on: false }; // the owner's screens have other people in them
+  return { on: (await q(`insert into tries values ($1, 1, now() + interval '1 day') on conflict (who) do update set n = tries.n + 1 returning n`, [`replays ${share}`]))[0].n <= most };
 }
 
 /* ---------- counting ---------- */
