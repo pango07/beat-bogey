@@ -29,8 +29,8 @@ test('without the link there’s no dead button', () => {
 });
 
 test('the words keep to what’s true', () => {
-  const w = words(); for (const yes of [/Rained out\? Putt a real ball at home\./, /Putting is free for everybody during the beta\. It will cost extra later\./, /None of them are saved, and none of them leave your phone/, /iOS 18 or newer/, /on cellular or Wi-Fi/, /Putting is iPhone only for now/]) assert.match(w, yes);
-  for (const no of [/—/, /free forever/i, /download on the app store/i, /waist high/i]) assert.doesNotMatch(w, no);
+  const w = words(); for (const yes of [/Rained out\? Putt a real ball at home\./, /Putting is free\. The golf GPS is free too/, /None of them are saved, and none of them leave your phone/, /iOS 18 or newer/, /on cellular or Wi-Fi/, /Putting is iPhone only for now/]) assert.match(w, yes);
+  for (const no of [/—/, /free forever/i, /free (in|during|for everybody)/i, /cost extra/i, /download on the app store/i, /waist high/i]) assert.doesNotMatch(w, no);
 });
 
 test('it brings its own small styles, and the cookie banner doesn’t say this page is recorded', () => {

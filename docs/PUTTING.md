@@ -15,6 +15,6 @@
 
 - **The tags in the link** (`utm_source` and so on) go along to the website. The code to scan has its own, `utm_source=qr`.
 - **The picture** is a real screen of the app. The carpet in its small camera picture was swapped for a plain one. Nothing else was changed.
-- **Price:** putting is free during the beta and will cost extra later. Don't promise it free for good.
+- **Price:** it just says free. No "in the beta", nothing about later, and no promise that it stays free.
 
 What it counts is in [TRACKING.md](TRACKING.md). `/test-putting?as=instagram&utm_source=meta` shows each thing PostHog and Meta would get, without sending it. The cookie banner and its choices are the same ones as everywhere else.

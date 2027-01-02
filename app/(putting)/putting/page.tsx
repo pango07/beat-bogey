@@ -4,7 +4,7 @@ import { SITE } from '../../site';
 import { Boot } from './boot';
 
 const title = 'Rained out? Putt a real ball at home | Beat Bogey';
-const description = 'Putt a real ball across your floor. Beat Bogey’s camera tracks your speed and line, then rolls it on a real course green. Free in the iPhone beta.';
+const description = 'Putt a real ball across your floor. Beat Bogey’s camera tracks your speed and line, then rolls it on a real course green. Free.';
 const image = { url: '/icons/share-putting.jpg', width: 1200, height: 630, alt: 'Rained out? Putt a real ball at home. The putting screen of the Beat Bogey iPhone app.' };
 
 export const metadata: Metadata = {

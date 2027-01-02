@@ -31,7 +31,7 @@ const MODES: [name: string, what: string][] = [
 /** The slug is what gets counted when someone opens it: 20 lowercase letters at most (clean() in lib/ui/count.ts). */
 const FAQ: [slug: string, question: string, answer: string][] = [
   ['what_is_testflight', 'What is TestFlight?', 'Apple’s free app for trying apps before they reach the App Store. Beat Bogey is in private beta there. Install TestFlight, accept the invite, install Beat Bogey. Two minutes, tops.'],
-  ['is_it_free', 'Is it really free?', 'Putting is free for everybody during the beta. It will cost extra later, and I will say so plainly when it does. The golf GPS is $0, no ads, no subscription, no account needed.'],
+  ['is_it_free', 'Is it really free?', 'Yes. Putting is free. The golf GPS is free too, with no ads, no subscription and no account needed.'],
   ['what_ball', 'What ball do I need?', 'A white ball on a darker floor works best. The camera needs to see it clearly. On a light carpet, tap your ball in the camera picture and it stays on it.'],
   ['how_much_room', 'How much room do I need?', 'About 6 feet of floor. The phone lies flat, 2 feet above the ball, looking straight down at it. A low tripod works.'],
   ['does_it_record', 'Does the camera record me?', 'No. Pictures are looked at and let go. None of them are saved, and none of them leave your phone.'],
@@ -61,7 +61,7 @@ function Hero() {
         {LINK ? (
           <div className="join">
             <Get at="hero" />
-            <p className="small">Free in the beta. TestFlight is Apple’s app for trying apps early. Needs iOS 18 or newer.</p>
+            <p className="small">Free. TestFlight is Apple’s app for trying apps early. Needs iOS 18 or newer.</p>
             <p className="small old" hidden>This iPhone looks like it’s on an older iOS. Update it first, in Settings, then General.</p>
           </div>
         ) : <p className="small">The iPhone beta isn’t open on this copy of Beat Bogey.</p>}
@@ -106,7 +106,7 @@ export function PuttingPage() {
     <>
       <header>
         <img src="/brand/logo-line.svg" alt="Beat Bogey" width={1419} height={229} />
-        <p>Free in the iPhone beta</p>
+        <p>Free</p>
       </header>
       <main id="putting">
         <Hero />
@@ -126,7 +126,7 @@ export function PuttingPage() {
         </section>
         <section id="plain">
           <p><b>Your camera pictures are looked at and let go.</b> None of them are saved, and none of them leave your phone.</p>
-          <p><b>Putting is free for everybody during the beta.</b> It will cost extra later. The golf GPS stays $0, no ads, no subscription.</p>
+          <p><b>Putting is free.</b> The golf GPS is free too, no ads, no subscription.</p>
         </section>
         <Directions />
         <section id="faq">
