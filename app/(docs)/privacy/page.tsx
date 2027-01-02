@@ -11,7 +11,7 @@ export default function Privacy() {
   return (
     <>
       <h1>Privacy</h1>
-      <p className="fine">In effect from January 2, 2027</p>
+      <p className="fine">In effect from January 1, 2027</p>
       <p>Short version: play without an account and your scores stay on your device. Make one and we keep your scores so you don’t lose them. We count how the app gets used, and Meta helps us see if our ads work, unless you <a href="#choices">switch that off</a>. There are no ads in the app, and nobody pays us for anything about you.</p>
       <p>Using the iPhone app? <a href="#iphone">Here’s what’s different</a>.</p>
       <h2>Without an account</h2>
