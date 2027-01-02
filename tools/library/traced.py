@@ -10,7 +10,9 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from shapely.geometry import shape
 from build import build
 from run import check
-SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11')),
+SURVEY={'797-elks-golf-club-oh':('OH_Clinton_2018',17,[(25,438),(26,438)],('2018/03/04','2018/12/11')),
+  'jasper-hills-golf-club-oh':('OH_Statewide_Phase3_2021_B21',17,[(25,440)],('2020/12/10','2023/01/15')),
+  'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('2023/09/05','2023/12/11')),
   'river-birch-golf-course-id':('ID_SouthernGaps_D23',11,[(54,484),(54,485)],('2023/09/12','2024/08/27')),
   'the-hamptons-golf-club-fl':('FL_Peninsular_FDEM_2018_D19_DRRA',17,[(41,311)],('2018/11/30','2020/01/20')),
   'oasis-country-club-golf-course-ca':('CA_SaltonSea_EarthMRI_2021_D21',11,[(56,374)],('2021/11/02','2023/08/04')),
@@ -21,8 +23,11 @@ SURVEY={'newport-beach-gc':('CA_CaliforniaGaps_B23',11,[(41,373),(42,373)],('202
   'hail-ridge-golf-course-mo':('MO_FEMANRCS_2020_D20',15,[(52,431),(52,432)],('2020/04/08','2020/12/05')),
   'chesley-oaks-golf-course-al':('AL_11County_B23',16,[(52,379),(52,380),(53,379),(53,380)],('2024/02/05','2024/03/27')),
   'scotland-yards-golf-club-fl':('FL_2018PascoCounty_C22',17,[(38,313),(38,314)],('2018/01/14','2018/01/25')),
-  'lake-of-the-pines-golf-course-ca':('CA_SierraNevada_B22',10,[(66,433)],('2021/11/03','2022/09/23'))}
-CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
+  'lake-of-the-pines-golf-course-ca':('CA_SierraNevada_B22',10,[(66,433)],('2021/11/03','2022/09/23')),
+  'links-at-spruce-creek-fl':('FL_Peninsular_2018_D18',17,[(40,321)],('2018/12/04','2019/04/28'))}
+CARD={'797-elks-golf-club-oh':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['We couldn’t get the club’s own card, so the yards are from GolfPass. Its yellow tees are called gold here.','Most of the red tees, and the gold tee on 6, don’t show on the photo, so they’re placed from the card.','On 13, the farthest tee on the photo is about 449 yards out. The card says 468 from Blue.','Some small mown tees aren’t on the card. They’re on the map with no color.','Some players wrote in September 2026 that weeds have grown over the sand.'],**{'from':'traced'}),
+  'jasper-hills-golf-club-oh':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['On 3, the farthest tee on the photo is about 554 yards out. The card says 579 from Black.','On 9, the white tee on the map is about 11 yards shorter than the card.'],**{'from':'traced'}),
+  'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
   'river-birch-golf-course-id':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The 15th green is new since the photos were taken. Its middle is good to about 4 yards, and its edges are approximate.'],**{'from':'traced'}),
   'the-hamptons-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The green outlines are approximate.'],**{'from':'traced'}),
   'oasis-country-club-golf-course-ca':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['5 and 9 share one long green. The map gives each hole its own half.'],**{'from':'traced'}),
@@ -33,10 +38,12 @@ CARD={'newport-beach-gc':dict(tees=['Map'],sources=['the course’s scorecard'],
   'hail-ridge-golf-course-mo':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The drawing comes out about 10 yards a hole shorter than the card from the back tees.'],**{'from':'traced'}),
   'chesley-oaks-golf-course-al':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['The photo doesn’t show clearly where the fairways end, so their edges are approximate.','The red tee on 3 and the white and red tees on 8 don’t show on the photo, so they’re placed from the card.'],**{'from':'traced'}),
   'scotland-yards-golf-club-fl':dict(tees=['Map'],sources=['the course’s scorecard'],notes=[],**{'from':'traced'}),
-  'lake-of-the-pines-golf-course-ca':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['A tree covers part of the 8th green in the photo, so its edge there is approximate.','The blue tee on 6 and the green and gold tees on 8 don’t show on the photo, so their places are approximate.','The card has 17 as 15 yards longer from the white tee and 19 from the red than the drawing does.'],**{'from':'traced'})}
-MAPPED={'newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand','riverside-golf-course-san-antonio-tx':'most of the ponds and paths','oak-wings-golf-club-la':'some of the water','coeur-dalene-golf-club-id':'paths','hail-ridge-golf-course-mo':'greens, tees, fairways, ponds and paths','chesley-oaks-golf-course-al':'the big ponds','scotland-yards-golf-club-fl':'greens, tees, fairways, ponds and sand','lake-of-the-pines-golf-course-ca':'the lake, the creek on 8, and the greens, fairways and sand on 1, 2 and 3'}   # what OpenStreetMap already had
+  'lake-of-the-pines-golf-course-ca':dict(tees=['Map'],sources=['the course’s scorecard'],notes=['A tree covers part of the 8th green in the photo, so its edge there is approximate.','The blue tee on 6 and the green and gold tees on 8 don’t show on the photo, so their places are approximate.','The card has 17 as 15 yards longer from the white tee and 19 from the red than the drawing does.'],**{'from':'traced'}),
+  'links-at-spruce-creek-fl':dict(tees=['Map'],sources=['the club’s scorecard'],notes=['On 9, the line goes round the corner in the fairway, past the bunkers, so it’s about 35 yards longer than the card.','A few front tees on the map are 8 to 10 yards off the card, on 1, 6 and 10.','The two front tees on 5 don’t show in the photos, so their places are approximate. The front tee on 8 doesn’t show either, so it’s placed from the card.','The edges of the fairway on 5 are hard to see, so they’re approximate.','The photo is from July 2025. A player’s review from December 2026 says the course has been renovated, so greens and tees may have changed.'],**{'from':'traced'})}
+MAPPED={'797-elks-golf-club-oh':'greens, tees, fairways, sand, the ditch and paths',
+  'jasper-hills-golf-club-oh':'tees, fairways, most of the sand, ponds, paths, Caesar Creek and six of the greens','newport-beach-gc':'greens and paths','river-birch-golf-course-id':'ponds','the-hamptons-golf-club-fl':'some of the ponds','oasis-country-club-golf-course-ca':'ponds, paths and some of the sand','riverside-golf-course-san-antonio-tx':'most of the ponds and paths','oak-wings-golf-club-la':'some of the water','coeur-dalene-golf-club-id':'paths','hail-ridge-golf-course-mo':'greens, tees, fairways, ponds and paths','chesley-oaks-golf-course-al':'the big ponds','scotland-yards-golf-club-fl':'greens, tees, fairways, ponds and sand','lake-of-the-pines-golf-course-ca':'the lake, the creek on 8, and the greens, fairways and sand on 1, 2 and 3','links-at-spruce-creek-fl':'most of the ponds and cart paths'}   # what OpenStreetMap already had
 MORE={'river-birch-golf-course-id':['The 15th green: contains modified Copernicus Sentinel data 2019 to 2026']}
-OLD={'VA_ChesapeakeBaySouth_2015'}   # projects whose tiles have the older file name, with no zone in it
+OLD={'OH_Clinton_2018','VA_ChesapeakeBaySouth_2015'}   # projects whose tiles have the older file name, with no zone in it
 class Tiles:
     def __init__(s,p='',zone=0,at=(),when=None): s.when={p:when}; s.at=collections.defaultdict(list,{a:[(zone,p,f'StagedProducts/Elevation/1m/Projects/{p}/TIFF/USGS_{"one_meter" if p in OLD else f"1M_{zone}"}_x{a[0]}y{a[1]}_{p}.tif')] for a in at})
 shapes=lambda i:[(f['properties'],shape(f['geometry'])) for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'traced',i+'.geojson')))['features']]

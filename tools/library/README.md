@@ -300,3 +300,38 @@ The yards, pars and stroke indexes to check against are on the current scorecard
 - **Stroke indexes differ** between the cards going round. These are from the card with the current yards.
 
 The hole numbers come from fitting the card to the tees and greens, which go round the lake in order.
+
+**Jasper Hills Golf Club** in New Jasper, Ohio, once Sebastian Hills, had its tees, fairways, ponds, paths, creek and most of its sand in OpenStreetMap, but no hole numbers. Each shape was held against the photos and slid about a meter to fit. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), July 22 2023, 0.3 m a pixel, from the National Map's image service | 12 of the 18 greens, which tee is whose, and the lines of play |
+| USDA aerial photo (NAIP), June 2 2025, 0.6 m a pixel, from Microsoft's public copy | The sand on 7, 11 and 14, which had grown over in 2023, and trees that have gone |
+| USGS 1 m terrain, flown between December 2020 and January 2023 | Tee boxes, streams and slopes |
+
+The yards, pars and stroke indexes to check against are on a published scorecard: 6,599 from the black tees, par 72. From the drawn tees, the yards are 2 to 4 off the card on average. Another card going round says 6,646, and doesn't fit the ground.
+
+- **3's black tee** is 554 yards out, and the card says 579. Trees cover the spot where one farther back would be.
+- **9's white tee** is 11 yards shorter than the card.
+
+**Links at Spruce Creek** in Marion County, Florida, had its ponds and most of its cart paths in OpenStreetMap. The rest was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), July 19 2025, 0.3 m a pixel, from Microsoft's public copy | Tees, sand, ponds, fairways, paths, and trees that have gone |
+| USDA aerial photo (NAIP), January 6 2023, 0.3 m a pixel | Greens, most fairway edges, and sand in the other photo's shade |
+| USGS 1 m terrain, December 2018 to April 2019 | Tee pads and slopes |
+
+The yards, pars and stroke indexes to check against are on the club's own scorecard, par 72. From the drawn tees, the yards are 2 to 3 off the card on average without 9, and 4 to 5 with it.
+
+- **9** comes out about 35 yards longer than the card. The card's yards fit a line that cuts the corner over two bunkers. The one here stays in the fairway.
+- **The two front tees on 5 and the front tee on 8** can't be seen, so their places are approximate.
+- **5's fairway edges** are brown grass beside brown grass, and approximate.
+- **The greens** may have changed. A player's review from December 2026 says the course has been renovated, and no free photo is that new.
+
+**The 797 Elks Golf Club** in Wilmington, Ohio, was nearly all in OpenStreetMap, hole numbers too: greens, tees, fairways, sand, the ditch and cart paths. Each shape was held against the USDA aerial photos of May 22 2023 (0.3 m a pixel) and July 3 2025 (0.6 m), from Microsoft's public copy, and the 1 m terrain flown in 2018, and slid about a meter to fit. Ours are the lines of play, the two big ponds, which tee is whose, and the tees on 5 and 16 that weren't there.
+
+The yards, pars and stroke indexes to check against are on a published scorecard: 6,021 from the blue tees, par 71. From the drawn tees, the yards are 3 to 5 off the card on average. The card's yellow tees are gold here.
+
+- **13's blue tee** is 449 yards out, and the card says 468.
+- **13 of the 18 red tees and 6's gold one** can't be seen, so they're placed from the card.
