@@ -5,8 +5,8 @@
 
 /** Pages and screens that say the same to everybody. Their words show as they are. */
 export const SAME = '#start, #phone, #cookies, #cookieBox, #putting, #tabs, body.doc';
-/** Empty boxes in the recording, and a tap in one isn't in it. In these the place you tap says it all: a score, a club, how you rate us, which green is where on a course. The rest is the owner's page and who just joined. */
-export const BLOCK = '#strokes, #ask .pick, #parPick, #hitPick, #whichList, #clubPick, .rate, #pickMap, #tags, #holeGrid, #growthBox, #growthRow, #writeBox, #writeRow, #joined';
+/** Empty boxes in the recording, and a tap in one isn't in it. In these the place you tap says it all: the third course on a list everybody gets, a color of tees, a score, a club, how you rate us, which green is where on a course. The rest is the owner's page and who just joined. */
+export const BLOCK = '#found, #topList, #boardCourse, #spreadCourse, #teesBody, #strokes, #ask .pick, #parPick, #hitPick, #whichList, #clubPick, .rate, #pickMap, #tags, #holeGrid, #growthBox, #growthRow, #writeBox, #writeRow, #joined';
 /** Here even our own words can say how a round went, like "You beat Bogey". Only the buttons keep theirs, and not the one at the top that says who's ahead. */
 const QUIET = '#now, #cheer, #say, #chip, #card, #scoreSum, #scoreNote, #roundBody, #roundsList, #roundsNote, #hcp, #hcpBody, #hit, #hitBody, #spreadCard, #spreadBody, #boardList, #crewList, #teesBody, #putt, #shotBox, #planList, #trackList, #recSay, #recNote';
 const LABEL = 'button:not(#chip), summary, label';

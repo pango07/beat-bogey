@@ -52,6 +52,7 @@ test('what’s kept of each piece', () => {
   assert.equal(piece({ type: 4, data: { href: 'https://www.beatbogey.com/?fbclid=abc', width: 390 } }, undefined, undefined, here as any).data.href, 'https://www.beatbogey.com/');
   for (const [type, source] of [[3, 5], [3, 9], [3, 10], [3, 11], [3, 14], [5], [6], [0], [1]]) assert.equal(piece({ type, data: { source } }), null, `${type}, ${source}`); assert.ok(piece({ type: 2, data: {} }) && piece({ type: 3, data: { source: 2 } }));
   const box = (id) => id === 7; assert.equal(piece({ type: 3, data: { source: 2, id: 7 } }, undefined, box), null, 'a tap on a score'); assert.ok(piece({ type: 3, data: { source: 2, id: 8 } }, undefined, box));
+  for (const list of ['found', 'topList', 'teesBody', 'strokes', 'clubPick']) assert.match(BLOCK, new RegExp(`#${list}\\b`), `${list}: which one they tap says it`);
   assert.equal(piece({ type: 3, data: { source: 6, positions: [{ id: 7 }] } }, undefined, box), null); assert.deepEqual(piece({ type: 3, data: { source: 1, positions: [{ id: 7 }, { id: 8 }] } }, undefined, box).data.positions, [{ id: 8 }]);
   const seen = new Map(), yards = () => ({ type: 3, data: { source: 0, texts: [{ id: 5, value: '*****' }], attributes: [{ id: 6, attributes: { class: 'a' } }], adds: [], removes: [] } }); assert.ok(piece(yards(), seen)); assert.equal(piece(yards(), seen), null, 'stars that stay stars aren’t sent again');
 });
