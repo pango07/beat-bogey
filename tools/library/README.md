@@ -335,3 +335,37 @@ The yards, pars and stroke indexes to check against are on a published scorecard
 
 - **13's blue tee** is 449 yards out, and the card says 468.
 - **13 of the 18 red tees and 6's gold one** can't be seen, so they're placed from the card.
+
+**Hilltop Golf Course** in Manchester, Ohio, also called Browns Hilltop, had its greens, fairways, ponds, paths and nearly all of its tees in OpenStreetMap, but no hole numbers. Each shape was held against the USDA aerial photos of May 21 2023 (0.3 m a pixel) and July 3 2025 (0.6 m), from Microsoft's public copy, and the 1 m terrain flown between December 2020 and January 2023, and slid about a meter to fit. Ours are the lines of play, which tee is whose, the three tees on 10 and the white one on 18.
+
+The yards, pars and stroke indexes to check against are on a published scorecard: 6,109 from the blue tees, par 71. The white tees are 2 yards off the card on average, and blue and red 6 to 7, mostly from these:
+
+- **18's blue tee** is 394 yards out, and the card says 440. Nothing that looks like a tee is farther back.
+- **1** doesn't fit the card: 23 and 13 yards shorter from blue and white, and 21 longer from red.
+- **8's red tee** is 30 yards shorter than the card.
+
+**Buckeye Hills Country Club** in Greenfield, Ohio, had only an outline in OpenStreetMap. Everything was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photos (NAIP), May 26 2023 (0.3 m a pixel) and June 11 2025 (0.6 m), from Microsoft's public copy | Greens, tees, fairways, sand, ponds, paths, and trees that have gone |
+| USGS 1 m terrain, flown between December 2020 and January 2023 | Tee boxes, streams and slopes |
+
+The yards, pars and stroke indexes to check against are on a published scorecard: 6,393 from the white tees, par 71. From the drawn tees, the yards are 2 to 4 off the card on average. Other listings have other yards for the gold and red tees.
+
+- **9's white tee** is 13 yards shorter than the card, and **12's gold** 11.
+- **Eight tees** can't be seen, so they're placed from the card.
+
+**Eagle Dunes Golf Club** in Sorrento, Florida, had only an outline in OpenStreetMap. Everything was drawn from:
+
+| Source | What it shows |
+| --- | --- |
+| USDA aerial photo (NAIP), May 16 and 17 2025, 0.3 m a pixel, from Microsoft's public copy | Greens, tees, fairways, sand, ponds, paths, and trees that have gone |
+| USDA aerial photo (NAIP), January 12 2023 | The shaded end of 6's green |
+| USGS 1 m terrain, December 2018 to April 2019 | Tee pads and slopes |
+
+The yards, pars and stroke indexes to check against are on the club's own scorecard: 7,024 from the black tees, par 72. From the drawn tees, the yards are 4 to 6 off the card on average.
+
+- **10** comes out 12 to 20 yards longer than the card, because the line stays in the fairway beside the pond.
+- **14** comes out 10 to 14 longer, because the line goes round the sand short of the green.
+- **2's gold tee** can't be seen, so its place is approximate.
