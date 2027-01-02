@@ -28,6 +28,12 @@ Two services, both off unless a build has IDs for them: [PostHog](https://postho
 | `friends_shared` | A round gets its code, so friends can join it. Never the code | | |
 | `friends_joined` | Someone joins a friend's round | | |
 | `feature_used` | Someone uses a feature on purpose. [Which ones](#features) | `feature`: its name, and nothing else | |
+| `putting_landing_viewed` | [The page for a putting ad](PUTTING.md) opens | `device`: `iphone`, `android` or `desktop`, with an iPad as `desktop`. `fbclid`: whether the link came from an ad or a post on Facebook or Instagram. Never the click number itself | `PageView`, and `ViewContent` with `content_name` `putting_landing` |
+| `testflight_clicked` | A tap on any button there that opens TestFlight | `placement`: `hero`, `sticky` or `directions`, and `device` | `TestFlightClick` |
+| `directions_viewed` | Its steps come into view, once | | |
+| `faq_opened` | A question there is opened | `question` | |
+| `web_app_clicked` | A tap there on a link to the website | `placement`: `hero`, `directions` or `footer` | |
+| `qr_shown` | It opens on a computer or an iPad, with the code to scan | | |
 | `app_installed` | It's put on a home screen. On an iPhone, the first time it opens from there | | |
 
 PostHog's events also carry the browser, device type, screen size, the site you came from and any `utm_` tags. We add:
@@ -173,6 +179,6 @@ Counting starts on. The banner at the bottom shows until someone picks OK or cha
 
 ## Adding an event
 
-Add it to `EVENTS` in `count.ts` with the details it may carry, call `count('name', { ... })`, then update this page and the privacy page, `app/(docs)/privacy/page.tsx`. Details can be numbers, yes or no, or one lowercase word. For a feature there's no new event: see [Features](#features). `npm test` checks the lists, and `/test-count` shows the real requests without sending them.
+Add it to `EVENTS` in `count.ts` with the details it may carry, call `count('name', { ... })`, then update this page and the privacy page, `app/(docs)/privacy/page.tsx`. Details can be numbers, yes or no, or one lowercase word. For a feature there's no new event: see [Features](#features). `npm test` checks the lists, and `/test-count` shows the real requests without sending them. `/test-putting` does the same for the page for a putting ad.
 
 If there's no signal, events wait in `gg.later` and go with the time they really happened, marked `late`: the last 50, and next to them the last 150 features used. Late ones skip Meta.

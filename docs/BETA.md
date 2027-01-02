@@ -19,7 +19,7 @@ On an iPhone with iOS 18 or newer, the screen that says how to put the website o
   | `open` | The app opens from our own button, and asks if it may count. Adds the button to the last step. Turn it on when every tester can get that build: older ones don’t know the link, and Safari says the address is invalid. |
   | `quiet` | Not a feature: it takes out every line about Garmin. |
 
-  Both settings need a new deployment before they show.
+  Both settings need a new deployment before they show. [The page for a putting ad](PUTTING.md) uses the same link.
 
 ## The first screen
 

@@ -50,7 +50,7 @@ Every page and pop-up is a React component that's made ahead of time, so what's 
 | `tools/` | Builds the course files and the offline file list. |
 | `test/` | The tests. |
 
-More detail: [the play screen](docs/PLAY.md), [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [the home screen guide](docs/HOME_SCREEN.md), [setting up a round](docs/SETUP.md), [how far you hit it](docs/HITTING.md), [the game plan, club tips and recap](docs/COACH.md), [playing with friends](docs/FRIENDS.md), [requesting a course](docs/REQUESTS.md), [picking your tees](docs/TEES.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
+More detail: [the play screen](docs/PLAY.md), [course files](docs/COURSE_FORMAT.md), [what's kept on the phone](docs/STORAGE.md), [the home screen guide](docs/HOME_SCREEN.md), [setting up a round](docs/SETUP.md), [how far you hit it](docs/HITTING.md), [the game plan, club tips and recap](docs/COACH.md), [playing with friends](docs/FRIENDS.md), [requesting a course](docs/REQUESTS.md), [picking your tees](docs/TEES.md), [the page for a putting ad](docs/PUTTING.md), [putting up a copy](docs/DEPLOY.md), [the plan for Android](docs/ANDROID.md).
 
 **See a round without leaving your desk:** `http://localhost:4173/test-gps?course=oak-creek&hole=1&speed=8&noise=3` runs the real app on a made-up GPS. Add `&view=behind` or `&view=book` to change the view, and `&soft=1` if your browser has no 3D. `&ride=1&until=175` plays a cart ride instead, with the taps in it, and stops at that second. `&tees=White:6104` picks tees first. `&practice=1` is a practice round, and `&steps=` plays it.
 

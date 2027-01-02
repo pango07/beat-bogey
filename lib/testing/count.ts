@@ -51,5 +51,5 @@ export async function run() {
   // Not in the cookie settings: those get recorded, and this box would be too.
   new MutationObserver(() => { const d = [...document.querySelectorAll('dialog[open]:not(#cookieBox)')].at(-1) || document.body; if (out.parentNode !== d) d.append(out); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   (await import('../ui/count.ts')).start({ posthog: { token: 'phc_madeup', host: 'https://posthog.invalid' }, meta: q.get('pixel') || '1234567890123456', replay: q.has('replay'), players: q.has('players') && location.hostname.includes('-git-') });
-  (await import('../ui/app.ts')).start();
+  (await (document.getElementById('putting') ? import('../ui/putting.ts') : import('../ui/app.ts'))).start(); // on /test-putting it's the page for a putting ad
 }
